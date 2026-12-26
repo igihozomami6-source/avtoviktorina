@@ -76,7 +76,7 @@ main h2{font-size:clamp(24px,2.5vw,54px)}
 .cell:disabled{opacity:.42}
 .cell.done{background:transparent;border:2px solid var(--line);opacity:1;color:var(--soft);font-weight:500;text-transform:none}
 .cell:not(:disabled):hover{filter:brightness(1.18)}
-.road{display:block;width:100%;height:clamp(120px,24vh,300px);border-radius:16px}
+.road{display:block;width:100%;height:clamp(130px,31vh,360px);border-radius:16px}
 
 .van{transition:transform 1.8s cubic-bezier(.3,.8,.3,1)}
 
@@ -102,11 +102,9 @@ main h2{font-size:clamp(24px,2.5vw,54px)}
 .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1em}.opts li,.right{list-style:none;background:var(--panel);border-radius:16px;padding:.75em 1em;font-size:1.4em;font-weight:600}.opts{margin:0;padding:0}.right{background:var(--ok)}.give{display:flex;flex-wrap:wrap;gap:.8em;align-items:center}.give button{color:#fff;font-weight:700;padding:.6em 1.2em}.give .sec{font-weight:500}
 /* итоги */
 .fin{align-items:center;justify-content:center;text-align:center}
-.fin .road{height:clamp(110px,21vh,260px)}
 .fin h2{font-size:clamp(28px,min(4vw,7vh),84px);overflow-wrap:anywhere}
-.fin .sc{font-size:clamp(60px,min(8vw,14vh),170px);display:flex;gap:.35em;align-items:center;font-variant-numeric:tabular-nums}
+.fin .sc{font-size:clamp(56px,min(8vw,12vh),150px);display:flex;gap:.35em;align-items:center;font-variant-numeric:tabular-nums}
 .fin .sc span{padding:.08em .35em;border-radius:.14em;min-width:1.7em}
-.fin .nm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1em;font-size:1.3em;font-weight:600;width:min(100%,34em);overflow-wrap:anywhere}
 .fin .lead{font-size:1.3em;color:var(--soft)}
 .fin .row{justify-content:center}
 .tools{display:flex;gap:.6em;justify-content:flex-end;padding:0 max(4vw,16px) 12px;font-size:.8em}
@@ -236,12 +234,13 @@ ${garland([[204,328],[312,322],[420,321],[528,320],[636,320],[742,360]],17,4)}${
 const fir=(x,y,s,c,snow=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-4-12h8V0h-8z" fill="#3b2a22"/><path d="M0-100Q12-76 26-66 17-65 14-66 24-44 38-36 27-34 21-36 32-18 48-10 0 0-48-10-32-18-21-36-27-34-38-36-24-44-14-66-17-65-26-66-12-76 0-100z" fill="${c}"/>${snow?'<path d="M0-100Q12-76 26-66q-13-3-20-10-4 9-12 6-8 4-20 4Q-12-76 0-100zM-38-36q14-8 24-30 5 14 14 8 8 9 14 0 9 14 24 22-13 0-20-7-8 8-17 2-9 8-19 0-8 6-20 5z" fill="#eaf2fc"/>':''}</g>`;
 const xmas=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})">${fir(0,0,1,'#1f7a4d',0)}${[[-10,-70,0],[9,-60,1],[-20,-42,1],[4,-38,2],[24,-40,0],[-32,-15,2],[-8,-16,0],[16,-18,1],[36,-13,2]].map(([a,b,c])=>`<circle cx="${a}" cy="${b}" r="4" fill="${['#ff4c55','#ffd54a','#7cc7ff'][c]}"/>`).join('')}<path d="M0-114l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" fill="#ffd54a"/></g>`;
 const pallet=(x,y)=>`<g transform="translate(${x} ${y})">${[92,78,64,50,36,22].map((w,i)=>{const t=-(i*28)-26;return`<path d="M${-w} ${t}h${w*2}v8h${-w*2}zM${-w} ${t+18}h${w*2}v7h${-w*2}z" fill="#d7a566"/><path d="M${-w} ${t+8}h9v10h-9zM-5 ${t+8}h10v10h-10zM${w-9} ${t+8}h9v10h-9z" fill="#9a6a37"/>${Array.from({length:Math.round(w/11)},(_,k,n=Math.round(w/11))=>`<circle cx="${-w+8+(k+.5)*(2*w-16)/n}" cy="${t+12+(k%2)*4}" r="3" fill="#ffe08a"/>`).join('')}`}).join('')}<path d="M0-206l7 15 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2z" fill="#ffd977"/></g>`;
-const roadX=n=>30+Math.min(MAX,Math.max(0,n))/MAX*1190,laneY=i=>38+i*47;
+const roadX=n=>30+Math.min(MAX,Math.max(0,n))/MAX*1185,laneY=i=>22+i*92;
 let shown=null; // счёт, при котором машины нарисованы сейчас: от него они едут к новому
-const road=()=>`<svg class="road" viewBox="0 0 1600 252" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Машины команд едут к ёлке: ${S.score.join(', ')}">
-<path d="M0 50Q400 14 800 40t800-8v220H0z" fill="#9dbde3"/>${[[330,62,.5],[660,54,.42],[980,56,.5],[1290,58,.44]].map(a=>fir(...a,'#17533c')).join('')}
-<path d="M0 64Q700 42 1600 62v190H0z" fill="#eaf2fc"/><path d="M0 88h1600v152H0z" fill="#33465f"/><path d="M0 139h1600M0 189h1600" stroke="#fff9" stroke-width="3" stroke-dasharray="40 30"/>
-${xmas(1510,196,1.55)}${CARS.map((c,i)=>`<g class="van" style="transform:translate(${roadX((shown||S.score)[i])}px,${laneY(i)}px)"><g transform="scale(.185) translate(-185 -296)">${c()}</g></g>`).join('')}</svg>`;
+// у каждой машины своя полоса выше её роста, поэтому они не перекрывают друг друга и при равном счёте
+const label=i=>{const back=S.score[i]>MAX*.45,x=back?-16:186;return`<circle cx="${back?-24:194}" cy="46" r="9" fill="${['#ff6a2b','#3f9bf5','#d06dbb'][i]}" stroke="#fff" stroke-width="2.5"/><text x="${back?-42:212}" y="55" text-anchor="${back?'end':'start'}" fill="#fff" font-size="27" font-weight="700">${esc(S.names[i])}</text>`};
+const road=()=>`<svg class="road" viewBox="0 0 1600 304" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Машины команд едут к ёлке: ${S.score.join(', ')}">
+<path d="M0 0H1600V304H0z" fill="#9dbde3"/><path d="M0 18Q500 4 900 16t700-4v292H0z" fill="#eaf2fc"/><path d="M0 34h1600v260H0z" fill="#33465f"/><path d="M0 109h1600M0 201h1600" stroke="#fff9" stroke-width="3" stroke-dasharray="40 30"/>
+${xmas(1500,286,2.05)}${CARS.map((c,i)=>`<g class="van" style="transform:translate(${roadX((shown||S.score)[i])}px,${laneY(i)}px)">${label(i)}<g transform="scale(.21) translate(-185 -313)">${c()}</g></g>`).join('')}</svg>`;
 const drive=()=>{const v=app.querySelectorAll('.van');if(!v.length)return;v[0].getBoundingClientRect();v.forEach((e,i)=>e.style.transform=`translate(${roadX(S.score[i])}px,${laneY(i)}px)`);shown=[...S.score]};
 
 const head=()=>`<header>${[0,1,2].map(i=>`<div class="tm t${'abc'[i]} ${S.v[0]=='d'||S.v=='final'||S.v=='round'||S.t==i?'on':''}" style="order:${i+1}"><b>${esc(S.names[i])}</b><span class="num">${S.score[i]}</span><span class="pm"><button data-pm="${i},1" aria-label="Добавить балл: ${esc(S.names[i])}">+</button><button data-pm="${i},-1" aria-label="Убрать балл: ${esc(S.names[i])}">−</button></span></div>`).join('')}<div class="mid">${S.v[0]=='d'?`<b>Блок директора</b><span>вопрос ${S.di+1} из ${DIRECTOR.length}</span>`:S.v=='final'?'<b>Финал</b>':`<b>${ROUNDS[S.r].n} тур</b><span>вопрос ${Math.min(45,Object.keys(S.done).length+(S.v=='q'&&S.cur.pick!==undefined?0:1)-(S.v=='round'?1:0))} из 45</span>`}</div></header>`;
@@ -264,7 +263,7 @@ dq:()=>{const d=DIRECTOR[S.di],P=d.p||3;return`${head()}<main class="q"><div cla
 <div class="foot">${S.dr?`<div style="display:grid;gap:.8em;flex:1"><div class="right">${esc(d.r)}</div>${d.f?`<p>${esc(d.f)}</p>`:''}<div class="give"><span>Кто ответил верно?</span>${S.names.map((n,i)=>`<button class="t${'abc'[i]}" data-g="${i}">${esc(n)}</button>`).join('')}<button class="sec" data-g="-1">Никто</button></div></div>`:`<p style="color:var(--soft)">Команды отвечают ведущему</p><button class="go" id="dr">Показать ответ</button>`}</div></main>${tools()}`},
 final:()=>{const m=Math.max(...S.score),w=S.names.filter((_,i)=>S.score[i]==m).map(n=>`«${esc(n)}»`);return`${head()}<main class="fin"><h2>${w.length==3?'Ничья! Победила дружба':w.length==2?'Первое место делят '+w.join(' и '):'Победила команда '+w[0]}</h2>${sc()}<p class="lead">С Новым годом! Лёгкой дороги и верных попутчиков</p>${road()}<button class="go" id="new">Сыграть ещё раз</button></main>${tools()}`}
 };
-const sc=()=>`<div class="num sc">${S.score.map((n,i)=>`<span class="t${'abc'[i]}">${n}</span>`).join('')}</div><div class="nm">${S.names.map(n=>`<span>${esc(n)}</span>`).join('')}</div>`;
+const sc=()=>`<div class="num sc">${S.score.map((n,i)=>`<span class="t${'abc'[i]}">${n}</span>`).join('')}</div>`;
 
 function draw(){clearInterval(tick);app.innerHTML=V[S.v]();drive();save();if(S.v=='q'&&S.cur.pick===undefined&&S.sec&&S.cur.left>0)tick=setInterval(count,1000);if(S.v=='q'&&S.cur.left===0&&S.sec)timeup()}
 function count(){const c=S.cur;c.left--;$('#time').textContent=c.left;$('#bar').style.width=c.left/S.sec*100+'%';if(c.left<=5){$('#time').classList.add('low');if(c.left)beep([660,0,.12])}save();if(c.left<=0){clearInterval(tick);beep([220,0,.5]);timeup()}}
