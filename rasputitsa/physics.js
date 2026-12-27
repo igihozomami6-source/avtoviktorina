@@ -1,6 +1,6 @@
 // Физика внедорожника: твёрдое тело с 6 степенями свободы, 4 независимых колеса,
 // раздатка и блокировки, скольжение шин, продавливание грунта, вода, лебёдка, столкновения.
-import { HALF, WATER, BRIDGE, heightAt, deformAt, surfaceAt, stamp, inRiver, onBridge } from './terrain.js?v=10';
+import { HALF, WATER, BRIDGE, heightAt, deformAt, surfaceAt, stamp, inRiver, onBridge } from './terrain.js?v=11';
 const G = 9.81, DT = 1 / 240;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 // Машины: размеры, масса, подвеска, мотор. Колёса: x + влево, z + вперёд, сначала передняя ось
@@ -36,6 +36,14 @@ export const CFGS = {
     gears: [4.2, 2.35, 1.45, 1, .8], rev: 4.0, final: 4.9, low: 2.1, idle: 750, redline: 3900, peak: [300, 2000, 2700], Iw: 2.4, Ie: .0014, brk: [2600, 1900], hand: 4600, kl: [40, 110, 3400], maxS: .6, wb: .29, drag: 1.3,
     wade: [.34, 1.5], hook: [0, -.05, 2.45],
     pts: box(.95, -.29, 2.35, -2.84, [[.9, .4, 2.0], [.84, 1.5, .7], [.95, 1.9, -.55], [.95, 1.9, -1.7], [.95, 1.9, -2.92], [.97, .34, -2.92], [.95, .4, -.4]]).concat([[0, -.46, 1.45], [0, -.46, -1.31]])
+  },
+  // багги: трубчатая рама, мотор сзади, ход подвески полметра
+  buggy: {
+    mass: 940, R: .4, tw: .2, half: [.9, .5, 1.9], cz: -.08, wheels: [[.92, 1.42], [-.92, 1.42], [.92, -1.38], [-.92, -1.38]],
+    attachY: .12, L: .7, travel: .5, k: 12600, cb: 1350, cr: 1950, arb: 2300, I: [980, 1150, 380], ride: .77, over: .78, clr: .52,
+    gears: [3.7, 2.3, 1.55, 1.12, .86], rev: 3.8, final: 6.4, low: 2.1, idle: 1300, redline: 8300, peak: [118, 5600, 6200], Iw: 1.2, Ie: .0004, brk: [1350, 900], hand: 1900, kl: [30, 80, 1500], maxS: .62, wb: .3, drag: .7,
+    wade: [.36, 1.2], hook: [0, -.08, 1.95], tc: 1.1,
+    pts: box(.66, -.23, 1.75, -1.65, [[.36, .02, 1.98], [.5, 1.1, .05], [.5, 1.1, -.58], [.46, .4, -1.7], [.7, .36, 0]]).concat([[0, -.23, 1.2], [0, -.23, -1.2]])
   }
 };
 const torqueAt = (C, r) => r > C.redline ? 0 : C.peak[0] * (1 - ((r - C.peak[1]) / C.peak[2]) ** 2 * .75);
@@ -46,7 +54,7 @@ export class Car {
     this.pp = [0, 0, 0]; this.pq = [0, 0, 0, 1];
     this.wh = C.wheels.map((a, i) => ({ i, x: a[0], z: a[1], om: 0, ang: 0, comp: 0, pc: .1, N: 0, slip: 0, sx: 0, sy: 0, steer: 0, contact: false, surf: { key: 'dirt', mu: .6, sink: 0 }, cp: [0, 0, 0], depth: 0, water: 0, mu: 0, grip: 0 }));
     this.gear = 1; this.rpm = 800; this.shift = 0; this.lowRange = false; this.lock = false; this.steer = 0; this.thr = 0; this.brk = 0; this.acc = 0; this.n = 0;
-    this.winch = null; this.speed = 0; this.dirty = []; this.water = 0; this.impact = 0; this.dir = 1; this.flood = 0; this.stalled = 0; this.scrape = 0; this.tm = 0;
+    this.winter = false; this.winch = null; this.speed = 0; this.dirty = []; this.water = 0; this.impact = 0; this.dir = 1; this.flood = 0; this.stalled = 0; this.scrape = 0; this.tm = 0;
     this.grid = new Map(); for (const c of colliders) this.addCollider(c); this.R = new Float64Array(9);
   }
   addCollider(c) { const r = c.r + 5; for (let i = Math.floor((c.x - r) / 8); i <= Math.floor((c.x + r) / 8); i++) for (let j = Math.floor((c.z - r) / 8); j <= Math.floor((c.z + r) / 8); j++) { const k = i * 1000 + j; if (!this.grid.has(k)) this.grid.set(k, []); this.grid.get(k).push(c); } }
@@ -119,7 +127,7 @@ export class Car {
         const dn = w.f[0] * n[0] + w.f[1] * n[1] + w.f[2] * n[2]; let f = [w.f[0] - n[0] * dn, w.f[1] - n[1] * dn, w.f[2] - n[2] * dn]; const fl = 1 / Math.hypot(...f); f = f.map(a => a * fl);
         const l = [n[1] * f[2] - n[2] * f[1], n[2] * f[0] - n[0] * f[2], n[0] * f[1] - n[1] * f[0]], vc = this.velAt(w.r);
         vx = vc[0] * f[0] + vc[1] * f[1] + vc[2] * f[2]; const vy = vc[0] * l[0] + vc[1] * l[1] + vc[2] * l[2];
-        const dep = clamp(deformAt(T, x, z), 0, .5); w.depth = dep; const mu = s.mu * (1 - .25 * inW), d0 = 1.1 + s.slipK * .07;
+        const dep = clamp(deformAt(T, x, z), 0, .5); w.depth = dep; const tk = s.key === 'snow' ? this.winter ? 1.36 : .7 : s.key === 'ice' ? this.winter ? 2.1 : .72 : this.winter ? .95 : 1, mu = s.mu * tk * (1 - .25 * inW), d0 = 1.1 + s.slipK * .07;
         const solve = om => { const sx = om * C.R - vx, d = Math.max(Math.abs(vx), Math.abs(om * C.R), d0), m = Math.hypot(sx, vy) / d, q = m * s.slipK * .55;
           let c = q < 1 ? q * (2 - q) : 1 - (s.slipK > 6 ? .2 : .04) * Math.min(1, (q - 1) * .28); if (s.key === 'mud') { const a = Math.abs(sx); c = c * (1.12 - .42 * clamp((a - 2.2) / 7, 0, 1)); }
           const Fm = mu * w.N * c; w.slip = m; return m > 1e-5 ? Fm / (m * d) : mu * w.N * 1.1 * s.slipK / d; };
@@ -130,7 +138,7 @@ export class Car {
         const fs = w.N / Math.max(.5, n[0] * up[0] + n[1] * up[1] + n[2] * up[2]);
         this.force(w.r, [n[0] * fs + f[0] * (Fx - roll) + l[0] * Fy, n[1] * fs + f[1] * (Fx - roll) + l[1] * Fy, n[2] * fs + f[2] * (Fx - roll) + l[2] * Fy]);
         // колея: проезд прижимает, буксование роет
-        if (this.n % 6 === w.i && s.key !== 'wood' && s.key !== 'rock' && !onBridge(x, z)) {
+        if (this.n % 6 === w.i && s.key !== 'wood' && s.key !== 'rock' && s.key !== 'ice' && !onBridge(x, z)) {
           const sp = Math.abs(w.sx), pass = s.sink * .42, dig = s.sink, lim = Math.min(.47, sp > 1.2 ? dig : pass), rate = (Math.abs(vx) * .9 + Math.max(0, sp - 1) * .09 * s.soft + .05) * w.N / 4600 / sN;
           const nd = dep < lim ? dep + (lim - dep) * Math.min(1, rate * 6 * DT * 6) : dep; this.dirty.push(stamp(T, x, z, nd, C.tw, .55 + .45 * Math.min(1, sp / 3), .3));
         }

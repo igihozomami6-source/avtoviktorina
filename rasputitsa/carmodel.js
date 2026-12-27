@@ -3,7 +3,9 @@ import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from './lib/addons/geometries/RoundedBoxGeometry.js';
 export const LOW = { v: false };   // упрощённая геометрия для телефонов
-export const carU = { uMud: { value: .12 }, uWet: { value: 1 }, uT: { value: 0 }, uBlood: { value: 0 } };
+export const carU = { uMud: { value: .12 }, uWet: { value: 1 }, uT: { value: 0 }, uBlood: { value: 0 }, uSnow: { value: 0 } };
+// зимняя резина: шипы и надпись на боковине видны, когда она надета
+const WIN = []; export const setWinter = v => { for (const f of WIN) f(v); };
 const NOISE = `float h31(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
 const DROPS = `
@@ -15,13 +17,14 @@ vec2 runs(vec2 p,float t,float w){float c=floor(p.x*16.),h=h31(vec3(c,3.,1.));if
 // kind 3: краска без рёбер внедорожника; ms: во сколько раз кузов выше обычного
 export function dirtyM(m, k = 1, wheel = false, kind = 0, ms = 1) {
   m.onBeforeCompile = s => {
-    s.uniforms.uMud = carU.uMud; s.uniforms.uWet = carU.uWet; s.uniforms.uDT = carU.uT; s.uniforms.uBlood = carU.uBlood;
+    s.uniforms.uMud = carU.uMud; s.uniforms.uWet = carU.uWet; s.uniforms.uDT = carU.uT; s.uniforms.uBlood = carU.uBlood; s.uniforms.uSnow = carU.uSnow;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOP;varying vec3 vON;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP=position;vON=normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uMud,uWet,uBlood;varying vec3 vOP;varying vec3 vON;float gMud;uniform float uDT;uniform mat3 normalMatrix;' + NOISE + (kind ? DROPS : ''))
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uMud,uWet,uBlood,uSnow;varying vec3 vOP;varying vec3 vON;float gMud;uniform float uDT;uniform mat3 normalMatrix;' + NOISE + (kind ? DROPS : ''))
       .replace('#include <color_fragment>', `#include <color_fragment>
       {float n=n3(vOP*3.1)*.5+n3(vOP*9.)*.3+n3(vOP*34.)*.2; float lo=${wheel ? '.62' : `smoothstep(.62,-.42,vOP.y*${ms.toFixed(2)})*.95+smoothstep(-1.2,-2.05,vOP.z*${ms.toFixed(2)})*.28*step(vOP.y,.95)+smoothstep(.5,1.,vON.y)*.05`};
       gMud=smoothstep(.0,.2,(lo*uMud*1.75-n+.06)*${k.toFixed(2)}); float sp=smoothstep(.69,.75,n3(vOP*46.)*.7+n3(vOP*19.)*.3)*smoothstep(.1,.6,uMud*lo*1.6); gMud=max(gMud,sp*.85);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.082,.052,.031)*(.65+n*.8),gMud);
+      if(uSnow>.002){float sl=${wheel ? '.62' : `lo*.95+smoothstep(.55,.95,vON.y)*.34+smoothstep(-.6,-2.,vOP.z*${ms.toFixed(2)})*.2`},s2=smoothstep(.0,.13,(sl*uSnow*1.5-n*1.05+.05)*${k.toFixed(2)});diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.68,.75)*(.8+.4*n),s2);gMud=max(gMud,s2);}
       if(uBlood>.001){float fz=${wheel ? '.55' : `smoothstep(-.2,1.9,vOP.z*${ms.toFixed(2)})`},bn=n3(vOP*5.3)*.55+n3(vOP*vec3(17.,8.,17.))*.45,bd=smoothstep(.0,.07,uBlood*fz*.62-.72+bn*.75)+smoothstep(.70,.74,n3(vOP*31.)*.75+n3(vOP*13.)*.25+uBlood*.09)*step(.12,uBlood*fz);bd=min(1.,bd);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.006,.005)*(.6+n*.8),bd*.93);gMud=max(gMud*(1.-bd),bd*.5);}}`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.62,gMud);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor*=1.-gMud;')
@@ -94,12 +97,16 @@ export function makeWheel(K0, { sc = 1, wd = 1, txt = '33×10.5 R15 M/T', rimC =
   }
   if (!low) for (let i = 0; i < K * 2; i++) { const a = i / K / 2 * Math.PI * 2; for (const x of [.118, -.118]) { const gg = box(.02, .012, .02, .003); gg.translate(x, .398, 0); gg.rotateX(a); T(tyre, gg, 0, 0, 0); } } for (const q of low ? [.32, .38] : [.262, .35]) for (const x of low ? [.137, -.137] : [.133, -.133]) T(tyre, new THREE.TorusGeometry(q, .0028, 6, 64).rotateY(Math.PI / 2), x, 0, 0);
   const tcv = document.createElement('canvas'); tcv.width = tcv.height = 1024; { const g2 = tcv.getContext('2d'); g2.translate(512, 512); g2.fillStyle = '#c9c7bd'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; const ring = (t, R0, a0, f, st) => { g2.font = f; [...t].forEach((c, i) => { g2.save(); g2.rotate(a0 + i * st); g2.translate(0, -R0); g2.fillText(c, 0, 0); g2.restore(); }); }; ring('РАСПУТИЦА', 412, -.62, '800 82px Arial', .155); ring(txt, 412, 2.45, '700 46px Arial', .088); }
+  const wcv = document.createElement('canvas'); wcv.width = wcv.height = 1024; { const g2 = wcv.getContext('2d'); g2.translate(512, 512); g2.fillStyle = '#dff4ff'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; const ring = (t, R0, a0, f, st) => { g2.font = f; [...t].forEach((c, i) => { g2.save(); g2.rotate(a0 + i * st); g2.translate(0, -R0); g2.fillText(c, 0, 0); g2.restore(); }); }; ring('ЗИМА ❄ ШИПЫ', 412, -.75, '800 82px Arial', .15); ring('РАСПУТИЦА', 412, 2.6, '700 60px Arial', .115); g2.strokeStyle = '#9fdcff'; g2.lineWidth = 9; g2.beginPath(); g2.arc(0, 0, 474, 0, 7); g2.stroke(); }
+  const wTex = new THREE.CanvasTexture(wcv); wTex.anisotropy = 8; wTex.colorSpace = THREE.SRGBColorSpace;
   const tTex = new THREE.CanvasTexture(tcv); tTex.anisotropy = 8; tTex.colorSpace = THREE.SRGBColorSpace; const letM = dirty(new THREE.MeshStandardMaterial({ map: tTex, transparent: true, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2 }), 1, true), letG = new THREE.RingGeometry(.255, .368, 64, 1).scale(1, 1, 1); { const p2 = letG.attributes.position, u2 = letG.attributes.uv; for (let i = 0; i < p2.count; i++) u2.setXY(i, p2.getX(i) / .74 + .5, p2.getY(i) / .74 + .5); } letG.rotateY(Math.PI / 2).translate(.1605, 0, 0);
   const rimM = dirty(new THREE.MeshStandardMaterial({ color: rimC, roughness: .42, metalness: .35, side: THREE.DoubleSide }), .8, true), tyM = dirty(new THREE.MeshStandardMaterial({ color: '#131415', roughness: .86 }), 1, true);
   if (hub) { T(rim, cyl(.075, .1, 20, .09), .12, 0, 0, 0, 0, -Math.PI / 2); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; T(holes, cyl(.011, .03, 6), .075, Math.cos(a) * .118, Math.sin(a) * .118, 0, 0, Math.PI / 2); } }
   if (low) for (const l of [rim, holes, shine, disc]) for (const q of l) q.scale(1, 1.12, 1.12);
   const ex = [[shine, () => dirty(new THREE.MeshStandardMaterial({ color: '#d5d8da', roughness: .22, metalness: .9 }), .7, true)], [disc, () => K0.steel]].filter(q => q[0].length).map(([a, m]) => [mergeGeometries(a).scale(sc * wd, sc, sc), m()]);
-  letG.scale(sc * wd, sc, sc); const tyG = mergeGeometries(tyre).scale(1.16 * sc * wd, sc, sc), rG = mergeGeometries(rim).scale(sc * wd, sc, sc), hG = mergeGeometries(holes).scale(sc * wd, sc, sc), mk = () => { const w = new THREE.Group(); for (const [a, b] of [[tyG, tyM], [rG, rimM], [hG, dark], ...ex]) { const m = new THREE.Mesh(a, b); m.castShadow = m.receiveShadow = true; w.add(m); } if (!low) w.add(new THREE.Mesh(letG, letM)); return w; };
+  const stud = [], sR = low ? .432 * 1 : .434; for (let i = 0; i < K * 2; i++) for (const x of [-.098, -.052, .03, .09]) { const g = new THREE.CylinderGeometry(.0055, .007, .022, 6).toNonIndexed(); g.translate(x + (i % 3) * .008, sR, 0); g.rotateX((i + (x > 0 ? .5 : 0)) / K * Math.PI); stud.push(g); }
+  const studM = new THREE.MeshStandardMaterial({ color: '#eef4f8', roughness: .25, metalness: .7, emissive: '#5a6a74', emissiveIntensity: .5 }), stG = mergeGeometries(stud).scale(1.16 * sc * wd, sc, sc); studM.visible = false; WIN.push(v => { studM.visible = v; letM.map = v ? wTex : tTex; });
+  letG.scale(sc * wd, sc, sc); const tyG = mergeGeometries(tyre).scale(1.16 * sc * wd, sc, sc), rG = mergeGeometries(rim).scale(sc * wd, sc, sc), hG = mergeGeometries(holes).scale(sc * wd, sc, sc), mk = () => { const w = new THREE.Group(); for (const [a, b] of [[tyG, tyM], [rG, rimM], [hG, dark], ...ex]) { const m = new THREE.Mesh(a, b); m.castShadow = m.receiveShadow = true; w.add(m); } w.add(new THREE.Mesh(stG, studM)); if (!low) w.add(new THREE.Mesh(letG, letM)); return w; };
   return mk;
 }
 export function buildCar(color = '#c8371c') {

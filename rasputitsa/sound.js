@@ -6,7 +6,8 @@ export const ENGINES = {
   suv: { cyl: 6, banks: 2, odd: .10, pipe: [1.9, 2.5], fb: .62, fc: [520, 2300], dz: 0, turbo: 0, mech: .10, rough: .16, drive: 1.5, at: [750, 1200, 1900, 2800, 3800, 4900], vol: .95, whine: .7 },
   sedan: { cyl: 6, banks: 2, odd: .05, pipe: [.95, 1.12], fb: .70, fc: [900, 4600], dz: 0, turbo: .55, mech: .16, rough: .10, drive: 2.3, at: [850, 1500, 2500, 3800, 5400, 7100], vol: .92, whine: .5, bov: 1 },
   sobol: { cyl: 4, banks: 1, odd: .07, pipe: [2.3, 3.0], fb: .55, fc: [600, 1900], dz: .9, turbo: .8, mech: .16, rough: .2, drive: 1.6, at: [700, 1100, 1700, 2400, 3200, 4100], vol: .95, whine: .9 },
-  truck: { cyl: 6, banks: 1, odd: .05, pipe: [3.4, 4.3], fb: .66, fc: [380, 1500], dz: 1.15, turbo: 1, mech: .2, rough: .2, drive: 2, at: [560, 850, 1200, 1650, 2150, 2800], vol: 1.15, whine: 1.2, air: 1 } };
+  truck: { cyl: 6, banks: 1, odd: .05, pipe: [3.4, 4.3], fb: .66, fc: [380, 1500], dz: 1.15, turbo: 1, mech: .2, rough: .2, drive: 2, at: [560, 850, 1200, 1650, 2150, 2800], vol: 1.15, whine: 1.2, air: 1 },
+  buggy: { cyl: 3, banks: 1, odd: .05, pipe: [.62, .8], fb: .7, fc: [850, 4300], dz: 0, turbo: .55, mech: .26, rough: .14, drive: 2.2, at: [1300, 2200, 3400, 4900, 6500, 8200], vol: .9, whine: 1.1, bov: 1 } };
 const noise = () => rnd() * 2 - 1;
 export function engineLoop(E, rpm, load) {
   const cyc = 120 / rpm, nc = Math.max(6, Math.round(1.25 / cyc)), L = Math.round(nc * cyc * SR), per = L / nc, out = new Float32Array(L), cv = Array.from({ length: E.cyl }, () => 1 + noise() * E.odd * 1.6), co = Array.from({ length: E.cyl }, () => noise() * E.odd * .12);
@@ -40,12 +41,12 @@ const GRAINS = {
 const COUNT = { suck: 8, splat: 8, clod: 6, peb: 6, snow: 5, knock: 5, splash: 6 };
 // жижа под буксующим колесом: плотный поток мелких шлепков
 const slush = () => { const n = SR * 2, a = new Float32Array(n); for (let k = 0; k < 230; k++) { const t = Math.floor(rnd() * n), L = 500 + rnd() * 1900, f = 260 + rnd() ** 2 * 1700, g = .2 + rnd() ** 2; let l = 0, b = 0; const w = 2 * Math.sin(Math.PI * f / SR); for (let i = 0; i < L; i++) { const u = i / L, h = noise() * Math.sin(Math.PI * Math.min(1, u * 3)) * Math.exp(-u * 4) - l - b / 1.6; b += w * h; l += w * b; a[(t + i) % n] += b * g; } } let m = 0; for (const v of a) m = Math.max(m, Math.abs(v)); return a.map(v => v / m); };
-const TERRA = { mud: 'mud', river: 'water', forest: 'soil', dirt: 'soil', moor: 'soil', sav: 'dry', gravel: 'gravel', scree: 'gravel', rock: 'rock', wood: 'wood', snow: 'snow' };
+const TERRA = { mud: 'mud', river: 'water', forest: 'soil', dirt: 'soil', moor: 'soil', sav: 'dry', gravel: 'gravel', scree: 'gravel', ice: 'rock', rock: 'rock', wood: 'wood', snow: 'snow' };
 export function createAudio({ get, map }) {
   const wet = !map.kili; let V = null, loops = {}, cur = null, G = null, SL = null;
   const A = { c: null, on: false, spool: 0, bt: 0, pthr: 0, n: 0, lastGear: 1, hist: {},
     // считается заранее, до первого нажатия, чтобы «Поехали» не подвисало
-    prep(k) { const E = ENGINES[k] || ENGINES.suv; loops[k] ??= E.at.map(r => [engineLoop(E, r, 0), engineLoop(E, r, 1)]); if (!G) { G = {}; for (const t in COUNT) G[t] = Array.from({ length: COUNT[t] }, () => GRAINS[t](rnd)); SL = slush(); } import('./voices.js?v=10').then(m => { V = m.VOICES; if (this.c) this.decode(); }).catch(() => {}); },
+    prep(k) { const E = ENGINES[k] || ENGINES.suv; loops[k] ??= E.at.map(r => [engineLoop(E, r, 0), engineLoop(E, r, 1)]); if (!G) { G = {}; for (const t in COUNT) G[t] = Array.from({ length: COUNT[t] }, () => GRAINS[t](rnd)); SL = slush(); } import('./voices.js?v=11').then(m => { V = m.VOICES; if (this.c) this.decode(); }).catch(() => {}); },
     buf(a) { const b = this.c.createBuffer(1, a.length, SR); b.copyToChannel(a, 0); return b; },
     decode() { if (this.vo || !V) return; this.vo = {}; for (const k in V) { const s = atob(V[k]), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); const p = this.c.decodeAudioData(u.buffer, b => { this.vo[k] = b; }, () => {}); p?.catch?.(() => {}); } },
     init(c) { this.c = c; const g = this.g = c.createGain(), cp = c.createDynamicsCompressor(); cp.threshold.value = -14; cp.knee.value = 10; cp.ratio.value = 5; cp.attack.value = .004; cp.release.value = .18; g.connect(cp).connect(c.destination); g.gain.value = 0;
@@ -88,5 +89,7 @@ export function createAudio({ get, map }) {
     thump(v) { const c = this.c, o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(110, c.currentTime); o.frequency.exponentialRampToValueAtTime(34, c.currentTime + .18); g.gain.setValueAtTime(v * .7, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .28); o.connect(g).connect(this.g); o.start(); o.stop(c.currentTime + .3); },
     splat(v) { if (!this.c || !this.on) return; for (let i = 0; i < 4; i++) this.grain(i % 2 ? 'suck' : 'splat', v * (.7 - i * .12), .7, noise() * .4, i * .045); this.thump(v * .8); },
     knock() { if (!this.c || !this.on) return; this.grain('knock', .6, 1.7, 0); this.grain('clod', .4, 1.3, 0, .01); },
+    // гайковёрт: четыре коротких очереди
+    wrench() { if (!this.c || !this.on) return; for (let b = 0; b < 4; b++) { for (let i = 0; i < 9; i++) this.grain('knock', .3, 2.3 + b * .08, b % 2 ? .4 : -.4, b * .27 + i * .022); } this.hiss2(3200, .16, .9, .6); },
     ding() { if (!this.c) return; const c = this.c; [523, 784].forEach((f, i) => { const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + i * .13; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.14, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + .6); o.connect(g).connect(this.g); o.start(t); o.stop(t + .7); }); } };
   return A; }
