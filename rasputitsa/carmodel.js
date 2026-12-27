@@ -1,11 +1,11 @@
 // Модель внедорожника: всё собрано из кода, без готовых моделей.
 import * as THREE from './lib/three.module.js';
-import { makeDriver } from './driver.js?v=30';
-import { RIMS } from './rims.js?v=30';
+import { makeDriver } from './driver.js?v=31';
+import { RIMS } from './rims.js?v=31';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from './lib/addons/geometries/RoundedBoxGeometry.js';
 export const LOW = { v: false };   // упрощённая геометрия для телефонов
-export const carU = { uMud: { value: .12 }, uWet: { value: 1 }, uT: { value: 0 }, uBlood: { value: 0 }, uSnow: { value: 0 }, uWin: { value: 1 }, uChar: { value: 0 } }; // uWin: насколько грязны стёкла, падает от омывателя
+export const carU = { uMud: { value: .12 }, uWet: { value: 1 }, uT: { value: 0 }, uBlood: { value: 0 }, uSnow: { value: 0 }, uWin: { value: 1 }, uChar: { value: 0 }, uLamp: { value: 0 } }; // uLamp: грязь на фарах; uWin: насколько грязны стёкла, падает от омывателя
 // зимняя резина: шипы и надпись на боковине видны, когда она надета
 const WIN = []; export const setWinter = v => { for (const f of WIN) f(v); };
 const NOISE = `float h31(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -51,6 +51,21 @@ export function dirtyM(m, k = 1, wheel = false, kind = 0, ms = 1) {
     if (m.isMeshPhysicalMaterial) s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=1.-gMud;');
   }; m.customProgramCacheKey = () => 'dirty4' + k + wheel + kind + ms + m.type; return m;
 }
+// Фары: корка грязи на стекле и на самих лампах, рисунок у них общий, поэтому свет пробивается там, где стекло ещё чистое. Нижние фары пачкаются раньше люстры на крыше.
+function lampM(m, glass) {
+  m.onBeforeCompile = s => {
+    s.uniforms.uLamp = carU.uLamp;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP=position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uLamp;varying vec3 vOP;float gMud;' + NOISE)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      {float L=uLamp*mix(1.,.55,smoothstep(.75,1.2,vOP.y)),a=n3(vOP*vec3(13.,17.,13.)),b=n3(vOP*vec3(47.,36.,47.)),c=n3(vOP*140.);
+      gMud=smoothstep(0.,.16,L*.82-.8+a*.42+b*.38)+smoothstep(0.,.05,L*.42-.9+c*.5+b*.5);gMud=min(1.,min(1.,gMud)*.94+L*.22)*step(.004,L);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.105,.068,.04)*(.65+.7*b),gMud);${glass ? 'diffuseColor.a=mix(diffuseColor.a,.97,gMud);' : ''}}`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.8,gMud);')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance*=mix(vec3(1.),vec3(.10,.055,.025),gMud);');
+    if (m.isMeshPhysicalMaterial) s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=1.-gMud;');
+  }; m.customProgramCacheKey = () => 'lamp1' + glass + m.type; return m;
+}
 // материалы и сборка деталей, общие для всех машин
 export function kit(color, pk = 1, ms = 1) {
   const dirty = (m, k = 1, w = false, kind = 0) => dirtyM(m, k, w, kind, ms);
@@ -61,9 +76,9 @@ export function kit(color, pk = 1, ms = 1) {
   const glass = dirty(new THREE.MeshPhysicalMaterial({ color: '#050708', roughness: .03, metalness: 0, transparent: true, opacity: .96, clearcoat: 1, clearcoatRoughness: .02, envMapIntensity: .95 }), .55, false, 2);
   glass.name = 'tint'; // тонировка
   const glassF = dirty(new THREE.MeshPhysicalMaterial({ color: '#1a2226', roughness: .03, metalness: 0, transparent: true, opacity: .2, clearcoat: 1, clearcoatRoughness: .02, envMapIntensity: .8 }), .55, false, 4); glassF.name = 'tintF'; // лобовое: светлое, водителя видно
-  const lens = new THREE.MeshPhysicalMaterial({ color: '#dfe8ee', roughness: .05, transparent: true, opacity: .16, clearcoat: 1, envMapIntensity: 1.8 }), chrome = dirty(new THREE.MeshStandardMaterial({ color: '#dfe3e6', roughness: .09, metalness: 1 })), orange = dirty(new THREE.MeshStandardMaterial({ color: '#d2570f', roughness: .6 })), strap = dirty(new THREE.MeshStandardMaterial({ color: '#b3381d', roughness: .9 })), leather = new THREE.MeshStandardMaterial({ color: '#4a3b2c', roughness: .72 }), plastic = new THREE.MeshStandardMaterial({ color: '#1c1e20', roughness: .7 }), dial = new THREE.MeshStandardMaterial({ color: '#0a0a0a', emissive: '#ffb765', emissiveIntensity: 1.1 }), skin = new THREE.MeshStandardMaterial({ color: '#b98a6d', roughness: .7 }), coat = new THREE.MeshStandardMaterial({ color: '#3f4a3a', roughness: .95 }), refl = new THREE.MeshStandardMaterial({ color: '#cfd6da', roughness: .12, metalness: 1 });
+  const lens = lampM(new THREE.MeshPhysicalMaterial({ color: '#dfe8ee', roughness: .05, transparent: true, opacity: .16, clearcoat: 1, envMapIntensity: 1.8 }), true), chrome = dirty(new THREE.MeshStandardMaterial({ color: '#dfe3e6', roughness: .09, metalness: 1 })), orange = dirty(new THREE.MeshStandardMaterial({ color: '#d2570f', roughness: .6 })), strap = dirty(new THREE.MeshStandardMaterial({ color: '#b3381d', roughness: .9 })), leather = new THREE.MeshStandardMaterial({ color: '#4a3b2c', roughness: .72 }), plastic = new THREE.MeshStandardMaterial({ color: '#1c1e20', roughness: .7 }), dial = new THREE.MeshStandardMaterial({ color: '#0a0a0a', emissive: '#ffb765', emissiveIntensity: 1.1 }), skin = new THREE.MeshStandardMaterial({ color: '#b98a6d', roughness: .7 }), coat = new THREE.MeshStandardMaterial({ color: '#3f4a3a', roughness: .95 }), refl = new THREE.MeshStandardMaterial({ color: '#cfd6da', roughness: .12, metalness: 1 });
   const cloth = new THREE.MeshStandardMaterial({ color: '#2b2a27', roughness: .95 }), canvas = dirty(new THREE.MeshStandardMaterial({ color: '#4d5233', roughness: .92 })), wood = dirty(new THREE.MeshStandardMaterial({ color: '#7a5a38', roughness: .8 }));
-  const lampW = new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#ffe2ad', emissiveIntensity: 5 }), lampR = new THREE.MeshStandardMaterial({ color: '#7a0a08', emissive: '#ff1a0c', emissiveIntensity: .9, roughness: .25 }), lampO = new THREE.MeshStandardMaterial({ color: '#c65b0a', emissive: '#ff7a10', emissiveIntensity: .35, roughness: .25 }), revL = new THREE.MeshStandardMaterial({ color: '#ddd', emissive: '#fff', emissiveIntensity: 0 });
+  const lampW = lampM(new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#ffe2ad', emissiveIntensity: 5 }), false), lampR = new THREE.MeshStandardMaterial({ color: '#7a0a08', emissive: '#ff1a0c', emissiveIntensity: .9, roughness: .25 }), lampO = new THREE.MeshStandardMaterial({ color: '#c65b0a', emissive: '#ff7a10', emissiveIntensity: .35, roughness: .25 }), revL = new THREE.MeshStandardMaterial({ color: '#ddd', emissive: '#fff', emissiveIntensity: 0 });
   const B = new Map(), M4 = new THREE.Matrix4(), E = new THREE.Euler(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), O = new THREE.Vector3(1, 1, 1);
   const add = (m, g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { if (g.index) g = g.toNonIndexed(); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); g.applyMatrix4(M4.compose(V.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), O)); if (!B.has(m)) B.set(m, []); B.get(m).push(g); return g; };
   const box = (w, h, d, r = .012) => (LOW.v && Math.max(w, h, d) < .3) || Math.min(w, h, d) < .022 || r < .006 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, Math.max(w, h, d) > .5 ? 3 : 2, Math.min(r, w / 2.01, h / 2.01, d / 2.01)), cyl = (r, l, s = 16, r2 = r) => new THREE.CylinderGeometry(r, r2, l, s);
