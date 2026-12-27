@@ -1,8 +1,9 @@
 // «Эльбрус с севера»: лагерь на поляне Эммануэля, немецкий аэродром, каменные грибы, озеро, Северный приют, скалы Ленца, Восточная вершина.
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { HALF, FORD, MAP, groundH, heightAt, noise, fbm } from './terrain.js?v=23';
-import { ZH } from './kili_land.js?v=23';
+import { HALF, FORD, MAP, groundH, heightAt, noise, fbm } from './terrain.js?v=24';
+import { ZH } from './kili_land.js?v=24';
+import { summitFlags } from './flags.js?v=24';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), V = THREE.Vector3;
 // где что стоит: вокруг построек не сыплются камни
 export function elbPlan(T, S, at) {
@@ -75,7 +76,7 @@ export function buildElb(T, X, { S, P, board, post, addS, wallI, boardTex, side 
   // ---------- Восточная вершина: груда лавы, крест, флаги, табличка
   { const { x, z } = P.sum, y = groundH(T, x, z), l = []; for (let k = 0; k < 90; k++) { const u = k / 90, a = k * 2.4, d = (1 - u) * 5 * Math.sqrt(rnd()) + .1, s = 1.55 - u * .85; l.push([x + Math.cos(a) * d * 1.3, y + u * 3.6 - .1, z + Math.sin(a) * d, s * (.7 + rnd() * .4), s * (.3 + rnd() * .2), s * (.6 + rnd() * .3), (rnd() - .5) * .3, rnd() * 6, (rnd() - .5) * .3, LC[k % 5]]); } rocks(l, 0, 500); hit(x, z, 4.2, y, 3);
     const e = T.roads[0].p.at(-1), ry = Math.atan2(e[0] - x, e[1] - z), k = kit(x, y + 3.6, z, ry); k.add(B(.07, 1.15, .06), '#f4f4f0', 0, .4, 0).add(B(.62, .07, .06), '#f4f4f0', 0, .7, 0); for (let i = 0; i < 16; i++) { const a = i * 2.1, c = ['#d8261c', '#f0c020', '#2f6fb8', '#f4f4f0', '#2f9a4a'][i % 5]; k.add(new THREE.PlaneGeometry(.05, .55, 1, 4), c, Math.cos(a) * .1, .15 + (i % 4) * .1, Math.sin(a) * .1, .5 * Math.sin(a), a, .5 * Math.cos(a)); } k.end(200);
-    const w = (a, b) => [x + Math.cos(ry) * a + Math.sin(ry) * b, z - Math.sin(ry) * a + Math.cos(ry) * b]; flag(...w(-5.6, 1), 6, RU, 1.9, 1.25); flag(...w(5.8, .8), 5.2, ['#2f6fb8', '#f4f4f2', '#2f8a4a'], 1.6, 1.05); for (const s of [-1.75, 1.75]) post(...w(s, 6.4), 2.7, .08); const p = w(0, 6.52); const yb = Math.max(groundH(T, ...p), y - 1); board(3.9, .72, [['ЭЛЬБРУС', .74, .54, .7]], p[0], yb + 1.75, p[1], ry, .008, .06, '#4a2f1c', '#fff4dc'); board(3.7, .5, [['ВОСТОЧНАЯ ВЕРШИНА · 5621 М', .56, .54, .93]], p[0], yb + 1.1, p[1], ry, -.012, .06, '#4a2f1c', '#fff4dc'); out.summit = { x, y, z, ry }; }
+    const w = (a, b) => [x + Math.cos(ry) * a + Math.sin(ry) * b, z - Math.sin(ry) * a + Math.cos(ry) * b]; summitFlags(T, X, addS, ['ru'], x, z, ry, 5.6); flag(...w(5.8, .8), 5.2, ['#2f6fb8', '#f4f4f2', '#2f8a4a'], 1.6, 1.05); for (const s of [-1.75, 1.75]) post(...w(s, 6.4), 2.7, .08); const p = w(0, 6.52); const yb = Math.max(groundH(T, ...p), y - 1); board(3.9, .72, [['ЭЛЬБРУС', .74, .54, .7]], p[0], yb + 1.75, p[1], ry, .008, .06, '#4a2f1c', '#fff4dc'); board(3.7, .5, [['ВОСТОЧНАЯ ВЕРШИНА · 5621 М', .56, .54, .93]], p[0], yb + 1.1, p[1], ry, -.012, .06, '#4a2f1c', '#fff4dc'); out.summit = { x, y, z, ry }; }
   // ---------- двуглавая вершина на горизонте: видна снизу, пока машина не вошла в облака
   { const nx = 150, nz = 70, pos = [], cl = [], ix = [], K = [[-480, 2500, 1560, 1500], [560, 2650, 1500, 1450]], a = new THREE.Color(), rockC = new THREE.Color('#4a4442'), sn = new THREE.Color('#dfe9f4'), low = new THREE.Color('#6c7048');
     for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = (i / nx - .5) * 6400, z = 1000 + j / nz * 2300; let h = 0; for (const [cx, cz, H, w] of K) { const d = Math.hypot(x - cx, (z - cz) * .9) / w; h = Math.max(h, H * (d < .12 ? 1 - d * d * 6 : Math.max(0, 1 - .0864 - (d - .12) * 1.02) ** 1.12)); }

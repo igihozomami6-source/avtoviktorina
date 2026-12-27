@@ -1,6 +1,6 @@
 // Пожар и взрыв после долгого падения с переворотами. Машина горит, взрывается, потом её меняют на целую у дороги.
 import * as THREE from './lib/three.module.js';
-import { heightAt } from './terrain.js?v=23';
+import { heightAt } from './terrain.js?v=24';
 const rn = Math.random, V = THREE.Vector3, N = 34;
 export function makeFire(T, scene, emit) {
   // обломки взрыва
@@ -10,8 +10,8 @@ export function makeFire(T, scene, emit) {
   const flame = (x, y, z, vx, vz, k) => emit(x, y, z, vx + (rn() - .5) * .9, 1 + rn() * 1.8, vz + (rn() - .5) * .9, (.16 + rn() * .2) * k, 3.4 + rn() * 1.6, .85 + rn() * .75, .12, .5, .35 + rn() * .4, -2.4, .5), smoke = (x, y, z, vx, vz, k, a = .3) => emit(x, y, z, vx + (rn() - .5), 1.8 + rn() * 1.4, vz + (rn() - .5), .35 * k, .03, .028, .027, a, 2.2 + rn() * 1.6, -.6, 1.5);
   return Object.assign(s, {
     stop() { s.st = 0; s.t = s.turn = s.calm = s.rest = s.char = 0; s.y0 = null; up.set(0, 1, 0); L.length = 0; M.visible = false; },
-    // обороты считаются по пути, который проходит верх машины; ровная езда сбрасывает счёт
-    watch(d, car) { const R = car.rot(); v.set(R[1], R[4], R[7]); const a = Math.acos(Math.max(-1, Math.min(1, v.dot(up)))); up.copy(v); if (a < 1) s.turn += a; s.y0 = Math.max(s.y0 ?? car.p[1], car.p[1]); if (R[4] > .8) { if ((s.calm += d) > 1.2) { s.turn = 0; s.y0 = car.p[1]; } } else s.calm = 0; return s.turn > Math.PI * 3.6 && s.y0 - car.p[1] > 6; },
+    // обороты считаются по пути, который проходит верх машины; ровная езда сбрасывает счёт; загорается, если перевернулась больше пяти раз
+    watch(d, car) { const R = car.rot(); v.set(R[1], R[4], R[7]); const a = Math.acos(Math.max(-1, Math.min(1, v.dot(up)))); up.copy(v); if (a < 1) s.turn += a; s.y0 = Math.max(s.y0 ?? car.p[1], car.p[1]); if (R[4] > .8) { if ((s.calm += d) > 1.2) { s.turn = 0; s.y0 = car.p[1]; } } else s.calm = 0; return s.turn > Math.PI * 10 && s.y0 - car.p[1] > 6; },
     light() { s.st = 1; s.t = 0; s.rest = 0; },
     // 1: горит, 2: взорвалась; ответ 'boom' и 'end' по одному разу
     tick(d, car, m) {
