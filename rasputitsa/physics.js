@@ -1,6 +1,6 @@
 // Физика внедорожника: твёрдое тело с 6 степенями свободы, 4 независимых колеса,
 // раздатка и блокировки, скольжение шин, продавливание грунта, вода, лебёдка, столкновения.
-import { HALF, WATER, BRIDGE, heightAt, deformAt, surfaceAt, stamp, inRiver, onBridge } from './terrain.js?v=32';
+import { HALF, WATER, BRIDGE, heightAt, deformAt, surfaceAt, stamp, inRiver, onBridge, brookAt } from './terrain.js?v=33';
 const G = 9.81, DT = 1 / 240;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 // Машины: размеры, масса, подвеска, мотор. Колёса: x + влево, z + вперёд, сначала передняя ось
@@ -149,7 +149,7 @@ export class Car {
     const kl = C.kl[this.lock ? 2 : this.lowRange ? 1 : 0]; let any = 0;
     for (const w of wh) {
       const x = this.p[0] + w.r[0], z = this.p[2] + w.r[2], y = w.c[1] - C.R; w.cp = [x, y, z]; if (w.off) { w.slip = w.sx = w.sy = w.grip = w.depth = w.om = w.water = 0; continue; }
-      const inW = inRiver(x, z, 17) ? clamp((WATER - y) / (2 * C.R), 0, 1) : 0; w.water = inW;
+      const wy = inRiver(x, z, 17) && y < WATER ? WATER : T.logs ? brookAt(T, x, z) : -1e9, inW = clamp((wy - y) / (2 * C.R), 0, 1); w.water = inW; w.wy = wy;
       let Tb = this.brk * C.brk[w.i < 2 ? 0 : 1] + (inp.hand && w.i > 1 ? C.hand : 0), K = 0, vx = 0, Fx = 0, Fy = 0;
       const I = C.Iw + C.Ie * ratio * ratio * (this.thr > .05 ? 1 : .4); let Tq = Te / Math.max(1, na) + kl * omAvg;
       if (w.contact && w.N > 0) {
@@ -158,7 +158,7 @@ export class Car {
         const dn = w.f[0] * n[0] + w.f[1] * n[1] + w.f[2] * n[2]; let f = [w.f[0] - n[0] * dn, w.f[1] - n[1] * dn, w.f[2] - n[2] * dn]; const fl = 1 / Math.hypot(...f); f = f.map(a => a * fl);
         const l = [n[1] * f[2] - n[2] * f[1], n[2] * f[0] - n[0] * f[2], n[0] * f[1] - n[1] * f[0]], vc = this.velAt(w.r);
         vx = vc[0] * f[0] + vc[1] * f[1] + vc[2] * f[2]; const vy = vc[0] * l[0] + vc[1] * l[1] + vc[2] * l[2];
-        const dep = clamp(deformAt(T, x, z), 0, .5); w.depth = dep; const tk = s.key === 'snow' ? this.winter ? 1.36 : .7 : s.key === 'ice' ? this.winter ? 2.1 : .72 : this.winter ? .95 : 1, mu = (this.tyre?.[s.key] ?? this.tyre?._ ?? 1) * s.mu * tk * (1 - .25 * inW) * clamp(1.1 - .1 * w.N / w.N0, .72, 1.08), d0 = 1.1 + s.slipK * .07;
+        const dep = clamp(deformAt(T, x, z), 0, .5); w.depth = dep; const tk = s.key === 'snow' ? this.winter ? 1.36 : .7 : s.key === 'ice' ? this.winter ? 2.1 : .72 : this.winter ? .95 : 1, mu = (this.tyre?.[s.key] ?? this.tyre?._ ?? 1) * s.mu * tk * (1 - .25 * inW) * (this.wob && s.key === 'wood' ? 1 - .55 * this.wob : 1) * clamp(1.1 - .1 * w.N / w.N0, .72, 1.08), d0 = 1.1 + s.slipK * .07;
         const solve = om => { const sx = om * C.R - vx, d = Math.max(Math.abs(vx), Math.abs(om * C.R), d0), m = Math.hypot(sx, vy) / d, q = m * s.slipK * .55;
           let c = q < 1 ? q * (2 - q) : 1 - (s.slipK > 6 ? .2 : .04) * Math.min(1, (q - 1) * .28); if (s.key === 'mud') { const a = Math.abs(sx); c = c * (1.12 - .42 * clamp((a - 2.2) / 7, 0, 1)); }
           const Fm = mu * w.N * c; w.slip = m; return m > 1e-5 ? Fm / (m * d) : mu * w.N * 1.1 * s.slipK / d; };
@@ -177,6 +177,8 @@ export class Car {
       w.om = clamp(w.om, -95, 95); w.ang += w.om * DT;
       if (inW > 0) { const vc = this.velAt(w.r), sp = Math.hypot(vc[0], vc[1], vc[2] - .7); this.force(w.r, [-vc[0] * sp * 95 * inW * C.R / .43, -vc[1] * sp * 60 * inW, -(vc[2] - .7) * sp * 95 * inW * C.R / .43]); }
     }
+    // --- брёвна не закреплены: на скорости они раскатываются и машину уводит вбок
+    if (T.logs) { const on = wh.reduce((s, w) => s + (w.contact && w.surf.key === 'wood' ? 1 : 0), 0); if (on > 1) { if (!this.lgt) this.lgs = Math.sin(this.n * 1.7) < 0 ? -1 : 1; this.lgt = 60; const s = this.wob = clamp((Math.abs(vf) - 6.4) / 4.5, 0, 1.3); if (s > 0) { const f = C.mass * 6.5 * s * this.lgs; this.F[0] += R[0] * f; this.F[2] += R[6] * f; this.M[1] += f * .35; } } else if (this.lgt) { this.lgt--; if (!this.lgt) this.wob = 0; } }
     // --- кузов и вода
     const d = inRiver(this.p[0], this.p[2], 18) ? clamp((WATER - (this.p[1] - C.wade[0])) / C.wade[1], 0, 1) : 0; this.water = d;
     if (d > 0) { const sp = Math.hypot(v[0], v[1], v[2] - .8); this.force([0, .1, 0], [-v[0] * (260 + 620 * sp) * d * C.half[0] * 1.14, C.mass * G * .78 * d - v[1] * 5200 * d * ms, -(v[2] - .8) * (260 + 620 * sp) * d * C.half[0] * 1.14]); for (let i = 0; i < 3; i++) this.M[i] -= this.w[i] * 2600 * d * ms;

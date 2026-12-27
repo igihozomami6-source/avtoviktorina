@@ -1,5 +1,5 @@
 // Рельеф, дороги, реки и поверхности. Чистый JS без графики: им пользуются и физика, и рендер.
-import { buildKili, zoneAt, elbRiver } from './kili_land.js?v=32';
+import { buildKili, zoneAt, elbRiver } from './kili_land.js?v=33';
 export let N = 1025, CELL = 0.6, SIZE = (N - 1) * CELL, HALF = SIZE / 2;
 export const DN = 4096, DW = 614.4, DC = DW / DN;            // карта колеи: 15 см на ячейку
 export const DMAX = 0.62, DZERO = 0.12;            // глубина = v/255*DMAX - DZERO
@@ -194,10 +194,21 @@ export function deformAt(T, x, z) {
   const mx = SIZE / DC - 1.01, u = clamp((x + HALF) / DC - .5, 0, mx), v = clamp((z + HALF) / DC - .5, 0, mx), i = u | 0, j = v | 0, a = u - i, b = v - j, D = T.D, m = DN - 1, i0 = i & m, i1 = (i + 1) & m, r0 = (j & m) * DN, r1 = ((j + 1) & m) * DN;
   return ((D[(r0 + i0) * 2] * (1 - a) + D[(r0 + i1) * 2] * a) * (1 - b) + (D[(r1 + i0) * 2] * (1 - a) + D[(r1 + i1) * 2] * a) * b) / 255 * DMAX - DZERO;
 }
+// ---------- брёвна через ручей (в лесу) и трамплины: доля пути для каждой горы
+const TAU = Math.PI * 2;
+export const TRAIL = {
+  kili: { logs: [.3105, .3927], jump: [.03, .0776, .2514, .4229] }, elb: { jump: [.0235, .0985, .2885, .3278] }, aco: { jump: [.1533, .1915, .2327] }, kos: { logs: [.1584, .3072], jump: [.04, .1824, .4368] },
+  vin: { jump: [.0748, .1913, .236, .679, .838] }, den: { logs: [.115, .1529], jump: [.038, .1757, .2783, .4795, .894] }, eve: { logs: [.1062, .1402], jump: [.0404, .2926, .393, .4435, .888] } };
+export const LOGW = 1.62;                         // половина ширины настила: девять брёвен вдоль дороги
+export const brookBend = (q, v) => (noise(v * .06 + q.i, 3.3) - .5) * 11 * smooth(3.5, 20, Math.abs(v)); // извив ручья поперёк дороги
+export function logAt(T, x, z) {                 // верх бревна под точкой или null
+  if (T.logs) for (const q of T.logs) { const a = x - q.x, b = z - q.z; if (a * a + b * b > 50) continue; const u = a * q.dx + b * q.dz, v = a * q.dz - b * q.dx, m = Math.abs(u); if (m > q.HL || Math.abs(v) > LOGW) continue; const f = v / .36; return q.y + q.g * u + .07 - .15 * smooth(q.HL - 1.1, q.HL, m) + .022 * (Math.cos(TAU * (f - Math.round(f))) - 1); } return null; }
+export function brookAt(T, x, z) {               // уровень воды в лесном ручье
+  if (T.logs) for (const q of T.logs) { const a = x - q.x, b = z - q.z; if (a * a + b * b > 2200) continue; const v = a * q.dz - b * q.dx, k = Math.round(v) + 44; if (k < 0 || k > 88 || Math.abs(a * q.dx + b * q.dz - brookBend(q, v)) > 3.2) continue; return q.wy[k]; } return -1e9; }
 export const onBridge = (x, z) => x > BRIDGE.x0 && x < BRIDGE.x1 && Math.abs(z - BRIDGE.z) < BRIDGE.w;
 export function heightAt(T, x, z, yHint = 1e9) {
   if (onBridge(x, z) && yHint > BRIDGE.y - .7) return BRIDGE.y + .035 * Math.abs(Math.sin((x - BRIDGE.x0) * Math.PI / .32));
-  return groundH(T, x, z) - deformAt(T, x, z);
+  const lg = T.logs ? logAt(T, x, z) : null, h = groundH(T, x, z) - deformAt(T, x, z); return lg !== null && yHint > lg - .7 && lg > h ? lg : h;
 }
 // Вдавить грунт: глубина d (м), радиус r, след tr
 // clip: прямоугольник в ячейках, за который след не выходит; карта замкнута по кругу
@@ -229,7 +240,7 @@ export const SURF = {
 const KEYS = ['forest', 'dirt', 'mud', 'gravel', 'rock'], ZK = ['sav', 'forest', 'moor', 'scree', 'snow'];
 export function surfaceAt(T, x, z, y, out) {
   let s = out || {};
-  if ((onBridge(x, z) && y > BRIDGE.y - .7) || corduroy(T, x, z)) { const w = SURF.wood; s.mu = w.mu; s.roll = w.roll; s.sink = 0; s.soft = 0; s.slipK = w.slipK; s.key = 'wood'; return s; }
+  const lg = T.logs ? logAt(T, x, z) : null; if ((onBridge(x, z) && y > BRIDGE.y - .7) || (lg !== null && y > lg - .4 && lg > groundH(T, x, z) - .02) || corduroy(T, x, z)) { const w = SURF.wood; s.mu = w.mu; s.roll = w.roll; s.sink = 0; s.soft = 0; s.slipK = w.slipK; s.key = 'wood'; return s; }
   const i = clamp(Math.round((x + HALF) / CELL), 0, N - 1), j = clamp(Math.round((z + HALF) / CELL), 0, N - 1), k = (j * N + i) * 4, W = T.W;
   const w = [0, W[k] / 255, W[k + 1] / 255, W[k + 2] / 255, W[k + 3] / 255]; w[0] = Math.max(0, 1 - w[1] - w[2] - w[3] - w[4]);
   s.mu = s.roll = s.sink = s.soft = s.slipK = s.dr = 0; let b = -1;

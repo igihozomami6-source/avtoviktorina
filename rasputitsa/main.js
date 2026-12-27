@@ -1,18 +1,19 @@
 import * as THREE from './lib/three.module.js';
-import { buildTerrain, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=32';
-import { ZH } from './kili_land.js?v=32';
-import { Car, CFGS } from './physics.js?v=32';
-import { buildWinter } from './winter.js?v=32';
-import { buildRepair, createWheels, dent, undent } from './damage.js?v=32';
-import { makeFire } from './fire.js?v=32';
-import { makeWinch } from './winch.js?v=32';
-import { makeWipers } from './wipers.js?v=32';
-import { carU, LOW, setWinter } from './carmodel.js?v=32';
-import { VEH } from './vehicles.js?v=32';
-import { buildWorld, U, camp } from './world.js?v=32';
-import { Post } from './post.js?v=32';
-import { createAudio } from './sound.js?v=32';
-import { createGarage } from './garage.js?v=32';
+import { buildTerrain, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=33';
+import { ZH } from './kili_land.js?v=33';
+import { Car, CFGS } from './physics.js?v=33';
+import { buildTrail } from './logs.js?v=33';
+import { buildWinter } from './winter.js?v=33';
+import { buildRepair, createWheels, dent, undent } from './damage.js?v=33';
+import { makeFire } from './fire.js?v=33';
+import { makeWinch } from './winch.js?v=33';
+import { makeWipers } from './wipers.js?v=33';
+import { carU, LOW, setWinter } from './carmodel.js?v=33';
+import { VEH } from './vehicles.js?v=33';
+import { buildWorld, U, camp } from './world.js?v=33';
+import { Post } from './post.js?v=33';
+import { createAudio } from './sound.js?v=33';
+import { createGarage } from './garage.js?v=33';
 const $ = i => document.getElementById(i), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('rasputitsa.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('rasputitsa.' + k, JSON.stringify(v)); } catch { } } };
 const touch = matchMedia('(pointer:coarse)').matches && !matchMedia('(pointer:fine)').matches;
@@ -54,7 +55,7 @@ async function init() {
   await say('Собираю машину', 72); 
   spot = new THREE.SpotLight('#ffdfb0', 500, 80, .66, .95, 1.5); spot.castShadow = !Q.low; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -.002; spot.shadow.camera.near = .6; tail = new THREE.PointLight('#ff2a14', 1.2, 8, 1.8);
   cone = new THREE.Group(); const cm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: .1 } }, vertexShader: 'varying float t;varying vec3 n,v;void main(){t=uv.y;vec4 m=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-m.xyz;gl_Position=projectionMatrix*m;}', fragmentShader: 'varying float t;varying vec3 n,v;uniform float k;void main(){float f=pow(abs(dot(normalize(n),normalize(v))),1.6);gl_FragColor=vec4(vec3(1.,.82,.56)*k*f*t*t*t*smoothstep(1.,.93,t),1.);}' }); cone.material = cm; for (const x of [.6, -.6]) { const g = new THREE.ConeGeometry(2.3, 11, 28, 1, true).translate(0, -5.5, 0).rotateX(-Math.PI / 2), m = new THREE.Mesh(g, cm); m.rotation.x = .06; m.renderOrder = 7; cone.add(m); }
-  tyres = MAP.kili ? buildWinter(T, scene, world.colliders) : null; repair = MAP.kili ? buildRepair(T, scene, world.colliders, tyres ? [tyres.i] : []) : null; loose = createWheels(T, scene); blaze = makeFire(T, scene, world.emit); setVehicle(veh); mission.init(); spawn(MAP.start); resume();
+  if (T.keep) buildTrail(T, scene, world.colliders); tyres = MAP.kili ? buildWinter(T, scene, world.colliders) : null; repair = MAP.kili ? buildRepair(T, scene, world.colliders, [...(T.keep || []), ...(tyres ? [tyres.i] : [])]) : null; loose = createWheels(T, scene); blaze = makeFire(T, scene, world.emit); setVehicle(veh); mission.init(); spawn(MAP.start); resume();
   post = new Post(renderer, Q); setTime(store.get('time', 'day')); resize(); addEventListener('resize', () => resize());
   winchLine = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, 1, 6), new THREE.MeshStandardMaterial({ color: '#cfd2d4', metalness: .6, roughness: .4 })); winchLine.visible = false; winchLine.frustumCulled = false; scene.add(winchLine);
   beam = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, 26, 20, 1, true).translate(0, 13, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uT: U.uT }, vertexShader: 'varying float t;varying vec3 n,v;void main(){t=uv.y;vec4 m=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-m.xyz;gl_Position=projectionMatrix*m;}', fragmentShader: 'varying float t;varying vec3 n,v;uniform float uT;void main(){float f=pow(abs(dot(normalize(n),normalize(v))),2.);gl_FragColor=vec4(vec3(1.,.55,.12)*.4*f*(1.-t)*(.85+.15*sin(uT*3.)),1.);}' })); beam.renderOrder = 4; scene.add(beam);
@@ -190,11 +191,13 @@ function camera(d) { tint(); { const fv = (innerWidth < innerHeight ? 66 : 52) +
 let emT = 0;
 // звери, прохожие, столбики: удар слышен и чувствуется
 function live(d) { if (MAP.stones && !live.st) { const L = T.roads[0].p, q = L[MAP.stones[0] * L.length - 8 | 0]; if (Math.hypot(q[0] - car.p[0], q[1] - car.p[2]) < 12) { live.st = 1; toast(MAP.eve ? 'Гранитные глыбы. Сбавьте ход и едьте прямо по камням' : MAP.den ? 'Валуны ручья. Сбавьте ход и едьте прямо по камням' : MAP.kos ? 'Гранитные валуны. Сбавьте ход и едьте прямо по камням' : MAP.aco ? car.lowRange ? 'Каменный завал. Едьте медленно, прямо по камням' : 'Каменный завал. Включите понижайку и едьте медленно' : car.lowRange ? 'Каменная река. Едьте медленно, прямо по камням' : 'Каменная река. Включите понижайку и едьте медленно', 6); } }
+  if (T.logs) { const L = T.roads[0].p; T.logs.forEach((q, i) => { if ((live.lg ||= {})[i]) return; const p = L[q.i - 70]; if (Math.hypot(p[0] - car.p[0], p[1] - car.p[2]) < 9) { live.lg[i] = 1; toast('Впереди брёвна через ручей. Едьте шагом: быстрее 20 км/ч они раскатываются', 5); } }); }
+  if (T.jumps) { let up = true; for (const w of car.wh) if (w.contact) up = false; if (up && car.R[4] > .6) live.air = (live.air || 0) + d; else { if (live.air > .35 && T.jumps.some(j => Math.hypot(T.roads[0].p[j][0] - car.p[0], T.roads[0].p[j][1] - car.p[2]) < 45)) toast('Полёт ' + live.air.toFixed(1).replace('.', ',') + ' с', 2.5); live.air = 0; } }
   world.felling.tick(d, car); for (const e of world.felling.ev) { audio.timber(e, car.p); if (e.t === 'crack') { shake = Math.max(shake, .7); if (!live.told) { live.told = 1; toast('Дерево надломилось. Отъедьте и ударьте ещё раз'); } } else if (e.t === 'land') shake = Math.max(shake, Math.min(.8, 9 * e.r / (1 + Math.hypot(e.x - car.p[0], e.z - car.p[2]) * .12))); }
   for (const e of world.life.tick(U.uT.value, d, car, cam)) { if (e.t === 'kill') { audio.splat(Math.min(1, .55 + e.m / 1500)); audio.cry(e); if (Math.abs(car.speed) > 1) { wip?.blood(clamp(.22 + e.m / 700, .25, .7)); if (e.m > 150) car.hurt(Math.min(.22, e.m / car.C.mass * Math.abs(car.speed) * .03), [(Math.random() - .5) * car.C.half[0], .1, (car.speed > 0 ? 1 : -1) * car.C.half[2] + car.C.cz], [0, 0, car.speed > 0 ? -1 : 1], Math.abs(car.speed)); } shake = Math.max(shake, Math.min(1, .3 + e.m / 900)); } else if (e.t === 'tear') audio.tear(); else audio.knock(); } }
 function effects(d) { emT += d; const E = world.emit, R = car.rot(), vx = car.v[0], vz = car.v[2], rn = Math.random; let mudding = 0, lampy = 0; if (emT < 1 / 60) return; const dt = Math.min(emT, .05); emT = 0;
   for (const w of car.wh) { if (!w.contact || !w.f) continue; const [x, y, z] = w.cp, f = w.f, sx = w.sx, sp = Math.abs(w.om * car.C.R), k = w.surf.key, dir = -Math.sign(w.om || 1); const wet = w.water;
-    if (wet > .05) { const n = Math.min(7, sp * wet * 1.5) * dt * 60 * .5; for (let i = 0; i < n; i++) if (rn() < .8) { const s = rn() < .5 ? 1 : -1; E(x + R[0] * s * .25, WATER + .03, z + R[6] * s * .25, vx * .6 + R[0] * s * (1 + rn() * 2.4) + f[0] * dir * sp * .15, 1 + rn() * (1.2 + sp * .28), vz * .6 + R[6] * s * (1 + rn() * 2.4) + f[2] * dir * sp * .15, .02 + rn() * .05, .3, .32, .32, .5, .7, 9.8, .06); } if (rn() < wet * sp * .1) E(x, WATER + .15, z, vx * .5, .7, vz * .5, .3, .3, .32, .33, .16, .8, 1, .9); mudding -= .05 * wet; continue; }
+    if (wet > .05) { const n = Math.min(7, sp * wet * 1.5) * dt * 60 * .5; for (let i = 0; i < n; i++) if (rn() < .8) { const s = rn() < .5 ? 1 : -1; E(x + R[0] * s * .25, (w.wy || 0) + .03, z + R[6] * s * .25, vx * .6 + R[0] * s * (1 + rn() * 2.4) + f[0] * dir * sp * .15, 1 + rn() * (1.2 + sp * .28), vz * .6 + R[6] * s * (1 + rn() * 2.4) + f[2] * dir * sp * .15, .02 + rn() * .05, .3, .32, .32, .5, .7, 9.8, .06); } if (rn() < wet * sp * .1) E(x, (w.wy || 0) + .15, z, vx * .5, .7, vz * .5, .3, .3, .32, .33, .16, .8, 1, .9); mudding -= .05 * wet; continue; }
     const loose = { sav: .3, moor: .3, scree: .3, snow: .85, mud: 1, dirt: .5, forest: .35, gravel: .22, rock: 0, wood: .04, river: .4, ice: .06 }[k], pw = Math.min(1.6, Math.abs(sx) * .16 + sp * .022) * loose; mudding += pw * .1; if (k !== 'snow' && k !== 'ice') lampy += pw * .1; let n = pw * 9 * dt * 60 * .5; while (n > 0) { if (rn() < n) { const v = (.25 + rn() * .75) * sp * .62, g = k === 'gravel', c = k === 'snow' ? [.8, .85, .92] : k === 'sav' || (k === 'dirt' && MAP.kili) ? [.3, .17, .09] : k === 'scree' ? [.13, .11, .1] : g ? [.3, .29, .27] : k === 'forest' ? [.09, .07, .04] : [.1, .066, .04]; E(x + f[0] * dir * .3 + (rn() - .5) * .22, y + .08 + rn() * .15, z + f[2] * dir * .3 + (rn() - .5) * .22, vx * .55 + f[0] * dir * v + (rn() - .5) * 1.3, .7 + rn() * (1 + v * .62), vz * .55 + f[2] * dir * v + (rn() - .5) * 1.3, (g ? .008 : .01) + rn() ** 3 * (g ? .015 : .04), ...c, 1.98, .9 + rn() * .4); } n--; }
     if (MAP.kili && k !== 'mud' && k !== 'rock' && sp > 2.5 && (MAP.aco || MAP.vin || (MAP.den || MAP.eve) && car.p[1] < 100 || car.p[1] < 26 || car.p[1] > (MAP.elb ? 100 : 195)) && rn() < Math.min(.5, sp * .035)) { const sn = k === 'snow', c = sn ? [.75, .8, .88] : MAP.aco ? (car.p[1] > 180 ? [.4, .33, .28] : [.52, .36, .22]) : car.p[1] > 100 ? [.3, .27, .25] : [.5, .33, .2]; E(x, y + .15, z, vx * .35 + (rn() - .5), .5 + rn() * .5, vz * .35 + (rn() - .5), .3, ...c, sn ? .3 : .2, 1.6, -.15, 1.3); }
     if (rn() < pw * .22) E(x, y + .2, z, vx * .5, .5, vz * .5, .22, .16, .125, .09, .16, .7, 1, .9); }
