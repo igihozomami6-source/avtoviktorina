@@ -1,11 +1,11 @@
 // Модель внедорожника: всё собрано из кода, без готовых моделей.
 import * as THREE from './lib/three.module.js';
-import { makeDriver } from './driver.js?v=18';
-import { RIMS } from './rims.js?v=18';
+import { makeDriver } from './driver.js?v=19';
+import { RIMS } from './rims.js?v=19';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from './lib/addons/geometries/RoundedBoxGeometry.js';
 export const LOW = { v: false };   // упрощённая геометрия для телефонов
-export const carU = { uMud: { value: .12 }, uWet: { value: 1 }, uT: { value: 0 }, uBlood: { value: 0 }, uSnow: { value: 0 } };
+export const carU = { uMud: { value: .12 }, uWet: { value: 1 }, uT: { value: 0 }, uBlood: { value: 0 }, uSnow: { value: 0 }, uWin: { value: 1 } }; // uWin: насколько грязны стёкла, падает от омывателя
 // зимняя резина: шипы и надпись на боковине видны, когда она надета
 const WIN = []; export const setWinter = v => { for (const f of WIN) f(v); };
 const NOISE = `float h31(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -17,17 +17,25 @@ vec2 drops(vec2 p,float w){vec2 g=vec2(0.);float f=1.-smoothstep(.12,.5,w*62.);i
 vec2 runs(vec2 p,float t,float w){float c=floor(p.x*16.),h=h31(vec3(c,3.,1.));if(h>.55)return vec2(0.);float sp=.10+.25*h31(vec3(c,7.,2.));float y=p.y*1.6+t*sp+h*9.,k=fract(y),x=(fract(p.x*16.)-.5)+.12*sin(p.y*22.+h*30.);float head=smoothstep(.10,.0,length(vec2(x*.55,(k-.12)*1.5))),tail=smoothstep(.09,.0,abs(x))*smoothstep(.1,.16,k)*smoothstep(.85,.2,k)*.5;return vec2(x*7.*(head+tail),-(k-.12)*5.*head)*(1.-smoothstep(.004,.02,w));}`;
 // kind: 0 обычная деталь, 1 крашеная панель, 2 стекло
 // kind 3: краска без рёбер внедорожника; ms: во сколько раз кузов выше обычного
+// kind 4: лобовое, грязь и кровь на нём свои, дворники стирают их секторами (wipers.js)
 export function dirtyM(m, k = 1, wheel = false, kind = 0, ms = 1) {
+  const gls = kind === 2 || kind === 4, ws = kind === 4 ? m.userData.ws = { uWp: { value: new THREE.Vector4(0, 1, .6, .6) }, uWa: { value: 1.7 }, uWg: { value: new THREE.Vector4() }, uWb: { value: new THREE.Vector3() } } : null;
   m.onBeforeCompile = s => {
-    s.uniforms.uMud = carU.uMud; s.uniforms.uWet = carU.uWet; s.uniforms.uDT = carU.uT; s.uniforms.uBlood = carU.uBlood; s.uniforms.uSnow = carU.uSnow;
+    s.uniforms.uMud = carU.uMud; s.uniforms.uWet = carU.uWet; s.uniforms.uDT = carU.uT; s.uniforms.uBlood = carU.uBlood; s.uniforms.uSnow = carU.uSnow; s.uniforms.uWin = carU.uWin; if (ws) Object.assign(s.uniforms, ws);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOP;varying vec3 vON;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP=position;vON=normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uMud,uWet,uBlood,uSnow;varying vec3 vOP;varying vec3 vON;float gMud;uniform float uDT;uniform mat3 normalMatrix;' + NOISE + (kind ? DROPS : ''))
-      .replace('#include <color_fragment>', `#include <color_fragment>
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uMud,uWet,uBlood,uSnow;varying vec3 vOP;varying vec3 vON;float gMud;uniform float uDT;uniform mat3 normalMatrix;uniform float uWin;' + (ws ? 'uniform vec4 uWp,uWg;uniform vec3 uWb;uniform float uWa;' : '') + NOISE + (kind ? DROPS : ''))
+      .replace('#include <color_fragment>', ws ? `#include <color_fragment>
+      {vec2 r=vec2(uWp.z-abs(vOP.x),(vOP.y-uWp.x)*uWp.y);float ln=length(r)/uWp.w,an=atan(r.y,r.x),ins=smoothstep(1.02,.99,ln)*smoothstep(.2,.24,ln)*smoothstep(uWa+.02,uWa-.01,an)*smoothstep(-.05,.02,an);
+      float cu=abs(uWg.w),bh=uWg.w==0.?0.:uWg.w>0.?step(an,cu):step(cu,an);float M=mix(uWg.x,mix(uWg.y,uWg.z,bh),ins),B=mix(uWb.x,mix(uWb.y,uWb.z,bh),ins);
+      float a=n3(vOP*vec3(9.,9.,9.)),b=n3(vOP*vec3(31.,25.,31.)),c=n3(vOP*83.),st=ins*(.5+.5*sin(ln*uWp.w*420.+a*5.))*.35;
+      float md=smoothstep(.0,.10,M*.8-.8+a*.5+b*.42)+smoothstep(.0,.05,M*.4-.88+c*.55+b*.45);md=min(1.,md)*.92+M*(.10+st*.35);md=min(1.,md);
+      float dr=n3(vec3(vOP.x*26.,vOP.y*3.2,3.)),bd=smoothstep(.0,.06,B*.66-.84+a*.42+b*.5)+smoothstep(.0,.05,B*.4-.9+c*.5+b*.5)+smoothstep(.0,.06,B*.42-.62+dr*.62)*smoothstep(.12,.4,B);bd=min(1.,bd)*.95;bd=min(1.,bd+B*st*.5);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.105,.068,.04)*(.7+.6*b),md);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.006,.005)*(.55+.8*b),bd);gMud=max(md,bd*.5);diffuseColor.a=max(diffuseColor.a,max(md*.93,bd*.96));}` : `#include <color_fragment>
       {float n=n3(vOP*3.1)*.5+n3(vOP*9.)*.3+n3(vOP*34.)*.2; float lo=${wheel ? '.62' : `smoothstep(.62,-.42,vOP.y*${ms.toFixed(2)})*.95+smoothstep(-1.2,-2.05,vOP.z*${ms.toFixed(2)})*.28*step(vOP.y,.95)+smoothstep(.5,1.,vON.y)*.05`};
-      gMud=smoothstep(.0,.2,(lo*uMud*1.75-n+.06)*${k.toFixed(2)}); float sp=smoothstep(.69,.75,n3(vOP*46.)*.7+n3(vOP*19.)*.3)*smoothstep(.1,.6,uMud*lo*1.6); gMud=max(gMud,sp*.85);
+      gMud=smoothstep(.0,.2,(lo*uMud${gls ? '*uWin' : ''}*1.75-n+.06)*${k.toFixed(2)}); float sp=smoothstep(.69,.75,n3(vOP*46.)*.7+n3(vOP*19.)*.3)*smoothstep(.1,.6,uMud*lo*1.6); gMud=max(gMud,sp*.85);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.082,.052,.031)*(.65+n*.8),gMud);
       if(uSnow>.002){float sl=${wheel ? '.62' : `lo*.95+smoothstep(.55,.95,vON.y)*.34+smoothstep(-.6,-2.,vOP.z*${ms.toFixed(2)})*.2`},s2=smoothstep(.0,.13,(sl*uSnow*1.5-n*1.05+.05)*${k.toFixed(2)});diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.68,.75)*(.8+.4*n),s2);gMud=max(gMud,s2);}
-      if(uBlood>.001){float fz=${wheel ? '.55' : `smoothstep(-.2,1.9,vOP.z*${ms.toFixed(2)})`},bn=n3(vOP*5.3)*.55+n3(vOP*vec3(17.,8.,17.))*.45,bd=smoothstep(.0,.07,uBlood*fz*.62-.72+bn*.75)+smoothstep(.70,.74,n3(vOP*31.)*.75+n3(vOP*13.)*.25+uBlood*.09)*step(.12,uBlood*fz);bd=min(1.,bd);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.006,.005)*(.6+n*.8),bd*.93);gMud=max(gMud*(1.-bd),bd*.5);}}`)
+      if(uBlood>.001){float fz=${gls ? 'uWin*' : ''}${wheel ? '.55' : `smoothstep(-.2,1.9,vOP.z*${ms.toFixed(2)})`},bn=n3(vOP*5.3)*.55+n3(vOP*vec3(17.,8.,17.))*.45,bd=smoothstep(.0,.07,uBlood*fz*.62-.72+bn*.75)+smoothstep(.70,.74,n3(vOP*31.)*.75+n3(vOP*13.)*.25+uBlood*.09)*step(.12,uBlood*fz);bd=min(1.,bd);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.006,.005)*(.6+n*.8),bd*.93);gMud=max(gMud*(1.-bd),bd*.5);}}`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.62,gMud);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor*=1.-gMud;')
       .replace('#include <normal_fragment_maps>', kind ? `
@@ -36,10 +44,10 @@ export function dirtyM(m, k = 1, wheel = false, kind = 0, ms = 1) {
       if(an.z>.9&&vOP.z<-1.9){q.x+=vOP.x*.12;q.y+=.25*(vOP.y-.1);}
       if(on.y>.8&&vOP.z>.7){q.x+=vOP.x*.16+.5*sign(vOP.x)*exp(-pow((abs(vOP.x)-.56)/.018,2.));q.z+=(vOP.z-1.2)*.10;}
       q+=(vec3(n3(vOP*150.),n3(vOP*150.+7.),n3(vOP*150.+19.))-.5)*.012*(1.-smoothstep(.002,.008,w));` : ''}
-      vec2 g=drops(uv,w)*${kind === 2 ? '.75' : '.62'};${kind === 2 ? 'if(an.y<.75)g+=runs(uv,uDT,w)*.5;' : ''}g*=uWet*(1.-gMud);
+      vec2 g=drops(uv,w)*${gls ? '.75' : '.62'};${gls ? 'if(an.y<.75)g+=runs(uv,uDT,w)*.5;' : ''}g*=uWet*(1.-gMud);
       vec3 dv=an.x>an.y&&an.x>an.z?vec3(0.,g.y,g.x):an.y>an.z?vec3(g.x,0.,g.y):vec3(g.xy,0.);float gl=min(1.,length(g));
       vec3 base=normalize(normalMatrix*normalize(q));if(dot(base,normal)<0.)base=-base;normal=base;nonPerturbedNormal=normalize(base+normalize(normalMatrix*vec3(1.,0.,0.))*dv.x+normalize(normalMatrix*vec3(0.,1.,0.))*dv.y+normalize(normalMatrix*vec3(0.,0.,1.))*dv.z);
-      ${kind === 2 ? 'normal=nonPerturbedNormal;diffuseColor.a=mix(diffuseColor.a,min(1.,diffuseColor.a+.12),gl);' : ''}}` : '#include <normal_fragment_maps>')
+      ${gls ? 'normal=nonPerturbedNormal;diffuseColor.a=mix(diffuseColor.a,min(1.,diffuseColor.a+.12),gl);' : ''}}` : '#include <normal_fragment_maps>')
     if (m.isMeshPhysicalMaterial) s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=1.-gMud;');
   }; m.customProgramCacheKey = () => 'dirty3' + k + wheel + kind + ms + m.type; return m;
 }
@@ -52,7 +60,7 @@ export function kit(color, pk = 1, ms = 1) {
   const steel = dirty(new THREE.MeshStandardMaterial({ color: '#8d9296', roughness: .34, metalness: .85 })), dark = new THREE.MeshStandardMaterial({ color: '#050607', roughness: .9 });
   const glass = dirty(new THREE.MeshPhysicalMaterial({ color: '#050708', roughness: .03, metalness: 0, transparent: true, opacity: .96, clearcoat: 1, clearcoatRoughness: .02, envMapIntensity: .95 }), .55, false, 2);
   glass.name = 'tint'; // тонировка
-  const glassF = dirty(new THREE.MeshPhysicalMaterial({ color: '#1a2226', roughness: .03, metalness: 0, transparent: true, opacity: .2, clearcoat: 1, clearcoatRoughness: .02, envMapIntensity: .8 }), .55, false, 2); glassF.name = 'tintF'; // лобовое: светлое, водителя видно
+  const glassF = dirty(new THREE.MeshPhysicalMaterial({ color: '#1a2226', roughness: .03, metalness: 0, transparent: true, opacity: .2, clearcoat: 1, clearcoatRoughness: .02, envMapIntensity: .8 }), .55, false, 4); glassF.name = 'tintF'; // лобовое: светлое, водителя видно
   const lens = new THREE.MeshPhysicalMaterial({ color: '#dfe8ee', roughness: .05, transparent: true, opacity: .16, clearcoat: 1, envMapIntensity: 1.8 }), chrome = dirty(new THREE.MeshStandardMaterial({ color: '#dfe3e6', roughness: .09, metalness: 1 })), orange = dirty(new THREE.MeshStandardMaterial({ color: '#d2570f', roughness: .6 })), strap = dirty(new THREE.MeshStandardMaterial({ color: '#b3381d', roughness: .9 })), leather = new THREE.MeshStandardMaterial({ color: '#4a3b2c', roughness: .72 }), plastic = new THREE.MeshStandardMaterial({ color: '#1c1e20', roughness: .7 }), dial = new THREE.MeshStandardMaterial({ color: '#0a0a0a', emissive: '#ffb765', emissiveIntensity: 1.1 }), skin = new THREE.MeshStandardMaterial({ color: '#b98a6d', roughness: .7 }), coat = new THREE.MeshStandardMaterial({ color: '#3f4a3a', roughness: .95 }), refl = new THREE.MeshStandardMaterial({ color: '#cfd6da', roughness: .12, metalness: 1 });
   const cloth = new THREE.MeshStandardMaterial({ color: '#2b2a27', roughness: .95 }), canvas = dirty(new THREE.MeshStandardMaterial({ color: '#4d5233', roughness: .92 })), wood = dirty(new THREE.MeshStandardMaterial({ color: '#7a5a38', roughness: .8 }));
   const lampW = new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#ffe2ad', emissiveIntensity: 5 }), lampR = new THREE.MeshStandardMaterial({ color: '#7a0a08', emissive: '#ff1a0c', emissiveIntensity: .9, roughness: .25 }), lampO = new THREE.MeshStandardMaterial({ color: '#c65b0a', emissive: '#ff7a10', emissiveIntensity: .35, roughness: .25 }), revL = new THREE.MeshStandardMaterial({ color: '#ddd', emissive: '#fff', emissiveIntensity: 0 });
@@ -177,8 +185,8 @@ export function buildCar(color = '#c8371c') {
   for (const s of [1, -1]) { for (const z of [.6, -.32]) for (const y of [.27, -.07]) { add(black, cyl(.013, .085, 12), s * .838, y, z + .035); add(black, box(.012, .045, .1, .005), s * .829, y, z - .02); for (const d of [-.05, 0]) bolt(s * .837, y, z - .02 + d, 0, Math.PI / 2, steel, .006); } add(chrome, box(.022, .02, .12, .008), s * .848, .24, -.16); add(chrome, cyl(.009, .012, 12), s * .84, .2, -.13, 0, 0, Math.PI / 2); add(chrome, box(.022, .02, .12, .008), s * .848, .24, -.9); add(lampO, box(.012, .035, .09, .005), s * .833, .28, .86); add(lampR, box(.01, .03, .07, .004), s * .833, -.1, -1.88); }
   add(paint, box(.012, .16, .16, .005), -.824, .2, -1.5); add(dark, new THREE.TorusGeometry(.062, .003, 6, 28), -.832, .2, -1.5, 0, Math.PI / 2); add(black, cyl(.05, .02, 26), -.832, .2, -1.5, 0, 0, Math.PI / 2); add(black, box(.014, .014, .085, .004), -.845, .2, -1.5);
   add(dark, box(1.5, .006, .008, .002), 0, .443, .69); both(dark, () => box(.006, .006, 1.1, .002), .725, .418, 1.27, .042); both(chrome, () => box(.05, .02, .05, .006), .55, .455, 1.79); both(plastic, () => cyl(.008, .02, 10), .3, .455, .82); for (const x of [.52, .2, -.2, -.52]) bolt(x, .452, .74, 0, 0, plastic, .007);
-  // щётки по плоскости лобового стекла
-  { const up = [0, Math.cos(wsA), -Math.sin(wsA)], at = (x, h, o = .02) => [x, .44 + up[1] * h + Math.sin(wsA) * o, .665 + up[2] * h + Math.cos(wsA) * o]; for (const [x0, x1] of [[.12, .58], [-.5, -.06]]) { tube(plastic, at(x0, .04, .03), at((x0 + x1) / 2, .17, .04), .007); tube(plastic, at((x0 + x1) / 2 - .24, .1, .024), at((x0 + x1) / 2 + .24, .25, .024), .0065); add(plastic, cyl(.018, .03, 14), ...at(x0, .03, .02)); }
+  // уплотнитель лобового (дворники в wipers.js)
+  { const up = [0, Math.cos(wsA), -Math.sin(wsA)], at = (x, h, o = .02) => [x, .44 + up[1] * h + Math.sin(wsA) * o, .665 + up[2] * h + Math.cos(wsA) * o];
     for (const s of [1, -1]) tube(rubber, at(s * .7, .05, .0), at(s * .68, .64, .0), .012); tube(rubber, at(-.7, .05, 0), at(.7, .05, 0), .012); tube(rubber, at(-.68, .64, 0), at(.68, .64, 0), .012); }
   for (const s of [1, -1]) for (const [a, b, c, d] of [[-.2, .53, -.2, .2], [-.98, -.32, -.98, -.32], [-1.78, -1.1, -1.74, -1.1]]) { const X = y => s * (tp(y, .775) + .008), q = [[X(.5), .5, a], [X(.5), .5, b], [X(.96), .96, d], [X(.96), .96, c]]; for (let i = 0; i < 4; i++) tube(rubber, q[i], q[(i + 1) % 4], .009); }
   // корма: петли, ручка, дворник, лестница, фаркоп, подсветка номера

@@ -1,10 +1,10 @@
 // Машины по фотографиям настоящих: «Соболь» 4×4, Porsche 911 Dakar, «Урал NEXT».
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { makeDriver } from './driver.js?v=18';
-import { kit, makeWheel } from './carmodel.js?v=18';
-import { tools } from './vehicles.js?v=18';
-import { Shell, rp, circ, ring, strip } from './shell.js?v=18';
+import { makeDriver } from './driver.js?v=19';
+import { kit, makeWheel } from './carmodel.js?v=19';
+import { tools } from './vehicles.js?v=19';
+import { Shell, rp, circ, ring, strip } from './shell.js?v=19';
 const PI = Math.PI, H = PI / 2, ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, ga = (x, c, w) => Math.exp(-(((x - c) / w) ** 2)), cl = (x, a, b) => Math.min(b, Math.max(a, x));
 const P = (s, x, y, z) => [s * x, y, z];
 // общая ходовая: ось трубой, рессоры или рычаги, амортизаторы, карданы
@@ -106,10 +106,7 @@ export function buildSobol(color = '#555b45') {
     // зеркала
     const zx = X(1.2, .66); line(black, [P(s, zx - .02, .66, 1.24), P(s, 1.1, .7, 1.3)], .026); add(black, box(.2, .1, .1, .035), s * 1.05, .69, 1.3); add(black, box(.2, .4, .15, .06), s * 1.17, .88, 1.32, 0, s * .12); add(steel, box(.155, .33, .01, .004), s * 1.165, .88, 1.243, 0, s * .12);
     for (const z of [AF]) { add(dark, new THREE.CylinderGeometry(.5, .5, .36, 28, 1, true, H, PI).rotateX(H), s * .76, AY, z, 0, H); add(rubber, box(.27, .26, .014, .004), s * .84, -.49, z - .53, .08); }
-    // дворники
-    const wz = (x, y) => (wg.at('z', x, y) || ws.at('z', x, y) || { p: { z: 1.8 } }).p.z + .016;
   });
-  { const wz = (x, y) => (wg.at('z', Math.abs(x), y) || ws.at('z', Math.abs(x), y) || { p: { z: 1.75 } }).p.z + .016; for (const x of [.44, -.2]) { line(black, [[x, .6, wz(x, .6) + .01], [x - .2, .67, wz(x - .2, .67) + .014], [x - .42, .74, wz(x - .42, .74) + .008]], .009); line(black, [0, .25, .5, .75, 1].map(q => { const a = x - .02 - q * .52, b = .645 + q * .1; return [a, b, wz(a, b)]; }), .007); } }
   // пол, днище
   add(dark, box(1.62, .04, 1.9, .01), 0, .1, .55); add(dark, box(1.5, .3, 1.8), 0, -.16, .55); add(dark, box(1.4, .4, .3), 0, .1, 1.62); add(steel, box(.9, .02, .7, .005), 0, -.42, 1.95, -.1);
   // салон
@@ -192,7 +189,6 @@ export function buildPorsche(color = '#9fb0b2') {
   line(black, [[.48, ry + .02, .06], [.3, ry + .03, .12], [-.3, ry + .03, .12], [-.48, ry + .02, .06]], .012); for (const x of [-.36, -.12, .12, .36]) { add(black, cyl(.068, .05, 26), x, ry + .055, .1, H); add(refl, cyl(.06, .008, 26), x, ry + .055, .127, H); add(lampW, cyl(.03, .012, 18), x, ry + .055, .13, H); add(lens, new THREE.SphereGeometry(.062, 20, 8, 0, 6.3, 0, 1.2).rotateX(H).scale(1, 1, .3), x, ry + .055, .128); }
   add(K.canvas, cyl(.09, .7, 20), 0, ry + .1, -.72, 0, 0, H); for (const x of [-.22, .22]) add(black, new THREE.TorusGeometry(.093, .007, 6, 22), x, ry + .1, -.72, 0, H); add(inox, box(.3, .02, .5, .006), -.22, ry + .02, -.35); tube(K.wood, [.34, ry + .03, -.12], [.34, ry + .03, -.62], .013); add(steel, box(.17, .008, .2, .004), .34, ry + .03, -.02);
   // дворники и салон
-  { const wz = (x, y) => (wg.at('z', Math.abs(x), y) || { p: { z: .6 } }).p.z + .012; for (const x of [.38, -.12]) line(black, [0, .3, .6, 1].map(q => { const a = x - q * .5, b = .358 + q * .055; return [a, b, wz(a, b)]; }), .007); }
   add(plastic, box(1.25, .14, .34, .05), 0, .25, .5); add(plastic, box(.4, .08, .16, .03), .33, .33, .42); for (const x of [.25, .33, .41]) { const r = x === .33 ? .045 : .032; add(dial, new THREE.CircleGeometry(r, 24), x, .335, .335, 0, PI); add(chrome, new THREE.TorusGeometry(r, .003, 6, 24), x, .335, .334); } add(dial, box(.26, .1, .01, .003), 0, .3, .325); add(plastic, box(.2, .2, .9, .04), 0, .0, .0);
   for (const x of [.33, -.33]) { add(leather, box(.44, .13, .46, .05), x, .0, -.12); add(leather, box(.43, .56, .13, .06), x, .26, -.38, -.2); add(leather, box(.24, .14, .08, .035), x, .56, -.47, -.1); add(tow, box(.05, .5, .01, .003), x - .1, .28, -.31, -.2); } add(leather, box(1.0, .2, .3, .05), 0, .15, -.8); const sw = t.steerW(g, .33, .3, .22, .165, .42); const drv = makeDriver(g, sw, [0.330, 0.074, -0.275], 0.78, .165);
   tube(black, [.56, -.1, -.62], [.53, .6, -.58], .018); tube(black, [-.56, -.1, -.62], [-.53, .6, -.58], .018); tube(black, [.53, .61, -.58], [-.53, .61, -.58], .018); tube(black, [.53, .58, -.58], [-.5, .1, -.62], .015);

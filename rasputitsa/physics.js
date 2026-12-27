@@ -1,6 +1,6 @@
 // Физика внедорожника: твёрдое тело с 6 степенями свободы, 4 независимых колеса,
 // раздатка и блокировки, скольжение шин, продавливание грунта, вода, лебёдка, столкновения.
-import { HALF, WATER, BRIDGE, heightAt, deformAt, surfaceAt, stamp, inRiver, onBridge } from './terrain.js?v=18';
+import { HALF, WATER, BRIDGE, heightAt, deformAt, surfaceAt, stamp, inRiver, onBridge } from './terrain.js?v=19';
 const G = 9.81, DT = 1 / 240;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 // Машины: размеры, масса, подвеска, мотор. Колёса: x + влево, z + вперёд, сначала передняя ось
@@ -52,12 +52,22 @@ export class Car {
     this.C = C; this.ms = C.mass / 1850; this.sN = C.mass / C.wheels.length / 462.5; this.broke = []; this.felled = [];
     this.T = T; this.p = [0, 0, 0]; this.q = [0, 0, 0, 1]; this.v = [0, 0, 0]; this.w = [0, 0, 0];
     this.pp = [0, 0, 0]; this.pq = [0, 0, 0, 1];
-    this.wh = C.wheels.map((a, i) => ({ i, x: a[0], z: a[1], om: 0, ang: 0, comp: 0, pc: .1, N: 0, slip: 0, sx: 0, sy: 0, steer: 0, contact: false, surf: { key: 'dirt', mu: .6, sink: 0 }, cp: [0, 0, 0], depth: 0, water: 0, mu: 0, grip: 0, N0: C.mass * G / C.wheels.length, fy: 0 }));
+    this.wh = C.wheels.map((a, i) => ({ i, x: a[0], z: a[1], om: 0, ang: 0, comp: 0, pc: .1, N: 0, slip: 0, sx: 0, sy: 0, steer: 0, contact: false, surf: { key: 'dirt', mu: .6, sink: 0 }, cp: [0, 0, 0], depth: 0, water: 0, mu: 0, grip: 0, N0: C.mass * G / C.wheels.length, fy: 0, hp: 1, off: false }));
     this.gear = 1; this.rpm = 800; this.shift = 0; this.lowRange = false; this.lock = false; this.steer = 0; this.thr = 0; this.brk = 0; this.acc = 0; this.n = 0;
     this.winter = false; this.winch = null; this.speed = 0; this.dirty = []; this.water = 0; this.impact = 0; this.dir = 1; this.flood = 0; this.stalled = 0; this.scrape = 0; this.tm = 0;
-    this.grid = new Map(); for (const c of colliders) this.addCollider(c); this.R = new Float64Array(9);
+    this.dmg = 0; this.hurts = []; this.ht = -999; this.peak = { hit: 0, drop: 0, body: 0 }; this.grid = new Map(); for (const c of colliders) this.addCollider(c); this.R = new Float64Array(9);
   }
   addCollider(c) { const r = c.r + 5; for (let i = Math.floor((c.x - r) / 8); i <= Math.floor((c.x + r) / 8); i++) for (let j = Math.floor((c.z - r) / 8); j <= Math.floor((c.z + r) / 8); j++) { const k = i * 1000 + j; if (!this.grid.has(k)) this.grid.set(k, []); this.grid.get(k).push(c); } }
+  // поломки: sev 0..1 портит кузов и мотор, wheel - номер колеса, которому досталось, wd - сколько здоровья оно теряет (1 и больше: оторвало)
+  hurt(sev, at, dir, v, wheel = -1, wd = 0) {
+    const w = this.wh[wheel]; let off = false;
+    if (w && !w.off && wd > 0) { w.hp -= wd; if (w.hp <= 0) { w.hp = .05; if (this.wh.filter(q => q.off).length < (this.wh.length > 4 ? 2 : 1)) { off = true; w.hp = 0; w.off = true; w.om = w.N = 0; w.contact = false; sev += .12; } } }
+    this.dmg = clamp(this.dmg + sev, 0, 1); this.hurts.push({ sev, at, dir, v, wheel, off });
+  }
+  // погнутая рулевая тяга уводит в сторону
+  bent() { let b = 0; for (const w of this.wh) if (w.i < 2 && !w.off) b += (1 - w.hp) * .09 * Math.sign(w.x); return b; }
+  lost() { return this.wh.reduce((s, w) => s + (w.off ? 1 : 0), 0); }
+  repair() { this.dmg = 0; for (const w of this.wh) { w.off = false; w.hp = 1; w.pc = .1; } }
   near() { return this.grid.get(Math.floor(this.p[0] / 8) * 1000 + Math.floor(this.p[2] / 8)) || []; }
   reset(x, z, yaw) {
     let h = -1e9; for (const [a, b] of [[0, 0], [1, 1.4], [-1, 1.4], [1, -1.4], [-1, -1.4]]) h = Math.max(h, heightAt(this.T, x + a, z + b));
@@ -88,8 +98,8 @@ export class Car {
     this.thr += clamp(Math.abs(gas) - this.thr, -DT * 5, DT * (C.th || 2.6)); this.brk += clamp(brk - this.brk, -DT * 9, DT * 5);
     const maxS = C.maxS / (1 + Math.max(0, Math.abs(vf) - 4) * .085);
     // в заносе колёса сами доворачивают в сторону движения, как от стабилизирующего момента на настоящем руле
-    const vs = v[0] * R[0] + v[1] * R[3] + v[2] * R[6], slide = vf > 5 ? Math.atan2(vs, vf) : 0, tgt = clamp(inp.steer * maxS + clamp(slide, -.5, .5) * .55 * clamp((vf - 5) / 5, 0, 1) * (slide * inp.steer < 0 ? 1 - Math.abs(inp.steer) : 1), -C.maxS, C.maxS); this.steer += clamp(tgt - this.steer, -DT * (C.sr || 1.7), DT * (C.sr || 1.7));
-    const tr = this.lowRange ? C.low : 1, omAvg = this.wh.reduce((a, w) => a + w.om, 0) / nw;
+    const vs = v[0] * R[0] + v[1] * R[3] + v[2] * R[6], slide = vf > 5 ? Math.atan2(vs, vf) : 0, tgt = clamp(inp.steer * maxS + clamp(slide, -.5, .5) * .55 * clamp((vf - 5) / 5, 0, 1) * (slide * inp.steer < 0 ? 1 - Math.abs(inp.steer) : 1) + this.bent(), -C.maxS, C.maxS); this.steer += clamp(tgt - this.steer, -DT * (C.sr || 1.7), DT * (C.sr || 1.7));
+    const tr = this.lowRange ? C.low : 1, na = nw - this.lost(), omAvg = this.wh.reduce((a, w) => a + w.om, 0) / na;
     const g = this.dir < 0 ? C.rev : C.gears[this.gear - 1], ratio = g * C.final * tr;
     const er = Math.abs(omAvg) * ratio * 9.549, slipRpm = C.idle + this.thr * 1500 * rs / (this.gear > 1 ? 1.6 : 1), tgtR = Math.max(er, slipRpm);
     this.rpm += (tgtR - this.rpm) * Math.min(1, DT * 14); if (this.stalled > 0) this.rpm *= .97;
@@ -101,6 +111,8 @@ export class Car {
     if (this.thr < .05 && Math.abs(omAvg) > .5) Te -= Math.sign(omAvg) * C.peak[0] * (this.lowRange ? .3 : .15) * ratio * clamp(er / 2200 / rs, 0, 1.3);
     // противобуксовочная система: не даёт колёсам закопать машину
     if (C.tc && !this.lock && this.thr > .05) { let m = 0; for (const w of this.wh) m += Math.max(0, w.sx * this.dir) / nw; Te *= clamp(1 - (m - C.tc) / 2.5, .2, 1); }
+    // разбитый мотор тянет слабее, на трёх колёсах машина ползёт
+    Te *= 1 - .55 * clamp((this.dmg - .35) / .65, 0, 1); if (na < nw) Te *= clamp((6.2 - Math.abs(vf)) / 2.5, 0, 1);
     this.torque = Te; this.slide = slide;
     // --- подвеска
     const wh = this.wh;
@@ -111,7 +123,8 @@ export class Car {
       const cx = this.p[0] + a[0] - up[0] * C.L, cy = this.p[1] + a[1] - up[1] * C.L, cz = this.p[2] + a[2] - up[2] * C.L;
       const sf = w.surf, soft = sf.sink > .03 && cy - C.R < 90 ? sf.sink * .42 : 0; let pen = -9, bo = 0; const hy = cy + C.travel;
       for (let k = -3; k <= 3; k++) { const o = k * .27 * C.R, gx = cx + f[0] * o, gz = cz + f[2] * o, h = this.softY(gx, gz, hy, near, soft) + Math.sqrt(C.R * C.R - o * o) - (cy + f[1] * o); if (h > pen) { pen = h; bo = o; } }
-      const comp = clamp(pen / Math.max(.35, up[1]), 0, C.travel + .12), cv = (comp - w.pc) / DT; w.pc = comp; w.comp = comp; w.contact = comp > 0 && up[1] > .1; if (comp > C.travel - .02 && cv > 1.3) this.impact = Math.max(this.impact, Math.min(.8, cv * .16)); /* пробой подвески */ w.f = f; w.bo = bo;
+      const comp = clamp(pen / Math.max(.35, up[1]), 0, C.travel + .12), cv = (comp - w.pc) / DT; w.pc = comp; w.comp = comp; w.contact = comp > 0 && up[1] > .1; if (comp > C.travel - .02 && cv > 1.3) this.impact = Math.max(this.impact, Math.min(.8, cv * .16)); /* пробой подвески */ w.f = f; w.bo = bo; if (w.off) { w.contact = false; w.comp = w.pc = 0; }
+      if (w.contact && comp > C.travel - .03) { const vd = -(v[0] * up[0] + v[1] * up[1] + v[2] * up[2]) - (this.w[1] * a[2] - this.w[2] * a[1]) * up[0] - (this.w[2] * a[0] - this.w[0] * a[2]) * up[1] - (this.w[0] * a[1] - this.w[1] * a[0]) * up[2]; if (vd > this.peak.drop) this.peak.drop = vd; if (vd > 6 && !(this.n - w.ht < 60)) { w.ht = this.n; this.hurt((vd - 6) * .03, [w.x, C.attachY - C.L, w.z], [0, 1, 0], vd, w.i, (vd - 6) / 4); } }
       let N = 0; if (w.contact) { N = C.k * comp + clamp(cv, -4, 4) * (cv > 0 ? C.cb : C.cr); if (comp > C.travel - .06) N += (comp - C.travel + .06) * 260000 * sN; N = clamp(N, 0, 52000 * sN); }
       w.N = N; const wc = [cx + up[0] * comp, cy + up[1] * comp, cz + up[2] * comp]; w.c = wc; w.r = [wc[0] - this.p[0] + f[0] * bo, wc[1] - this.p[1] - C.R + .02, wc[2] - this.p[2] + f[2] * bo];
     }
@@ -119,10 +132,10 @@ export class Car {
     // --- шины
     const kl = C.kl[this.lock ? 2 : this.lowRange ? 1 : 0]; let any = 0;
     for (const w of wh) {
-      const x = this.p[0] + w.r[0], z = this.p[2] + w.r[2], y = w.c[1] - C.R; w.cp = [x, y, z];
+      const x = this.p[0] + w.r[0], z = this.p[2] + w.r[2], y = w.c[1] - C.R; w.cp = [x, y, z]; if (w.off) { w.slip = w.sx = w.sy = w.grip = w.depth = w.om = w.water = 0; continue; }
       const inW = inRiver(x, z, 17) ? clamp((WATER - y) / (2 * C.R), 0, 1) : 0; w.water = inW;
       let Tb = this.brk * C.brk[w.i < 2 ? 0 : 1] + (inp.hand && w.i > 1 ? C.hand : 0), K = 0, vx = 0, Fx = 0, Fy = 0;
-      const I = C.Iw + C.Ie * ratio * ratio * (this.thr > .05 ? 1 : .4); let Tq = Te / nw + kl * omAvg;
+      const I = C.Iw + C.Ie * ratio * ratio * (this.thr > .05 ? 1 : .4); let Tq = Te / na + kl * omAvg;
       if (w.contact && w.N > 0) {
         any++; const s = surfaceAt(T, x, z, y, w.surf), e = .16, so = s.sink > .03 ? s.sink * .42 : 0;
         const nx = this.softY(x - e, z, y + .5, near, so) - this.softY(x + e, z, y + .5, near, so), nz = this.softY(x, z - e, y + .5, near, so) - this.softY(x, z + e, y + .5, near, so), nl = 1 / Math.hypot(nx, nz, 2 * e), n = [clamp(nx * nl, -.75, .75), 2 * e * nl, clamp(nz * nl, -.75, .75)];
@@ -153,10 +166,10 @@ export class Car {
     if (d > 0) { const sp = Math.hypot(v[0], v[1], v[2] - .8); this.force([0, .1, 0], [-v[0] * (260 + 620 * sp) * d * C.half[0] * 1.14, C.mass * G * .78 * d - v[1] * 5200 * d * ms, -(v[2] - .8) * (260 + 620 * sp) * d * C.half[0] * 1.14]); for (let i = 0; i < 3; i++) this.M[i] -= this.w[i] * 2600 * d * ms;
       if (d > .68) { this.flood += DT; if (this.flood > 1.6 && this.stalled <= 0) { this.stalled = 3; } } else this.flood = 0; }
     let sc = 0;
-    for (const l of C.pts) {
+    for (const l of na < nw ? [...C.pts, ...wh.filter(w => w.off).map(w => [w.x, C.attachY - C.L + C.R * .28, w.z, 1])] : C.pts) {
       const r = this.toW(l), x = this.p[0] + r[0], y = this.p[1] + r[1], z = this.p[2] + r[2], h = this.groundY(x, z, y + .6, near), pen = h - y; if (pen <= 0) continue;
-      const vc = this.velAt(r), sm = surfaceAt(T, x, z, y, this._s || (this._s = {})), soft = sm.key === 'mud'; const N = clamp((soft ? 42000 : 95000) * ms * pen - vc[1] * (soft ? 5200 : 7000) * ms, 0, 70000 * ms), vt = Math.hypot(vc[0], vc[2]) + .05, fr = Math.min((soft ? .32 : .5) * N, vt * 5200 * ms) / vt;
-      this.force(r, [-vc[0] * fr, N, -vc[2] * fr]); sc += N * vt; if (vc[1] < -1.6) this.impact = Math.max(this.impact, -vc[1] / 5);
+      const vc = this.velAt(r), sm = surfaceAt(T, x, z, y, this._s || (this._s = {})), soft = sm.key === 'mud'; const N = clamp((soft ? 42000 : 95000) * ms * pen - vc[1] * (soft ? 5200 : 7000) * ms, 0, 70000 * ms), vt = Math.hypot(vc[0], vc[2]) + .05, fr = Math.min((l[3] ? .3 : soft ? .32 : .5) * N, vt * 5200 * ms) / vt;
+      this.force(r, [-vc[0] * fr, N, -vc[2] * fr]); sc += N * vt; if (vc[1] < -1.6) this.impact = Math.max(this.impact, -vc[1] / 5); if (-vc[1] > this.peak.body) this.peak.body = -vc[1]; if (vc[1] < -4 && this.n - this.ht > 60) { this.ht = this.n; this.hurt((-vc[1] - 4) * .06, l, [0, 1, 0], -vc[1]); }
     }
     this.scrape = this.scrape * .97 + Math.min(1, sc / 30000 / ms) * .03;
     // --- лебёдка
@@ -180,12 +193,14 @@ export class Car {
       // дерево: тяжёлая машина валит с первого удара или просто толкая, лёгкая сперва надламывает
       if (c.tree && c.r < 1.2) { const t = c.tree, heavy = C.mass > 5000, now = performance.now() / 1000; if (heavy && this.thr > .5) t.push = (t.push || 0) + DT;
         if (-vn > (heavy ? 1.6 : 3) || t.push > .7) { const fell = heavy || c.r < .17 || (t.hits && now - t.ht > .6);
-          if (fell) { c.off = true; const dv = Math.min(-vn * .55, 15000 * (c.r / .3) ** 2 / C.mass); this.felled.push({ c, dir: [-n[0], -n[2]], v: -vn, y: this.p[1] - .1, heavy }); v[0] += n[0] * dv; v[2] += n[2] * dv; this.impact = Math.max(this.impact, clamp(-vn / 7, .35, 1)); continue; }
+          if (fell) { c.off = true; const dv = Math.min(-vn * .55, 15000 * (c.r / .3) ** 2 / C.mass); this.felled.push({ c, dir: [-n[0], -n[2]], v: -vn, y: this.p[1] - .1, heavy }); v[0] += n[0] * dv; v[2] += n[2] * dv; if (-vn > 5 && this.n - this.ht > 40) { this.ht = this.n; this.hurt(Math.min(.3, (-vn - 5) * .035 * Math.min(1, c.r / .3)) * (heavy ? .25 : 1), [qx, .05, qz + C.cz], [dx, 0, dz], -vn); } this.impact = Math.max(this.impact, clamp(-vn / 7, .35, 1)); continue; }
           if (!t.hits) { t.hits = 1; t.ht = now; this.felled.push({ c, dir: [-n[0], -n[2]], v: -vn, y: this.p[1] - .1, crack: true }); } } }
       this.p[0] += n[0] * pen * .35; this.p[2] += n[2] * pen * .35; if (vn > 0) continue;
       const imp = (nn, vv, e) => { const rl = this.toL(r), nn2 = this.toL(nn), cr = [rl[1] * nn2[2] - rl[2] * nn2[1], rl[2] * nn2[0] - rl[0] * nn2[2], rl[0] * nn2[1] - rl[1] * nn2[0]]; const j = -(1 + e) * vv / (1 / C.mass + cr[0] ** 2 / I[0] + cr[1] ** 2 / I[1] + cr[2] ** 2 / I[2]); return [j, cr]; };
       const ap = (nn, j, cr) => { for (let i = 0; i < 3; i++) v[i] += nn[i] * j / C.mass; const dw = this.toW([cr[0] * j / I[0], cr[1] * j / I[1], cr[2] * j / I[2]]); for (let i = 0; i < 3; i++) this.w[i] += dw[i]; };
       const [j, cr] = imp(n, vn, .12); ap(n, j, cr); if (-vn > .8) { this.impact = Math.max(this.impact, -vn / 6); this.hit = c; }
+      if (-vn > this.peak.hit) this.peak.hit = -vn;
+      if (-vn > 5 && this.n - this.ht > 40) { this.ht = this.n; const x = -vn; let wi = -1, wd = 9; for (const w of wh) { const d = Math.hypot(w.x - qx, w.z - qz - C.cz); if (!w.off && d < wd) { wd = d; wi = w.i; } } this.hurt(((x - 5) / 13) ** 1.2 * .9 / Math.sqrt(Math.max(1, ms)), [qx, .05, qz + C.cz], [dx, 0, dz], x, wd < 1.05 + C.R - .43 ? wi : -1, x > 10.5 ? 1 : Math.max(0, (x - 6.5) / 6)); }
       const t = [-n[2], 0, n[0]], vt = vc[0] * t[0] + vc[2] * t[2], [jt, ct] = imp(t, vt, 0); ap(t, clamp(jt, -.35 * j, .35 * j), ct);
     }
     for (let i = 0; i < 3; i++) this.p[i] += v[i] * DT;
