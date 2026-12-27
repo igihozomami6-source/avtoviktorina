@@ -1,6 +1,6 @@
 // Физика внедорожника: твёрдое тело с 6 степенями свободы, 4 независимых колеса,
 // раздатка и блокировки, скольжение шин, продавливание грунта, вода, лебёдка, столкновения.
-import { HALF, WATER, BRIDGE, heightAt, deformAt, surfaceAt, stamp, inRiver, onBridge, brookAt } from './terrain.js?v=36';
+import { HALF, WATER, BRIDGE, heightAt, deformAt, surfaceAt, stamp, inRiver, onBridge, brookAt } from './terrain.js?v=37';
 const G = 9.81, DT = 1 / 240;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 // Машины: размеры, масса, подвеска, мотор. Колёса: x + влево, z + вперёд, сначала передняя ось
@@ -76,6 +76,8 @@ export class Car {
   addCollider(c) { const r = c.r + 5; for (let i = Math.floor((c.x - r) / 8); i <= Math.floor((c.x + r) / 8); i++) for (let j = Math.floor((c.z - r) / 8); j <= Math.floor((c.z + r) / 8); j++) { const k = i * 1000 + j; if (!this.grid.has(k)) this.grid.set(k, []); this.grid.get(k).push(c); } }
   // поломки: sev 0..1 портит кузов и мотор, wheel - номер колеса, которому досталось, wd - сколько здоровья оно теряет (1 и больше: оторвало)
   hurt(sev, at, dir, v, wheel = -1, wd = 0) {
+    // удар спереди иногда отрывает не переднее колесо, а заднее: ломает мост
+    if (wd >= .8 && wheel >= 0 && wheel < 2 && Math.random() < .35) wheel = this.wh.length - 2 + wheel;
     const w = this.wh[wheel]; let off = false;
     if (w && !w.off && wd > 0) { w.hp -= wd; if (w.hp <= 0) { w.hp = .05; if (this.wh.filter(q => q.off).length < (this.wh.length > 4 ? 2 : 1)) { off = true; w.hp = 0; w.off = true; w.om = w.N = 0; w.contact = false; sev += .12; } } }
     this.dmg = clamp(this.dmg + sev, 0, 1); this.hurts.push({ sev, at, dir, v, wheel, off });

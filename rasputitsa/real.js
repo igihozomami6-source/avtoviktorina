@@ -1,10 +1,11 @@
 // Машины по фотографиям настоящих: «Соболь» 4×4, Porsche 911 Dakar, «Урал NEXT».
+import { detail } from './detail.js?v=37';
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { makeDriver } from './driver.js?v=36';
-import { kit, makeWheel } from './carmodel.js?v=36';
-import { tools } from './vehicles.js?v=36';
-import { Shell, rp, circ, ring, strip } from './shell.js?v=36';
+import { makeDriver } from './driver.js?v=37';
+import { kit, makeWheel } from './carmodel.js?v=37';
+import { tools } from './vehicles.js?v=37';
+import { Shell, rp, circ, ring, strip } from './shell.js?v=37';
 const PI = Math.PI, H = PI / 2, ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, ga = (x, c, w) => Math.exp(-(((x - c) / w) ** 2)), cl = (x, a, b) => Math.min(b, Math.max(a, x));
 const P = (s, x, y, z) => [s * x, y, z];
 // общая ходовая: ось трубой, рессоры или рычаги, амортизаторы, карданы
@@ -115,7 +116,7 @@ export function buildSobol(color = '#555b45') {
   const sw = t.steerW(g, .46, .66, .87, .185, .7); const drv = makeDriver(g, sw, [0.460, 0.430, 0.533], 0.96, .185, .36); add(plastic, box(.22, .06, .03, .012), 0, 1.24, 1.12);
   tube(steel, [-.3, -.3, .9], [-.3, -.3, -.7], .028); add(steel, cyl(.08, .5, 16), -.3, -.3, -.3, H); tube(steel, [-.3, -.3, -.7], [-.6, -.34, -.86], .026);
   put(paint, S);
-  t.finish(g);
+  detail('sobol', K, S); t.finish(g);
   const mk = makeWheel(K, { sc: .4 / .43, wd: .92, txt: '225/75 R16  A/T', rimC: '#d3d6d4', style: 'steel' }), cap = () => { const w = mk(), m = new THREE.Mesh(mergeGeometries([cyl(.088, .05, 26, .07).rotateZ(-H).translate(.092, 0, 0), cyl(.012, .012, 8).rotateZ(H).translate(.122, 0, 0)]), grey); w.add(m); return w; };
   const wh = t.wheels(g, cap, 4, cyl(.15, .016, 30).rotateZ(H).translate(-.03, 0, 0)), axles = [0, 1].map(() => { const a = new THREE.Mesh(mergeGeometries([cyl(.045, 1.46, 14).rotateZ(H), new THREE.SphereGeometry(.135, 18, 12).scale(1, 1, .85)].map(q => q.toNonIndexed())), black); a.castShadow = true; g.add(a); return a; });
   const leaf = [0, 1, 2, 3].map(() => [0, 1, 2, 3].map(k => t.rod(g, .022 - (k > 1 ? .006 : 0), steel, .065))), shocks = [0, 1, 2, 3].map(() => [t.rod(g, .028, black), t.rod(g, .013, chrome)]), sh = [t.rod(g, .03, steel), t.rod(g, .03, steel)], tie = t.rod(g, .016, steel);
@@ -192,7 +193,7 @@ export function buildPorsche(color = '#9fb0b2') {
   add(plastic, box(1.25, .14, .34, .05), 0, .25, .5); add(plastic, box(.4, .08, .16, .03), .33, .33, .42); for (const x of [.25, .33, .41]) { const r = x === .33 ? .045 : .032; add(dial, new THREE.CircleGeometry(r, 24), x, .335, .335, 0, PI); add(chrome, new THREE.TorusGeometry(r, .003, 6, 24), x, .335, .334); } add(dial, box(.26, .1, .01, .003), 0, .3, .325); add(plastic, box(.2, .2, .9, .04), 0, .0, .0);
   for (const x of [.33, -.33]) { add(leather, box(.44, .13, .46, .05), x, .0, -.12); add(leather, box(.43, .56, .13, .06), x, .26, -.38, -.2); add(leather, box(.24, .14, .08, .035), x, .56, -.47, -.1); add(tow, box(.05, .5, .01, .003), x - .1, .28, -.31, -.2); } add(leather, box(1.0, .2, .3, .05), 0, .15, -.8); const sw = t.steerW(g, .33, .3, .22, .165, .42); const drv = makeDriver(g, sw, [0.330, 0.074, -0.275], 0.78, .165);
   tube(black, [.56, -.1, -.62], [.53, .6, -.58], .018); tube(black, [-.56, -.1, -.62], [-.53, .6, -.58], .018); tube(black, [.53, .61, -.58], [-.53, .61, -.58], .018); tube(black, [.53, .58, -.58], [-.5, .1, -.62], .015);
-  put(paint, S); t.finish(g);
+  put(paint, S); detail('sedan', K, S); t.finish(g);
   const mF = makeWheel(K, { sc: .36 / .43, wd: .92, txt: '245/45 ZR19  A/T', rimC: '#26282a', style: 'dakar' }), mR = makeWheel(K, { sc: .372 / .43, wd: 1.12, txt: '295/40 ZR20  A/T', rimC: '#26282a', style: 'dakar' }); let wi = 0;
   const wh = t.wheels(g, () => (wi++ < 2 ? mF : mR)(), 4), axles = [0, 1].map(() => { const a = new THREE.Group(); g.add(a); return a; });
   // тормоза, привода и рычаги независимой подвески
@@ -205,7 +206,7 @@ export function buildPorsche(color = '#9fb0b2') {
 export function buildUral(color = '#4b5638') {
   const K = kit(color, 3, .6), { paint, black, rubber, steel, dark, glass, chrome, strap, leather, plastic, dial, canvas, wood, orange, lampW, lampR, lampO, revL, lens, refl, add, box, cyl, both, tube, side } = K;
   paint.roughness = .42; paint.clearcoat = .6; paint.clearcoatRoughness = .25; paint.side = THREE.DoubleSide; paint.shadowSide = THREE.BackSide;
-  const grey = K.dirty(new THREE.MeshStandardMaterial({ color: '#2a2d30', roughness: .78 }));
+  const grey = K.dirty(new THREE.MeshStandardMaterial({ color: '#2a2d30', roughness: .78 })); grey.name = 'fender';
   const t = tools(K, [0, .9, .6]), { prism, mir, line, loop } = t, g = new THREE.Group(), AY = -.47, AX = [2.35, -1.175, -2.575], put = (m, s, o) => add(m, s.geo(o));
   // рама и поперечины
   both(black, () => box(.09, .27, 7.2, .02), .43, -.2, -.35); for (const z of [3.0, 1.4, .2, -.7, -1.9, -3.2, -3.9]) add(black, box(.8, .18, .1, .02), 0, -.2, z); add(dark, box(.8, .4, 1.6, .05), 0, -.12, 2.1);
@@ -265,7 +266,7 @@ export function buildUral(color = '#4b5638') {
   // корма
   mir(s => { for (const z of AX.slice(1)) { const ar = (r, a, b) => Array.from({ length: 13 }, (_, i) => { const q = a + (b - a) * i / 12; return [z + Math.cos(q) * r, AY + .06 + Math.sin(q) * r]; }); add(grey, ext([...ar(.8, PI * .24, PI * .76), ...ar(.765, PI * .76, PI * .24)], .5, .01), s * .98, 0, 0); } add(rubber, box(.44, .55, .02, .005), s * .97, -.45, -3.5, .1); add(rubber, box(.44, .4, .02, .005), s * .97, -.35, -.33, -.05); add(black, box(.44, .17, .07, .015), s * .9, .16, -4.13); add(lampR, box(.15, .12, .03, .01), s * 1.02, .16, -4.17); add(lampO, box(.12, .12, .03, .01), s * .87, .16, -4.17); add(revL, box(.09, .12, .03, .01), s * .755, .16, -4.17); add(steel, box(.02, .07, .12, .006), s * 1.12, fl + .5, z1 - .03); });
   add(black, box(2.2, .16, .12, .03), 0, -.18, -3.98); t.plate('ГРЯЗЬ 76', -.35, .16, -4.13, .46); add(steel, cyl(.05, .2, 16), 0, -.2, -4.08, H); add(strap, new THREE.TorusGeometry(.06, .018, 10, 20, 5), 0, -.2, -4.2, 0, H); add(label(K, 'ДО ВЕРШИНЫ', 1.0, .16, '#d9dbd2', '700 84px Oswald,Impact,sans-serif'), new THREE.PlaneGeometry(1.0, .16), .3, fl + .29, z1 - .05, 0, PI);
-  put(paint, S); t.finish(g);
+  put(paint, S); detail('truck', K, S); t.finish(g);
   const mk = makeWheel(K, { sc: .628 / .43, wd: .98, txt: '425/85 R21  M/T', rimC: '#1c1e20', hub: true });
   const wh = t.wheels(g, mk, 6), axles = [0, 1, 2].map(() => { const a = new THREE.Mesh(mergeGeometries([cyl(.08, 1.7, 16).rotateZ(H), new THREE.SphereGeometry(.23, 22, 14).scale(1, 1, .9), cyl(.13, .18, 18).rotateX(H).translate(0, 0, .19)].map(q => q.toNonIndexed())), black); a.castShadow = true; g.add(a); return a; });
   const leaf = [0, 1, 2, 3, 4, 5].map(() => [0, 1, 2, 3].map(k => t.rod(g, .035 - (k > 1 ? .01 : 0), steel, .09))), sh = [t.rod(g, .048, steel), t.rod(g, .048, steel), t.rod(g, .048, steel)], damp = [0, 1].map(() => t.rod(g, .035, black)), tie = t.rod(g, .026, steel);

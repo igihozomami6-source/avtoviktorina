@@ -1,7 +1,8 @@
 // Модель внедорожника: всё собрано из кода, без готовых моделей.
+import { detail } from './detail.js?v=37';
 import * as THREE from './lib/three.module.js';
-import { makeDriver } from './driver.js?v=36';
-import { RIMS } from './rims.js?v=36';
+import { makeDriver } from './driver.js?v=37';
+import { RIMS } from './rims.js?v=37';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from './lib/addons/geometries/RoundedBoxGeometry.js';
 export const LOW = { v: false };   // упрощённая геометрия для телефонов
@@ -19,18 +20,21 @@ vec2 runs(vec2 p,float t,float w){float c=floor(p.x*16.),h=h31(vec3(c,3.,1.));if
 // kind 3: краска без рёбер внедорожника; ms: во сколько раз кузов выше обычного
 // kind 4: лобовое, грязь и кровь на нём свои, дворники стирают их секторами (wipers.js)
 export function dirtyM(m, k = 1, wheel = false, kind = 0, ms = 1) {
-  const gls = kind === 2 || kind === 4, ws = kind === 4 ? m.userData.ws = { uWp: { value: new THREE.Vector4(0, 1, .6, .6) }, uWa: { value: 1.7 }, uWg: { value: new THREE.Vector4() }, uWb: { value: new THREE.Vector3() } } : null;
+  const gls = kind === 2 || kind === 4, ws = kind === 4 ? m.userData.ws = { uWp: { value: new THREE.Vector4(0, 1, .6, .6) }, uWa: { value: 1.7 }, uWg: { value: new THREE.Vector4() }, uWb: { value: new THREE.Vector3() }, uWk: { value: new THREE.Vector4() } } : null;
   m.onBeforeCompile = s => {
     s.uniforms.uMud = carU.uMud; s.uniforms.uWet = carU.uWet; s.uniforms.uDT = carU.uT; s.uniforms.uBlood = carU.uBlood; s.uniforms.uSnow = carU.uSnow; s.uniforms.uWin = carU.uWin; s.uniforms.uChar = carU.uChar; if (ws) Object.assign(s.uniforms, ws);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOP;varying vec3 vON;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP=position;vON=normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uMud,uWet,uBlood,uSnow;varying vec3 vOP;varying vec3 vON;float gMud;uniform float uDT;uniform mat3 normalMatrix;uniform float uWin,uChar;' + (ws ? 'uniform vec4 uWp,uWg;uniform vec3 uWb;uniform float uWa;' : '') + NOISE + (kind ? DROPS : ''))
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uMud,uWet,uBlood,uSnow;varying vec3 vOP;varying vec3 vON;float gMud;uniform float uDT;uniform mat3 normalMatrix;uniform float uWin,uChar;' + (ws ? 'uniform vec4 uWp,uWg,uWk;uniform vec3 uWb;uniform float uWa;' : '') + NOISE + (kind ? DROPS : ''))
       .replace('#include <color_fragment>', ws ? `#include <color_fragment>
       {vec2 r=vec2(uWp.z-abs(vOP.x),(vOP.y-uWp.x)*uWp.y);float ln=length(r)/uWp.w,an=atan(r.y,r.x),ins=smoothstep(1.02,.99,ln)*smoothstep(.2,.24,ln)*smoothstep(uWa+.02,uWa-.01,an)*smoothstep(-.05,.02,an);
       float cu=abs(uWg.w),bh=uWg.w==0.?0.:uWg.w>0.?step(an,cu):step(cu,an);float M=mix(uWg.x,mix(uWg.y,uWg.z,bh),ins),B=mix(uWb.x,mix(uWb.y,uWb.z,bh),ins);
       float a=n3(vOP*vec3(9.,9.,9.)),b=n3(vOP*vec3(31.,25.,31.)),c=n3(vOP*83.),st=ins*(.5+.5*sin(ln*uWp.w*420.+a*5.))*.35;
       float md=smoothstep(.0,.10,M*.8-.8+a*.5+b*.42)+smoothstep(.0,.05,M*.4-.88+c*.55+b*.45);md=min(1.,md)*.92+M*(.10+st*.35);md=min(1.,md);
       float dr=n3(vec3(vOP.x*26.,vOP.y*3.2,3.)),bd=smoothstep(.0,.06,B*.66-.84+a*.42+b*.5)+smoothstep(.0,.05,B*.4-.9+c*.5+b*.5)+smoothstep(.0,.06,B*.42-.62+dr*.62)*smoothstep(.12,.4,B);bd=min(1.,bd)*.95;bd=min(1.,bd+B*st*.5);
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.105,.068,.04)*(.7+.6*b),md);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.006,.005)*(.55+.8*b),bd);gMud=max(md,bd*.5);diffuseColor.a=max(diffuseColor.a,max(md*.93,bd*.96));}` : `#include <color_fragment>
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.105,.068,.04)*(.7+.6*b),md);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.006,.005)*(.55+.8*b),bd);gMud=max(md,bd*.5);diffuseColor.a=max(diffuseColor.a,max(md*.93,bd*.96));
+      if(uWk.z>0.){vec2 q=vec2(vOP.x,vOP.y*uWp.y)-vec2(uWk.x,uWk.y*uWp.y);float l=length(q),ang=atan(q.y,q.x)+(n3(vec3(q*7.,uWk.w))-.5)*.55*smoothstep(.02,.3,l),k0=ang*19./6.2832+uWk.w,sp=abs(fract(k0)-.5)*l*.66,ray=smoothstep(.0035,.0008,sp)*step(l,.22+.85*h31(vec3(floor(k0),uWk.w,2.)));
+      float rg=l*(1.+.05*sin(ang*19.))*13.+(n3(vec3(q*9.,3.+uWk.w))-.5)*.5,ci=smoothstep(.055,.012,abs(fract(rg)-.5))*step(h31(vec3(floor(rg),floor(k0),uWk.w)),.75)*smoothstep(.5,.1,l),cr=smoothstep(.075,.03,l)*(.55+.45*n3(vec3(q*160.,1.)));
+      float ck=max(max(ray,ci*.85),cr);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.84,.86),ck);diffuseColor.a=max(diffuseColor.a,ck*.8);gMud=max(gMud,ck*.6);}}` : `#include <color_fragment>
       {float n=n3(vOP*3.1)*.5+n3(vOP*9.)*.3+n3(vOP*34.)*.2; float lo=${wheel ? '.62' : `smoothstep(.62,-.42,vOP.y*${ms.toFixed(2)})*.95+smoothstep(-1.2,-2.05,vOP.z*${ms.toFixed(2)})*.28*step(vOP.y,.95)+smoothstep(.5,1.,vON.y)*.05`};
       gMud=smoothstep(.0,.2,(lo*uMud${gls ? '*uWin' : ''}*1.75-n+.06)*${k.toFixed(2)}); float sp=smoothstep(.69,.75,n3(vOP*46.)*.7+n3(vOP*19.)*.3)*smoothstep(.1,.6,uMud*lo*1.6); gMud=max(gMud,sp*.85);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.082,.052,.031)*(.65+n*.8),gMud);
@@ -49,7 +53,7 @@ export function dirtyM(m, k = 1, wheel = false, kind = 0, ms = 1) {
       vec3 base=normalize(normalMatrix*normalize(q));if(dot(base,normal)<0.)base=-base;normal=base;nonPerturbedNormal=normalize(base+normalize(normalMatrix*vec3(1.,0.,0.))*dv.x+normalize(normalMatrix*vec3(0.,1.,0.))*dv.y+normalize(normalMatrix*vec3(0.,0.,1.))*dv.z);
       ${gls ? 'normal=nonPerturbedNormal;diffuseColor.a=mix(diffuseColor.a,min(1.,diffuseColor.a+.12),gl);' : ''}}` : '#include <normal_fragment_maps>')
     if (m.isMeshPhysicalMaterial) s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=1.-gMud;');
-  }; m.customProgramCacheKey = () => 'dirty4' + k + wheel + kind + ms + m.type; return m;
+  }; m.customProgramCacheKey = () => 'dirty5' + k + wheel + kind + ms + m.type; return m;
 }
 // Фары: корка грязи на стекле и на самих лампах, рисунок у них общий, поэтому свет пробивается там, где стекло ещё чистое. Нижние фары пачкаются раньше люстры на крыше.
 function lampM(m, glass) {
@@ -79,6 +83,7 @@ export function kit(color, pk = 1, ms = 1) {
   const lens = lampM(new THREE.MeshPhysicalMaterial({ color: '#dfe8ee', roughness: .05, transparent: true, opacity: .16, clearcoat: 1, envMapIntensity: 1.8 }), true), chrome = dirty(new THREE.MeshStandardMaterial({ color: '#dfe3e6', roughness: .09, metalness: 1 })), orange = dirty(new THREE.MeshStandardMaterial({ color: '#d2570f', roughness: .6 })), strap = dirty(new THREE.MeshStandardMaterial({ color: '#b3381d', roughness: .9 })), leather = new THREE.MeshStandardMaterial({ color: '#4a3b2c', roughness: .72 }), plastic = new THREE.MeshStandardMaterial({ color: '#1c1e20', roughness: .7 }), dial = new THREE.MeshStandardMaterial({ color: '#0a0a0a', emissive: '#ffb765', emissiveIntensity: 1.1 }), skin = new THREE.MeshStandardMaterial({ color: '#b98a6d', roughness: .7 }), coat = new THREE.MeshStandardMaterial({ color: '#3f4a3a', roughness: .95 }), refl = new THREE.MeshStandardMaterial({ color: '#cfd6da', roughness: .12, metalness: 1 });
   const cloth = new THREE.MeshStandardMaterial({ color: '#2b2a27', roughness: .95 }), canvas = dirty(new THREE.MeshStandardMaterial({ color: '#4d5233', roughness: .92 })), wood = dirty(new THREE.MeshStandardMaterial({ color: '#7a5a38', roughness: .8 }));
   const lampW = lampM(new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#ffe2ad', emissiveIntensity: 5 }), false), lampR = new THREE.MeshStandardMaterial({ color: '#7a0a08', emissive: '#ff1a0c', emissiveIntensity: .9, roughness: .25 }), lampO = new THREE.MeshStandardMaterial({ color: '#c65b0a', emissive: '#ff7a10', emissiveIntensity: .35, roughness: .25 }), revL = new THREE.MeshStandardMaterial({ color: '#ddd', emissive: '#fff', emissiveIntensity: 0 });
+  for (const [n, m] of Object.entries({ paint, black, rubber, steel, dark, lens, chrome, plastic, refl, lampW, lampR, lampO, revL })) m.name = n; for (const m of [leather, dial, cloth, coat, skin]) m.name = 'cabin'; // по именам breakoff.js узнаёт детали
   const B = new Map(), M4 = new THREE.Matrix4(), E = new THREE.Euler(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), O = new THREE.Vector3(1, 1, 1);
   const add = (m, g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { if (g.index) g = g.toNonIndexed(); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); g.applyMatrix4(M4.compose(V.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), O)); if (!B.has(m)) B.set(m, []); B.get(m).push(g); return g; };
   const box = (w, h, d, r = .012) => (LOW.v && Math.max(w, h, d) < .3) || Math.min(w, h, d) < .022 || r < .006 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, Math.max(w, h, d) > .5 ? 3 : 2, Math.min(r, w / 2.01, h / 2.01, d / 2.01)), cyl = (r, l, s = 16, r2 = r) => new THREE.CylinderGeometry(r, r2, l, s);
@@ -135,7 +140,7 @@ export function buildCar(color = '#c8371c') {
   const AF = 1.28, AR = -1.24, AY = -.32, r0 = .56;
   // нижний кузов с арками
   add(paint, side(s => { const b = -.24, a = Math.acos(.0), y0 = b - AY, dx = Math.sqrt(r0 * r0 - y0 * y0), an = Math.atan2(y0, dx); s.moveTo(-1.93, -.17); s.lineTo(-1.95, .36); s.quadraticCurveTo(-1.95, .42, -1.9, .42); s.lineTo(.7, .43); s.lineTo(1.8, .385); s.quadraticCurveTo(1.92, .37, 1.925, .27); s.lineTo(1.925, -.12); s.lineTo(AF + dx, b); s.absarc(AF, AY, r0, an, Math.PI - an, false); s.lineTo(AR + dx, b); s.absarc(AR, AY, r0, an, Math.PI - an, false); s.lineTo(-1.93, -.17); }, 1.64, .04));
-  add(dark, box(1.5, .5, 3.7), 0, .02, 0);
+  add(dark, box(1.5, .5, 1.16), 0, .02, 1.27); add(dark, box(1.5, .5, .52), 0, .02, -1.59); add(dark, box(1.5, .27, 2.1), 0, -.095, -.3); for (const x of [.36, -.36]) add(dark, box(.4, .14, .4), x, .1, -.12); add(dark, box(1.2, .12, .4), 0, .1, -.98);
   // капот: выштамповка и воздухозаборник
   add(paint, box(1.02, .05, .98, .024), 0, .425, 1.26, .042); add(black, box(.46, .035, .16), 0, .452, .98, .04); for (let i = 0; i < 5; i++) add(dark, box(.42, .01, .012, .003), 0, .472, .925 + i * .027, .04);
   both(black, () => box(.03, .05, .1), .6, .43, 1.62); both(black, () => box(.012, .012, 1.05, .004), .665, .428, 1.24, .042);
@@ -224,7 +229,7 @@ export function buildCar(color = '#c8371c') {
     const a1 = dc('ДО ВЕРШИНЫ', .74, .1, '#f0ede2', '700 78px Oswald,Impact,sans-serif'), a2 = dc('4×4', .24, .11, '#f0ede2', 'italic 700 190px Oswald,Impact,sans-serif'); for (const s of [1, -1]) { add(a1, new THREE.PlaneGeometry(.62, .084), s * .8235, -.075, .15, 0, s * Math.PI / 2); add(a2, new THREE.PlaneGeometry(.2, .092), s * .8235, .2, -1.72, 0, s * Math.PI / 2); } }
   // рама, выхлоп
   both(black, () => box(.08, .12, 3.7), .42, -.3, 0); tube(steel, [-.3, -.4, .6], [-.3, -.4, -1.5], .03); add(steel, cyl(.09, .55, 16), -.3, -.4, -.55, Math.PI / 2); tube(steel, [-.3, -.4, -1.5], [-.62, -.33, -2.02], .028); add(black, box(.5, .16, .8, .04), 0, -.36, .5);
-  const g = new THREE.Group(); for (const [m, l] of B) { const me = new THREE.Mesh(mergeGeometries(l), m); me.castShadow = ![glass, lens, chrome, dial, refl].includes(m) && !m.transparent; if (m === lens) me.renderOrder = 4; me.receiveShadow = true; if (m === glass || m === K0.glassF) me.renderOrder = 3; g.add(me); }
+  detail('suv', K0); const g = new THREE.Group(); for (const [m, l] of B) { const me = new THREE.Mesh(mergeGeometries(l), m); me.castShadow = ![glass, lens, chrome, dial, refl].includes(m) && !m.transparent; if (m === lens) me.renderOrder = 4; me.receiveShadow = true; if (m === glass || m === K0.glassF) me.renderOrder = 3; g.add(me); }
   const mk = makeWheel(K0);
   const sp = mk(); sp.position.set(.02, .27, -2.1); sp.rotation.y = Math.PI / 2; g.add(sp);
   const discG = mergeGeometries([cyl(.15, .016, 36).rotateZ(Math.PI / 2).translate(-.02, 0, 0), cyl(.07, .05, 24).rotateZ(Math.PI / 2).translate(-.04, 0, 0)].map(q => q.toNonIndexed())), calG = box(.07, .15, .09, .015).translate(-.02, .04, -.125);

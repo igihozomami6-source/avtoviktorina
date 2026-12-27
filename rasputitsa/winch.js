@@ -2,7 +2,7 @@
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from './lib/addons/geometries/RoundedBoxGeometry.js';
-import { dirtyM } from './carmodel.js?v=36';
+import { dirtyM } from './carmodel.js?v=37';
 const H = Math.PI / 2, V = THREE.Vector3;
 // место барабана, масштаб, вынос клюза вниз и вперёд, площадка
 const AT = {
@@ -41,5 +41,5 @@ export function makeWinch(model, kind) {
   g.position.set(...o.p); g.scale.setScalar(k); model.group.add(g); model.view.hook = [0, o.p[1] + fy * k, o.p[2] + (fz + .045) * k];
   // крюк на дальнем конце
   const far = hk.clone(); far.scale.setScalar(1.7); far.rotation.set(0, 0, 0); far.visible = false;
-  return { far, tick(w) { const a = !!w; if (a !== on) { on = a; hk.visible = st.visible = !a; last = a ? w.len : 0; } if (!a) return; const len = Math.min(w.len, 40); if (last > 40) last = len; D.rotation.x += Math.max(-.5, Math.min(.5, (last - len) / (.055 * k))); last = len; } };
+  return { far, g, at: model.view.hook, tick(w) { const a = !!w; if (a !== on) { on = a; hk.visible = st.visible = !a; last = a ? w.len : 0; } if (!a) return; const len = Math.min(w.len, 40); if (last > 40) last = len; D.rotation.x += Math.max(-.5, Math.min(.5, (last - len) / (.055 * k))); last = len; } };
 }

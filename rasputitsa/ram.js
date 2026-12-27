@@ -1,11 +1,12 @@
 // Ram 1500 TRX: 5,93 × 2,24 × 2,05 м, база 3685, шины 325/65 R18 (35 дюймов). По фото настоящей машины.
+import { detail } from './detail.js?v=37';
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { makeDriver } from './driver.js?v=36';
-import { kit, makeWheel } from './carmodel.js?v=36';
-import { tools } from './vehicles.js?v=36';
-import { Shell, rp, circ, strip } from './shell.js?v=36';
-import { sheet, sweep, honey, letters, coil, screen } from './parts.js?v=36';
+import { makeDriver } from './driver.js?v=37';
+import { kit, makeWheel } from './carmodel.js?v=37';
+import { tools } from './vehicles.js?v=37';
+import { Shell, rp, circ, strip } from './shell.js?v=37';
+import { sheet, sweep, honey, letters, coil, screen } from './parts.js?v=37';
 const PI = Math.PI, H = PI / 2, ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, ga = (x, c, w) => Math.exp(-(((x - c) / w) ** 2)), cl = (x, a, b) => Math.min(b, Math.max(a, x)), P = (s, x, y, z) => [s * x, y, z];
 
 export function buildRam(color = '#a3150f') {
@@ -130,7 +131,7 @@ export function buildRam(color = '#a3150f') {
   add(plastic, box(1.66, .2, .46, .08), 0, .49, 1.1); add(plastic, box(1.6, .12, .3, .05), 0, .55, 1.2); add(plastic, box(.46, .09, .2, .04), .45, .6, 1.0); add(black, box(.33, .13, .02, .01), .45, .59, .9); add(screen('dash'), new THREE.PlaneGeometry(.31, .103), .45, .59, .888, 0, PI); add(black, box(.24, .36, .02, .012), 0, .47, .862, .1); add(screen('map'), new THREE.PlaneGeometry(.215, .143), 0, .55, .858, .1, PI); for (let i = 0; i < 6; i++) add(steel, cyl(.009, .012, 14), -.085 + i * .034, .4, .842, H); add(dark, box(1.62, .62, .03), 0, .36, 1.3); add(dark, box(1.62, .03, .36), 0, .6, 1.15); add(plastic, box(.34, .3, 1.0, .05), 0, .16, .5); add(red, box(.05, .05, .05, .012), .06, .335, .62);
   for (const [z, xs] of [[.32, [.45, -.45]], [-.48, [.45, 0, -.45]]]) for (const x of xs) { add(leather, box(.5, .15, .52, .06), x, .22, z); add(leather, box(.49, .6, .15, .06), x, .51, z - .29, -.14); add(leather, box(.27, .15, .09, .04), x, .88, z - .355, -.1); add(red, box(.02, .5, .012, .003), x + .16, .54, z - .205, -.14); add(red, box(.02, .5, .012, .003), x - .16, .54, z - .205, -.14); }
   const sw = t.steerW(g, .45, .53, .72, .185, .42), drv = makeDriver(g, sw, [.45, .3, .39], .93, .185, .2);
-  put(paint, S); put(paint, Nz); put(paint, Bd); t.finish(g);
+  put(paint, S); put(paint, Nz); put(paint, Bd); detail('ram', K, S); t.finish(g);
   // ================= колёса, подвеска
   const mk = makeWheel(K, { sc: .445 / .43, wd: 1.0, txt: '325/65 R18  A/T', rimC: '#2b2d30', style: 'trx' }), wh = t.wheels(g, mk, 4, cyl(.18, .02, 36).rotateZ(H).translate(-.05, 0, 0));
   { const w = mk(); w.rotation.set(0, 0, H - .32); w.position.set(-.1, .43, -1.75); g.add(w); for (const s of [1, -1]) { const r = t.rod(g, .022, black); t.span(r, [s * .3 - .1, .2, -2.15], [s * .12 - .1, .5, -1.72]); } }

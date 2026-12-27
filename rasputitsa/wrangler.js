@@ -1,11 +1,12 @@
 // Jeep Wrangler Unlimited Rubicon (JL): 4,88 × 1,89 × 1,85 м, база 3008, шины 285/70 R17. По фото настоящей машины.
+import { detail } from './detail.js?v=37';
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { makeDriver } from './driver.js?v=36';
-import { kit, makeWheel } from './carmodel.js?v=36';
-import { tools } from './vehicles.js?v=36';
-import { Shell, rp, circ, strip } from './shell.js?v=36';
-import { sheet, sweep, smooth, honey, coil, screen } from './parts.js?v=36';
+import { makeDriver } from './driver.js?v=37';
+import { kit, makeWheel } from './carmodel.js?v=37';
+import { tools } from './vehicles.js?v=37';
+import { Shell, rp, circ, strip } from './shell.js?v=37';
+import { sheet, sweep, smooth, honey, coil, screen } from './parts.js?v=37';
 const PI = Math.PI, H = PI / 2, ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, ga = (x, c, w) => Math.exp(-(((x - c) / w) ** 2)), cl = (x, a, b) => Math.min(b, Math.max(a, x)), P = (s, x, y, z) => [s * x, y, z];
 const text = (K, txt, w, h, col, font, edge) => { const cv = document.createElement('canvas'); cv.width = 1024; cv.height = Math.round(1024 * h / w); const q = cv.getContext('2d'); q.font = font; q.textAlign = 'center'; q.textBaseline = 'middle'; q.lineJoin = 'round'; if (edge) { q.strokeStyle = edge; q.lineWidth = 11; q.strokeText(txt, 512, cv.height * .54, 1000); } q.fillStyle = col; q.fillText(txt, 512, cv.height * .54, 1000); const x = new THREE.CanvasTexture(cv); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; return K.dirty(new THREE.MeshStandardMaterial({ map: x, transparent: true, roughness: .5, polygonOffset: true, polygonOffsetFactor: -2 }), .7); };
 
@@ -103,7 +104,7 @@ export function buildWrangler(color = '#5f9c18') {
   for (const [z, xs] of [[.02, [.38, -.38]], [-.78, [.4, 0, -.4]]]) for (const x of xs) { add(leather, box(.46, .14, .48, .06), x, .13, z); add(leather, box(.45, .56, .14, .06), x, .4, z - .27, -.15); add(leather, box(.25, .14, .085, .04), x, .75, z - .34, -.1); for (const k of [.15, -.15]) add(red, box(.012, .46, .012, .003), x + k, .42, z - .192, -.15); }
   mir(s => { line(black, [P(s, .64, .5, .7), P(s, .585, 1.0, .5), P(s, .585, 1.015, -.25), P(s, .6, 1.01, -1.05), P(s, .62, .95, -1.75), P(s, .66, .45, -2.0)], .028); line(black, [P(s, .7, .0, -.3), P(s, .69, .5, -.29), P(s, .585, 1.01, -.25)], .028); }); for (const z of [-.25, -1.05]) tube(black, [.585, 1.012, z], [-.585, 1.012, z], .026);
   const sw = t.steerW(g, .38, .47, .35, .18, .4), drv = makeDriver(g, sw, [.38, .2, .02], .9, .18, .2);
-  put(paint, S); put(paint, Nz); put(hard, top); t.finish(g);
+  put(paint, S); put(paint, Nz); put(hard, top); detail('jeep', K, S); t.finish(g);
   // ================= колёса, мосты, пружины
   const mk = makeWheel(K, { sc: .415 / .43, wd: .95, txt: 'LT285/70 R17  A/T', rimC: '#1b1d1f', style: 'rubi' }), wh = t.wheels(g, mk, 4, cyl(.165, .02, 34).rotateZ(H).translate(-.04, 0, 0));
   { const w = mk(); w.rotation.y = H; w.position.set(-.02, .15, -2.4); g.add(w); }

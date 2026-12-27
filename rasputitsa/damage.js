@@ -1,6 +1,6 @@
 // Поломки: вмятины на кузове, оторванное колесо, которое катится само, и точки ремонта сбоку от дороги.
 import * as THREE from './lib/three.module.js';
-import { groundH, surfaceAt } from './terrain.js?v=36';
+import { groundH, surfaceAt } from './terrain.js?v=37';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), rnd = Math.random;
 
 // ---------- вмятины: сдвигаем вершины кузова у места удара, исходные держим для ремонта
@@ -14,8 +14,10 @@ export function dent(m, h, C) {
     for (let i = 0; i < p.length; i += 3) { const x = p0[i] - ax, y = (p0[i + 1] - ay) * .62, z = p0[i + 2] - az, q = (x * x + y * y + z * z) / (R * R); if (q >= 1) continue; const f = (1 - q) * (1 - q), w = sn(p0[i] * 7, p0[i + 1] * 7, p0[i + 2] * 7), d = D * f * (.45 + 1.1 * w); const mx = p[i] - p0[i] + dx * d, my = p[i + 1] - p0[i + 1] + dy * d - D * f * .16 * w, mz = p[i + 2] - p0[i + 2] + dz * d, l = Math.hypot(mx, my, mz), k = l > .44 * sc ? .44 * sc / l : 1; p[i] = p0[i] + mx * k; p[i + 1] = p0[i + 1] + my * k; p[i + 2] = p0[i + 2] + mz * k; ch = true;
       if (n) { const e = f * 1.5 * Math.min(1, D * 6), u = n[i] + (sn(p0[i + 1] * 9, p0[i + 2] * 9, 3) - .5) * e, v = n[i + 1] + (sn(p0[i] * 9, p0[i + 2] * 9, 7) - .5) * e, c = n[i + 2] + (sn(p0[i] * 9, p0[i + 1] * 9, 5) - .5) * e, t = 1 / (Math.hypot(u, v, c) || 1); n[i] = u * t; n[i + 1] = v * t; n[i + 2] = c * t; } }
     if (ch) { P.needsUpdate = true; if (n) N.needsUpdate = true; } }
+  // лебёдка держится за бампер: уходит вместе с ним
+  const wn = m.wnc; if (wn?.g && wn.at) { const q = ((wn.at[0] - ax) ** 2 + ((wn.at[1] - ay) * .62) ** 2 + (wn.at[2] - az) ** 2) / (R * R); if (q < 1) { const d = D * (1 - q) ** 2; wn.g.position.x = clamp(wn.g.position.x + dx * d, -.3, .3); wn.g.position.z = clamp(wn.g.position.z + dz * d, -.42 * sc, .1); } }
 }
-export function undent(m) { for (const o of bodies(m)) { const g = o.geometry; if (!g.userData.p0) continue; g.attributes.position.array.set(g.userData.p0); g.attributes.position.needsUpdate = true; if (g.userData.n0) { g.attributes.normal.array.set(g.userData.n0); g.attributes.normal.needsUpdate = true; } } }
+export function undent(m) { m.wnc?.g?.position.set(0, 0, 0); for (const o of bodies(m)) { const g = o.geometry; if (!g.userData.p0) continue; g.attributes.position.array.set(g.userData.p0); g.attributes.position.needsUpdate = true; if (g.userData.n0) { g.attributes.normal.array.set(g.userData.n0); g.attributes.normal.needsUpdate = true; } } }
 
 // ---------- оторванное колесо: ступица остаётся, колесо катится под уклон и падает
 const hubM = new THREE.MeshStandardMaterial({ color: '#6d6964', roughness: .5, metalness: .75 }), rustM = new THREE.MeshStandardMaterial({ color: '#4a2c1c', roughness: .9, metalness: .3 });

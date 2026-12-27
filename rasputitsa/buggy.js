@@ -1,8 +1,9 @@
 // Багги: трубчатый каркас, два ковша, мотор сзади, длинные рычаги и пружины наружу.
+import { detail } from './detail.js?v=37';
 import * as THREE from './lib/three.module.js';
-import { makeDriver } from './driver.js?v=36';
-import { kit, makeWheel } from './carmodel.js?v=36';
-import { tools } from './vehicles.js?v=36';
+import { makeDriver } from './driver.js?v=37';
+import { kit, makeWheel } from './carmodel.js?v=37';
+import { tools } from './vehicles.js?v=37';
 const PI = Math.PI, H = PI / 2;
 const num = (K, t) => { const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#f2efe6'; g.beginPath(); g.ellipse(256, 128, 150, 112, 0, 0, 7); g.fill(); g.strokeStyle = '#111'; g.lineWidth = 9; g.stroke(); g.fillStyle = '#111'; g.font = 'italic 900 168px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 248, 138); const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; return K.dirty(new THREE.MeshStandardMaterial({ map: x, transparent: true, roughness: .5, polygonOffset: true, polygonOffsetFactor: -2 }), .8); };
 class Helix extends THREE.Curve { constructor(r, n) { super(); this.r = r; this.n = n; } getPoint(t, o = new THREE.Vector3()) { const a = t * this.n * PI * 2; return o.set(Math.cos(a) * this.r, t - .5, Math.sin(a) * this.r); } }
@@ -26,7 +27,7 @@ export function buildBuggy(color = '#e08a12') {
   // нос, капот, крыша, днище
   prism(paint, [[-.55, .335, .74], [.55, .335, .74], [.34, .125, 1.8], [-.34, .125, 1.8]], .025); prism(black, [[-.3, .315, .86], [.3, .315, .86], [.2, .19, 1.48], [-.2, .19, 1.48]], .012); for (let i = 0; i < 6; i++) add(dark, box(.42 - i * .035, .014, .03, .004), 0, .308 - i * .0195, .93 + i * .095, .2); prism(black, [[-.34, .12, 1.8], [.34, .12, 1.8], [.3, -.13, 1.74], [-.3, -.13, 1.74]], .03); for (let i = 0; i < 4; i++) add(pipe, box(.3, .012, .02, .004), 0, .0 - i * .032, 1.785 - i * .008); add(K.dirty(new THREE.MeshStandardMaterial({ color: '#e9e6dc' })), box(.2, .045, .01, .003), 0, .098, 1.812, -.2);
   prism(paint, [[-.49, 1.085, .06], [.49, 1.085, .06], [.49, 1.125, -.25], [.49, 1.105, -.6], [-.49, 1.105, -.6], [-.49, 1.125, -.25]], .025); prism(steel, [[-.46, -.21, 1.4], [.46, -.21, 1.4], [.55, -.23, .6], [.55, -.23, -.7], [.38, -.2, -1.6], [-.38, -.2, -1.6], [-.55, -.23, -.7], [-.55, -.23, .6]], .012); prism(steel, [[-.3, -.19, 1.78], [.3, -.19, 1.78], [.44, -.215, 1.35], [-.44, -.215, 1.35]], .012);
-  prism(K.glassF, [[-.52, .36, .71], [.52, .36, .71], [.505, .62, .52], [-.505, .62, .52]], .012); tube(black, [-.51, .63, .515], [.51, .63, .515], .009); // прозрачный ветровой щиток
+  K.thick = true; prism(K.glassF, [[-.52, .36, .71], [.52, .36, .71], [.505, .62, .52], [-.505, .62, .52]], .012); tube(black, [-.51, .63, .515], [.51, .63, .515], .009); // прозрачный ветровой щиток
   // люстра на крыше, дуга спереди с буксиром и лебёдкой
   add(black, box(.98, .085, .08, .02), 0, 1.17, .1); for (let i = 0; i < 12; i++) { const x = -.44 + i * .08; add(refl, box(.068, .06, .01, .003), x, 1.17, .142); add(lampW, new THREE.SphereGeometry(.013, 10, 8), x, 1.17, .15); } add(lens, box(.96, .07, .008, .003), 0, 1.17, .16);
   loop(pipe, [[-.36, .02, 1.98], [.36, .02, 1.98], [.3, -.2, 1.94], [-.3, -.2, 1.94]], .024); for (const s of [1, -1]) { tube(pipe, [s * .34, .02, 1.98], [s * .3, .06, 1.76], .02); tube(pipe, [s * .3, -.2, 1.94], [s * .3, -.17, 1.76], .02); }
@@ -40,7 +41,7 @@ export function buildBuggy(color = '#e08a12') {
   add(black, box(.62, .34, .05, .01), 0, .72, -.86, .5); for (let i = 0; i < 11; i++) add(steel, box(.58, .008, .012, .002), 0, .58 + i * .028, -.905 + i * .0155, .5); add(plastic, new THREE.TorusGeometry(.13, .012, 8, 30), 0, .74, -.82, .5);
   // канистра, флажок на гибком пруте
   add(strap, box(.13, .3, .3, .03), -.5, .54, -1.32); add(black, box(.14, .03, .31, .01), -.5, .56, -1.32); line(plastic, [[.45, .38, -1.6], [.47, 1.1, -1.66], [.5, 1.75, -1.8], [.53, 2.25, -2.0]], .006); prism(orange, [[.53, 2.25, -2.0], [.51, 2.03, -1.92], [.512, 2.1, -2.34]], .004);
-  t.plate('ГРЯЗЬ 76', 0, .24, -1.71, .34); t.finish(g);
+  t.plate('ГРЯЗЬ 76', 0, .24, -1.71, .34); detail('buggy', K); t.finish(g);
   const mk = makeWheel(K, { sc: .4 / .43, wd: 1.12, txt: '30×10 R14  M/T', rimC: '#26292c' }), wh = t.wheels(g, mk, 4), axles = [0, 1].map(() => { const a = new THREE.Group(); g.add(a); return a; });
   { const sp = mk(); sp.position.set(0, .93, -1.32); sp.rotation.set(0, 0, H); sp.rotation.order = 'YXZ'; sp.rotation.x = -.62; sp.scale.setScalar(.92); g.add(sp); }
   // двойные рычаги, пружина на амортизаторе, привод
