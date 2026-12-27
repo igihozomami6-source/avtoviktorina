@@ -1,5 +1,6 @@
 // Модель внедорожника: всё собрано из кода, без готовых моделей.
 import * as THREE from './lib/three.module.js';
+import { RIMS } from './rims.js?v=12';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from './lib/addons/geometries/RoundedBoxGeometry.js';
 export const LOW = { v: false };   // упрощённая геометрия для телефонов
@@ -69,17 +70,17 @@ export function driver(K, dx = 0, dy = 0, dz = 0, k = 1) {
   if (dx || dy || dz || k !== 1) [coat, skin, plastic].forEach((m, i) => { for (const g of B.get(m).slice(n0[i])) g.translate(-.36, -.5, .2).scale(k, k, k).translate(.36 + dx, .5 + dy, -.2 + dz); });
 }
 // колесо с грязевым протектором: sc - размер, wd - ширина
-export function makeWheel(K0, { sc = 1, wd = 1, txt = '33×10.5 R15 M/T', rimC = '#c9c7be', hub = false, style = '' } = {}) {
+export function makeWheel(K0, { sc = 1, wd = 1, txt = '33×10.5 R15 M/T', rimC = '#c9c7be', hub = false, style = '', low: lowP, tread = '' } = {}) {
   const { dirty, box, cyl, dark, O } = K0;
   // --- колесо
   const R = .43, tw = .27, tyre = [], rim = [], shine = [], disc = []; const T = (a, gg, x, y, z, rx = 0, ry2 = 0, rz = 0) => { if (gg.index) gg = gg.toNonIndexed(); gg.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry2, rz)), O)); a.push(gg); };
-  const low = style === 'dakar', K = low ? 40 : 22;
+  const low = lowP ?? style === 'dakar', [K, th, td] = { mud: low ? [30, 1.8, 1.2] : [18, 1.7, 1.25], rock: low ? [36, 1.35, 1.1] : [25, 1.25, 1.2], rally: low ? [48, .8, .75] : [34, .7, .62] }[tread] || [low ? 40 : 22, 1, 1];
   if (low) {   // низкопрофильная всесезонка с мелкой шашкой
     T(tyre, new THREE.LatheGeometry([[.296, -.112], [.304, -.128], [.35, -.136], [.395, -.132], [.415, -.112], [.42, -.05], [.421, 0], [.42, .05], [.415, .112], [.395, .132], [.35, .136], [.304, .128], [.296, .112]].map(a => new THREE.Vector2(...a)), 72).rotateZ(Math.PI / 2), 0, 0, 0);
-    for (let i = 0; i < K; i++) for (const s of [1, -1]) { const a = (i + (s > 0 ? 0 : .5)) / K * Math.PI * 2, L = (b, w, h, d, x, r, tw2 = 0) => { const gg = box(w, h, d, .004); gg.rotateY(tw2); gg.translate(x, r, 0); gg.rotateX(a + b); T(tyre, gg, 0, 0, 0); }; L(0, .052, .022, .046, s * .098, .42, s * .12); L(.05, .042, .022, .036, s * .046, .421, -s * .4); if (s > 0) L(.02, .03, .022, .04, 0, .422, .5); L(.0, .016, .03, .028, s * .131, .4); }
+    for (let i = 0; i < K; i++) for (const s of [1, -1]) { const a = (i + (s > 0 ? 0 : .5)) / K * Math.PI * 2, L = (b, w, h, d, x, r, tw2 = 0) => { const gg = box(w, h * th, d * td, .004); gg.rotateY(tw2); gg.translate(x, r, 0); gg.rotateX(a + b); T(tyre, gg, 0, 0, 0); }; L(0, .052, .022, .046, s * .098, .42, s * .12); L(.05, .042, .022, .036, s * .046, .421, -s * .4); if (s > 0) L(.02, .03, .022, .04, 0, .422, .5); L(.0, .016, .03, .028, s * .131, .4); }
   } else {
   T(tyre, new THREE.LatheGeometry([[.215, -.1], [.235, -.125], [.3, -.137], [.37, -.13], [.4, -.105], [.407, -.05], [.408, 0], [.407, .05], [.4, .105], [.37, .13], [.3, .137], [.235, .125], [.215, .1]].map(a => new THREE.Vector2(...a)), 56).rotateZ(Math.PI / 2), 0, 0, 0);
-  for (let i = 0; i < K; i++) for (const s of [1, -1]) { const a = (i + (s > 0 ? 0 : .5)) / K * Math.PI * 2, L = (b, w, h, d, x, r, tw2 = 0) => { const gg = box(w, h, d, .007); gg.rotateY(tw2); gg.translate(x, r, 0); gg.rotateX(a + b); T(tyre, gg, 0, 0, 0); }; L(0, .095, .04, .062, s * .086, .413, s * .22); L(.09, .062, .036, .05, s * .03, .413, -s * .35); L(.02, .024, .075, .04, s * .134, .374); }
+  for (let i = 0; i < K; i++) for (const s of [1, -1]) { const a = (i + (s > 0 ? 0 : .5)) / K * Math.PI * 2, L = (b, w, h, d, x, r, tw2 = 0) => { const gg = box(w, h * th, d * td, .007); gg.rotateY(tw2); gg.translate(x, r, 0); gg.rotateX(a + b); T(tyre, gg, 0, 0, 0); }; L(0, .095, .04, .062, s * .086, .413, s * .22); L(.09, .062, .036, .05, s * .03, .413, -s * .35); L(.02, .024, .075, .04, s * .134, .374); }
   }
   const holes = [], spin = (a, gg, k, n, off = 0) => { for (let i = 0; i < n; i++) { const q = gg.index ? gg.toNonIndexed() : gg.clone(); q.rotateX((i + off) / n * Math.PI * 2); T(a, q, 0, 0, 0); } }, lathe = p => new THREE.LatheGeometry(p.map(a => new THREE.Vector2(...a)), 56).rotateZ(-Math.PI / 2);
   if (style === 'steel') {        // штампованный диск с овальными окнами
@@ -89,7 +90,8 @@ export function makeWheel(K0, { sc = 1, wd = 1, txt = '33×10.5 R15 M/T', rimC =
     T(shine, lathe([[.262, .112], [.268, .125], [.26, .13], [.244, .112], [.236, .08]]), 0, 0, 0); T(rim, lathe([[.268, -.12], [.262, .11], [.236, .08], [.232, -.02]]), 0, 0, 0);
     const sh = new THREE.Shape([[-.036, .03], [.036, .03], [.024, .15], [.031, .246], [-.031, .246], [-.024, .15]].map(a => new THREE.Vector2(...a))), sp = new THREE.ExtrudeGeometry(sh, { depth: .026, bevelEnabled: true, bevelSize: .006, bevelThickness: .008, bevelSegments: 2 }).rotateY(Math.PI / 2); { const p = sp.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setX(i, p.getX(i) + .03 + Math.sin(Math.min(1, y / .25) * Math.PI) * .012 + y * .12); } } spin(rim, sp, 0, 5);
     T(rim, cyl(.056, .05, 28), .05, 0, 0, 0, 0, Math.PI / 2); T(shine, cyl(.027, .012, 24), .08, 0, 0, 0, 0, Math.PI / 2); spin(holes, cyl(.009, .008, 10).rotateZ(Math.PI / 2).translate(.079, .041, 0), 0, 5, .5); T(disc, cyl(.2, .02, 48), -.02, 0, 0, 0, 0, Math.PI / 2);
-  } else {
+  } else if (RIMS[style]) RIMS[style]({ T, rim, holes, shine, disc, spin, lathe, cyl, box });
+  else {
   T(rim, new THREE.LatheGeometry([[.222, -.105], [.222, .1], [.205, .105], [.198, .07], [.185, .035], [.13, .03], [.1, .055], [.06, .06], [.055, .085], [0, .085]].map(a => new THREE.Vector2(...a)), 40).rotateZ(-Math.PI / 2), 0, 0, 0);
   for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; T(holes, cyl(.021, .012, 14), .034, Math.cos(a) * .158, Math.sin(a) * .158, 0, 0, Math.PI / 2); } for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; T(rim, cyl(.011, .02, 6), .064, Math.cos(a) * .08, Math.sin(a) * .08, 0, 0, Math.PI / 2); }
   // бедлок, вентиль, ступица, канавки протектора
@@ -102,11 +104,11 @@ export function makeWheel(K0, { sc = 1, wd = 1, txt = '33×10.5 R15 M/T', rimC =
   const tTex = new THREE.CanvasTexture(tcv); tTex.anisotropy = 8; tTex.colorSpace = THREE.SRGBColorSpace; const letM = dirty(new THREE.MeshStandardMaterial({ map: tTex, transparent: true, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2 }), 1, true), letG = new THREE.RingGeometry(.255, .368, 64, 1).scale(1, 1, 1); { const p2 = letG.attributes.position, u2 = letG.attributes.uv; for (let i = 0; i < p2.count; i++) u2.setXY(i, p2.getX(i) / .74 + .5, p2.getY(i) / .74 + .5); } letG.rotateY(Math.PI / 2).translate(.1605, 0, 0);
   const rimM = dirty(new THREE.MeshStandardMaterial({ color: rimC, roughness: .42, metalness: .35, side: THREE.DoubleSide }), .8, true), tyM = dirty(new THREE.MeshStandardMaterial({ color: '#131415', roughness: .86 }), 1, true);
   if (hub) { T(rim, cyl(.075, .1, 20, .09), .12, 0, 0, 0, 0, -Math.PI / 2); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; T(holes, cyl(.011, .03, 6), .075, Math.cos(a) * .118, Math.sin(a) * .118, 0, 0, Math.PI / 2); } }
-  if (low) for (const l of [rim, holes, shine, disc]) for (const q of l) q.scale(1, 1.12, 1.12);
+  { const dk = style === 'dakar', k = low ? dk ? 1.12 : 1.33 : dk ? .84 : 1; if (k !== 1) for (const l of [rim, holes, shine, disc]) for (const q of l) q.scale(1, k, k); }
   const ex = [[shine, () => dirty(new THREE.MeshStandardMaterial({ color: '#d5d8da', roughness: .22, metalness: .9 }), .7, true)], [disc, () => K0.steel]].filter(q => q[0].length).map(([a, m]) => [mergeGeometries(a).scale(sc * wd, sc, sc), m()]);
   const stud = [], sR = low ? .432 * 1 : .434; for (let i = 0; i < K * 2; i++) for (const x of [-.098, -.052, .03, .09]) { const g = new THREE.CylinderGeometry(.0055, .007, .022, 6).toNonIndexed(); g.translate(x + (i % 3) * .008, sR, 0); g.rotateX((i + (x > 0 ? .5 : 0)) / K * Math.PI); stud.push(g); }
   const studM = new THREE.MeshStandardMaterial({ color: '#eef4f8', roughness: .25, metalness: .7, emissive: '#5a6a74', emissiveIntensity: .5 }), stG = mergeGeometries(stud).scale(1.16 * sc * wd, sc, sc); studM.visible = false; WIN.push(v => { studM.visible = v; letM.map = v ? wTex : tTex; });
-  letG.scale(sc * wd, sc, sc); const tyG = mergeGeometries(tyre).scale(1.16 * sc * wd, sc, sc), rG = mergeGeometries(rim).scale(sc * wd, sc, sc), hG = mergeGeometries(holes).scale(sc * wd, sc, sc), mk = () => { const w = new THREE.Group(); for (const [a, b] of [[tyG, tyM], [rG, rimM], [hG, dark], ...ex]) { const m = new THREE.Mesh(a, b); m.castShadow = m.receiveShadow = true; w.add(m); } w.add(new THREE.Mesh(stG, studM)); if (!low) w.add(new THREE.Mesh(letG, letM)); return w; };
+  letG.scale(sc * wd, sc, sc); const tyG = mergeGeometries(tyre).scale(1.16 * sc * wd, sc, sc), rG = mergeGeometries(rim).scale(sc * wd, sc, sc), hG = mergeGeometries(holes).scale(sc * wd, sc, sc), mk = () => { const w = new THREE.Group(); for (const [a, b] of [[tyG, tyM], [rG, rimM], [hG, dark], ...ex]) { const m = new THREE.Mesh(a, b); m.castShadow = m.receiveShadow = true; w.add(m); } w.add(new THREE.Mesh(stG, studM)); if (!low) w.add(new THREE.Mesh(letG, letM)); w.userData.opt = { sc, wd, txt, rimC, hub, style, low }; w.userData.n = w.children.length; return w; };
   return mk;
 }
 export function buildCar(color = '#c8371c') {

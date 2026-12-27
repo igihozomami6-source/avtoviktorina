@@ -1,12 +1,12 @@
 // Картинка мира: земля с настоящей колеёй, лес, папоротник, река, мост, дождь.
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { N, CELL, HALF, SIZE, DN, DC, DW, DMAX, DZERO, BRIDGE, FORD, WATER, groundH, riverX, riverW, noise, fbm, hash, smooth, MAP, camp, openAt } from './terrain.js?v=11';
-import { layout, buildVillage } from './village.js?v=11';
-import { cityLayout, buildCity } from './city.js?v=11';
-import { buildLife } from './life.js?v=11';
-import { zoneAt, ZH } from './kili_land.js?v=11';
-import { buildKiliWorld, kiliKinds, kiliTrees } from './kili.js?v=11';
+import { N, CELL, HALF, SIZE, DN, DC, DW, DMAX, DZERO, BRIDGE, FORD, WATER, groundH, riverX, riverW, noise, fbm, hash, smooth, MAP, camp, openAt } from './terrain.js?v=12';
+import { layout, buildVillage } from './village.js?v=12';
+import { cityLayout, buildCity } from './city.js?v=12';
+import { buildLife } from './life.js?v=12';
+import { zoneAt, ZH } from './kili_land.js?v=12';
+import { buildKiliWorld, kiliKinds, kiliTrees } from './kili.js?v=12';
 export { camp };
 export const U = { uT: { value: 0 }, uCar: { value: new THREE.Vector3() }, uRain: { value: 1 }, uFogTop: { value: new THREE.Color() }, uFogK: { value: .05 } };
 // --- туман: гуще в низинах

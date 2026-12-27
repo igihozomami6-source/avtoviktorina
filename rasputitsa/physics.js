@@ -1,6 +1,6 @@
 // Физика внедорожника: твёрдое тело с 6 степенями свободы, 4 независимых колеса,
 // раздатка и блокировки, скольжение шин, продавливание грунта, вода, лебёдка, столкновения.
-import { HALF, WATER, BRIDGE, heightAt, deformAt, surfaceAt, stamp, inRiver, onBridge } from './terrain.js?v=11';
+import { HALF, WATER, BRIDGE, heightAt, deformAt, surfaceAt, stamp, inRiver, onBridge } from './terrain.js?v=12';
 const G = 9.81, DT = 1 / 240;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 // Машины: размеры, масса, подвеска, мотор. Колёса: x + влево, z + вперёд, сначала передняя ось
@@ -85,8 +85,8 @@ export class Car {
     if (gas > 0 && vf < -.8) { brk = gas; gas = 0; } else if (gas < 0 && vf > .8) { brk = -gas; gas = 0; }
     if (gas !== 0) this.dir = gas > 0 ? 1 : -1;
     if (this.stalled > 0) { this.stalled -= DT; gas = 0; }
-    this.thr += clamp(Math.abs(gas) - this.thr, -DT * 5, DT * 2.6); this.brk += clamp(brk - this.brk, -DT * 9, DT * 5);
-    const maxS = C.maxS / (1 + Math.max(0, Math.abs(vf) - 4) * .085), tgt = inp.steer * maxS; this.steer += clamp(tgt - this.steer, -DT * 1.7, DT * 1.7);
+    this.thr += clamp(Math.abs(gas) - this.thr, -DT * 5, DT * (C.th || 2.6)); this.brk += clamp(brk - this.brk, -DT * 9, DT * 5);
+    const maxS = C.maxS / (1 + Math.max(0, Math.abs(vf) - 4) * .085), tgt = inp.steer * maxS; this.steer += clamp(tgt - this.steer, -DT * (C.sr || 1.7), DT * (C.sr || 1.7));
     const tr = this.lowRange ? C.low : 1, omAvg = this.wh.reduce((a, w) => a + w.om, 0) / nw;
     const g = this.dir < 0 ? C.rev : C.gears[this.gear - 1], ratio = g * C.final * tr;
     const er = Math.abs(omAvg) * ratio * 9.549, slipRpm = C.idle + this.thr * 1500 * rs / (this.gear > 1 ? 1.6 : 1), tgtR = Math.max(er, slipRpm);
@@ -127,14 +127,14 @@ export class Car {
         const dn = w.f[0] * n[0] + w.f[1] * n[1] + w.f[2] * n[2]; let f = [w.f[0] - n[0] * dn, w.f[1] - n[1] * dn, w.f[2] - n[2] * dn]; const fl = 1 / Math.hypot(...f); f = f.map(a => a * fl);
         const l = [n[1] * f[2] - n[2] * f[1], n[2] * f[0] - n[0] * f[2], n[0] * f[1] - n[1] * f[0]], vc = this.velAt(w.r);
         vx = vc[0] * f[0] + vc[1] * f[1] + vc[2] * f[2]; const vy = vc[0] * l[0] + vc[1] * l[1] + vc[2] * l[2];
-        const dep = clamp(deformAt(T, x, z), 0, .5); w.depth = dep; const tk = s.key === 'snow' ? this.winter ? 1.36 : .7 : s.key === 'ice' ? this.winter ? 2.1 : .72 : this.winter ? .95 : 1, mu = s.mu * tk * (1 - .25 * inW), d0 = 1.1 + s.slipK * .07;
+        const dep = clamp(deformAt(T, x, z), 0, .5); w.depth = dep; const tk = s.key === 'snow' ? this.winter ? 1.36 : .7 : s.key === 'ice' ? this.winter ? 2.1 : .72 : this.winter ? .95 : 1, mu = (this.tyre?.[s.key] ?? this.tyre?._ ?? 1) * s.mu * tk * (1 - .25 * inW), d0 = 1.1 + s.slipK * .07;
         const solve = om => { const sx = om * C.R - vx, d = Math.max(Math.abs(vx), Math.abs(om * C.R), d0), m = Math.hypot(sx, vy) / d, q = m * s.slipK * .55;
           let c = q < 1 ? q * (2 - q) : 1 - (s.slipK > 6 ? .2 : .04) * Math.min(1, (q - 1) * .28); if (s.key === 'mud') { const a = Math.abs(sx); c = c * (1.12 - .42 * clamp((a - 2.2) / 7, 0, 1)); }
           const Fm = mu * w.N * c; w.slip = m; return m > 1e-5 ? Fm / (m * d) : mu * w.N * 1.1 * s.slipK / d; };
         K = solve(w.om); let o = w.om;
         for (let it = 0; it < 2; it++) { const br = Tb * Math.sign(w.om || vx); o = (I * w.om / DT + Tq - br + K * C.R * vx) / (I / DT + K * C.R * C.R + kl); if (Tb > 0 && Math.sign(o) !== Math.sign(w.om || vx)) o = 0; K = (K + solve(o)) / 2; }
         w.om = o; Fx = K * (o * C.R - vx); Fy = -K * vy;
-        const roll = (s.roll + (s.soft > .3 ? dep * .17 * s.soft : 0)) * w.N * clamp(vx * 3, -1, 1); w.sx = o * C.R - vx; w.sy = vy; w.mu = mu; w.grip = clamp(Math.hypot(Fx, Fy) / (mu * w.N + 1), 0, 1);
+        const roll = (s.roll + (this.tyre?._roll || 0) + (s.soft > .3 ? dep * .17 * s.soft : 0)) * w.N * clamp(vx * 3, -1, 1); w.sx = o * C.R - vx; w.sy = vy; w.mu = mu; w.grip = clamp(Math.hypot(Fx, Fy) / (mu * w.N + 1), 0, 1);
         const fs = w.N / Math.max(.5, n[0] * up[0] + n[1] * up[1] + n[2] * up[2]);
         this.force(w.r, [n[0] * fs + f[0] * (Fx - roll) + l[0] * Fy, n[1] * fs + f[1] * (Fx - roll) + l[1] * Fy, n[2] * fs + f[2] * (Fx - roll) + l[2] * Fy]);
         // колея: проезд прижимает, буксование роет
