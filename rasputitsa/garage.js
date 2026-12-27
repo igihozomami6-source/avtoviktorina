@@ -1,8 +1,8 @@
 // Гараж: игровые монеты, магазин (цвет, шины, диски, двигатель) и профиль игрока.
 // Всё хранится в этом браузере. Настоящих денег здесь нет.
 import * as THREE from './lib/three.module.js';
-import { kit, makeWheel } from './carmodel.js?v=17';
-import { VEH } from './vehicles.js?v=17';
+import { kit, makeWheel } from './carmodel.js?v=18';
+import { VEH } from './vehicles.js?v=18';
 
 const PAINT = [
   { id: 'stock', n: 'Заводской', p: 0 },
@@ -101,11 +101,13 @@ export function createGarage({ store, ctx, heightAt, best, setVehicle, changed, 
   document.body.append(gar, prof); const bg = el('button', { id: 'bgar', textContent: 'Гараж' }), bp = el('button', { id: 'bprof' }); $('full').before(bg, bp); $('cols')?.closest('label')?.remove();
   for (const t in TABS) $('gtabs').append(el('button', { textContent: TABS[t][0], onclick: () => { tab = t; sel = null; show(); draw(true); } }));
   const word = n => { const a = n % 100, b = n % 10; return n + ' ' + (a > 10 && a < 15 ? 'монет' : b === 1 ? 'монета' : b > 1 && b < 5 ? 'монеты' : 'монет'); }, pct = x => (x > 1 ? '+' : '−') + Math.round(Math.abs(x - 1) * 100) + '%';
-  const effect = x => x.g ? Object.entries(x.g).map(([k, v]) => KEYN[k] + ' ' + pct(v)).join(', ') : x.k > 1 ? 'Тяга ' + pct(x.k) : x.u ? `Кузов ${x.u.dy > 0 ? '+' : '−'}${Math.abs(x.u.dy * 100)} см, жёсткость ${pct(x.u.k)}` : '';
+  // лошадиные силы: наибольшая мощность по той же кривой момента, что в physics.js (torqueAt)
+  const power = (k, id) => { const C = cfg(cfgs[k], k, { eng: id }); let b = 0; for (let n = C.idle; n <= C.redline; n += 20) b = Math.max(b, C.peak[0] * (1 - ((n - C.peak[1]) / C.peak[2]) ** 2 * .75) * n); return Math.round(b / 9549 * 1.3596); };
+  const effect = x => x.g ? Object.entries(x.g).map(([k, v]) => KEYN[k] + ' ' + pct(v)).join(', ') : x.k ? (h => { const w = power(ctx().veh, cur(ctx().veh, 'eng')); return h === w ? `${h} л.с.` : `${h} л.с. вместо ${w}, ${h > w ? 'прибавка' : 'меньше на'} ${Math.abs(h - w)}`; })(power(ctx().veh, x.id)) : x.u ? `Кузов ${x.u.dy > 0 ? '+' : '−'}${Math.abs(x.u.dy * 100)} см, жёсткость ${pct(x.u.k)}` : '';
   function chip() { bp.textContent = `${G.name || 'Игрок'}: ${word(G.coins)}`; }
   function draw(top) { const { veh } = ctx(), c = cur(veh, tab), s = sel ?? c, x = item(tab, s); chip(); $('gc').textContent = word(G.coins); $('gn').textContent = VEH[veh].n;
     [...$('gtabs').children].forEach((b, i) => b.setAttribute('aria-pressed', Object.keys(TABS)[i] === tab));
-    const y = $('gl').scrollTop; $('gl').replaceChildren(...TABS[tab][1].filter(q => q.c !== VEH[veh].col || q.id === c).map(q => { const own = has(veh, tab, q), b = el('button', { className: (own ? '' : 'no ') + (tab === 'paint' ? '' : 't'), onclick: () => { sel = q.id; show({ [tab]: q.id }); draw(); } }); b.dataset.id = q.id; if (tab === 'paint') { const i = el('i'); i.style.background = q.m > .4 ? `linear-gradient(135deg,#fff8,${q.c} 45%,#0006),${q.c}` : q.c || VEH[veh].col; b.append(i); } b.append(el('span', { textContent: q.n }), el('small', { textContent: q.id === c ? 'Стоит' : own ? 'Есть' : word(q.p) })); b.setAttribute('aria-pressed', q.id === s); return b; })); $('gl').scrollTop = top ? 0 : y;
+    const y = $('gl').scrollTop; $('gl').replaceChildren(...TABS[tab][1].filter(q => q.c !== VEH[veh].col || q.id === c).map(q => { const own = has(veh, tab, q), b = el('button', { className: (own ? '' : 'no ') + (tab === 'paint' ? '' : 't'), onclick: () => { sel = q.id; show({ [tab]: q.id }); draw(); } }); b.dataset.id = q.id; if (tab === 'paint') { const i = el('i'); i.style.background = q.m > .4 ? `linear-gradient(135deg,#fff8,${q.c} 45%,#0006),${q.c}` : q.c || VEH[veh].col; b.append(i); } b.append(el('span', { textContent: q.n + (tab === 'eng' ? `, ${power(veh, q.id)} л.с.` : '') }), el('small', { textContent: q.id === c ? 'Стоит' : own ? 'Есть' : word(q.p) })); b.setAttribute('aria-pressed', q.id === s); return b; })); $('gl').scrollTop = top ? 0 : y;
     const A = stats(veh), B = stats(veh, { [tab]: s }), q = v => Math.min(1, Math.max(.04, v)) * 100; $('gs').replaceChildren(...A.map(([n, a], i) => { const b = B[i][1], bar = el('i'), seg = (l, r, c) => { const e = el('b'); e.style.cssText = `left:${l}%;width:${r - l}%;background:${c}`; bar.append(e); }, lo = Math.min(q(a), q(b)), hi = Math.max(q(a), q(b)); seg(0, lo, '#f1efe8'); if (hi - lo > .4) seg(lo, hi, b > a ? '#8fd18a' : '#ff6a3d'); return el('div', {}, el('span', { textContent: n }), bar); }));
     const own = has(veh, tab, x), e = effect(x); $('gd').replaceChildren(el('b', { textContent: x.d || x.n }), ' ' + (e || (tab === 'paint' ? (x.p ? 'Цвет открывается сразу для всех машин' : 'Бесплатно') : tab === 'rim' ? 'Меняет только вид' : '')));
     const b = $('gb'), miss = x.p - G.coins; b.disabled = s === c || (!own && miss > 0); b.textContent = s === c ? 'Уже стоит' : own ? 'Поставить' : miss > 0 ? 'Не хватает: ' + word(miss) : 'Купить за ' + word(x.p); }

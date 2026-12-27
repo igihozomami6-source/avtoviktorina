@@ -1,6 +1,6 @@
 // Тело после удара: части связаны суставами, гнутся, перекатываются через капот и отрываются не все сразу.
 import * as THREE from './lib/three.module.js';
-import { heightAt } from './terrain.js?v=17';
+import { heightAt } from './terrain.js?v=18';
 const V = THREE.Vector3, Q = THREE.Quaternion, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), rnd = Math.random;
 const r1 = new V(), r2 = new V(), n0 = new V(), t0 = new V(), t1 = new V(), q0 = new Q(), q2 = new Q();
 // какие части чем скреплены: [часть, к чему, точка, предел изгиба]
