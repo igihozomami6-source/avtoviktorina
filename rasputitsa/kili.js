@@ -1,9 +1,9 @@
 // «Килиманджаро»: деревья поясов, ворота парка, хижины, указатели, ледники, море облаков, знак на вершине и погода по высоте.
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { N, CELL, HALF, SIZE, FORD, MAP, groundH, noise, fbm, smooth } from './terrain.js?v=14';
-import { CLOUD, ZH } from './kili_land.js?v=14';
-import { elbPlan, buildElb } from './elbrus.js?v=14';
+import { N, CELL, HALF, SIZE, FORD, MAP, groundH, noise, fbm, smooth } from './terrain.js?v=15';
+import { CLOUD, ZH } from './kili_land.js?v=15';
+import { elbPlan, buildElb } from './elbrus.js?v=15';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
 let plan;
 // место у дороги: доля пути, отступ вбок (плюс - слева), разворот лицом к дороге

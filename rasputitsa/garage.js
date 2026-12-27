@@ -1,8 +1,8 @@
 // Гараж: игровые монеты, магазин (цвет, шины, диски, двигатель) и профиль игрока.
 // Всё хранится в этом браузере. Настоящих денег здесь нет.
 import * as THREE from './lib/three.module.js';
-import { kit, makeWheel } from './carmodel.js?v=14';
-import { VEH } from './vehicles.js?v=14';
+import { kit, makeWheel } from './carmodel.js?v=15';
+import { VEH } from './vehicles.js?v=15';
 
 const PAINT = [
   { id: 'stock', n: 'Заводской', p: 0 },
@@ -46,6 +46,8 @@ const SUSP = [
 ];
 const TABS = { paint: ['Цвет', PAINT], tyre: ['Шины', TYRE], rim: ['Диски', RIM], eng: ['Мотор', ENG], susp: ['Подвеска', SUSP] };
 const KEYN = { mud: 'грязь', forest: 'лес', moor: 'пустошь', river: 'дно реки', gravel: 'гравий', rock: 'камни', wood: 'брёвна', scree: 'шлак', dirt: 'грунт', sav: 'саванна' };
+// временный подарок на улучшения; 0 выключает его, тогда новички снова начинают со START
+const GIFT = 30000, START = 500;
 export const PAY = { point: 20, lap: 120, climb: 400, record: 100 };
 
 const CSS = `
@@ -63,7 +65,9 @@ const CSS = `
 @media(max-height:500px){#gar{gap:7px 10px;padding:10px;top:8px;bottom:8px;width:min(430px,52vw)}#gar.on{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto 1fr auto auto auto}#gar>*{grid-column:1/3}#gar h2{display:none}#gcar{grid-area:1/1!important;gap:2px}#gcar b{font-size:16px;line-height:1.05}#gar .gt{grid-area:1/2!important}.coin{font-size:17px}#gcar button,.gtabs button,#gx{min-height:38px}#gcar button{width:36px}#gl button{min-height:46px;padding:4px 10px}#gs{grid-template-columns:repeat(3,1fr);gap:3px 10px;font-size:14px}#gs div{grid-template-columns:56px 1fr;gap:5px}#gd{min-height:0;font-size:14px;line-height:1.2}#gd b{display:inline}#gb{min-height:42px;font-size:18px}}`;
 
 export function createGarage({ store, ctx, heightAt, best, setVehicle, changed, cfgs }) {
-  const G = Object.assign({ coins: 500, name: '', own: [], fit: {} }, store.get('garage', {})), save = () => store.set('garage', G);
+  const was = store.get('garage', null), G = Object.assign({ coins: START, name: '', own: [], fit: {} }, was), save = () => store.set('garage', G);
+  // подарок выдаётся один раз: новичок начинает с GIFT монет, у остальных они прибавляются
+  if (GIFT && !G.gift) { G.coins = was ? G.coins + GIFT : GIFT; G.gift = GIFT; save(); }
   const $ = i => document.getElementById(i), el = (t, a = {}, ...c) => { const e = Object.assign(document.createElement(t), a); e.append(...c); return e; };
   const fitOf = k => G.fit[k] ??= {}, item = (t, id) => TABS[t][1].find(x => x.id === id) || TABS[t][1][0];
   // цвет, выбранный до появления гаража, остаётся
