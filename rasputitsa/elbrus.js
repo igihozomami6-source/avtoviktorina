@@ -1,9 +1,10 @@
 // «Эльбрус с севера»: лагерь на поляне Эммануэля, немецкий аэродром, каменные грибы, озеро, Северный приют, скалы Ленца, Восточная вершина.
 import * as THREE from './lib/three.module.js';
+import { farStone } from './stone.js?v=28';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { HALF, FORD, MAP, groundH, heightAt, noise, fbm } from './terrain.js?v=27';
-import { ZH } from './kili_land.js?v=27';
-import { summitFlags } from './flags.js?v=27';
+import { HALF, FORD, MAP, groundH, heightAt, noise, fbm } from './terrain.js?v=28';
+import { ZH } from './kili_land.js?v=28';
+import { summitFlags } from './flags.js?v=28';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), V = THREE.Vector3;
 // где что стоит: вокруг построек не сыплются камни
 export function elbPlan(T, S, at) {
@@ -83,5 +84,5 @@ export function buildElb(T, X, { S, P, board, post, addS, wallI, boardTex, side 
       const rg = fbm(x * .0032 + 9, z * .0032, 5), r2 = 1 - Math.abs(fbm(x * .006 + 40, z * .002 + 3, 4) - .5) * 4; h += (rg - .5) * 300 * (1 - h / 2100) + r2 * 70 * (1 - h / 1900); pos.push(x, h - 40, z);
       const t = clamp((h - 640 + (rg - .5) * 700 + (r2 - .5) * -260) / 90, 0, 1); a.copy(low).lerp(rockC, clamp((h - 200) / 260, 0, 1)).lerp(sn, t); const k = .85 + .3 * noise(i * .7, j * .9); cl.push(a.r * k, a.g * k, a.b * k); }
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const p = j * (nx + 1) + i; ix.push(p, p + nx + 1, p + 1, p + 1, p + nx + 1, p + nx + 2); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); g.setIndex(ix); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 })); m.frustumCulled = false; scene.add(m); out.massif = m; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); g.setIndex(ix); g.computeVertexNormals(); const m = new THREE.Mesh(g, farStone(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 }), X.rockC, X.rockN)); m.frustumCulled = false; scene.add(m); out.massif = m; }
 }
