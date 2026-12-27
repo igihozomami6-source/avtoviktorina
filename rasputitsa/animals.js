@@ -1,7 +1,7 @@
 // Животные саванны и гор: тела собраны из колец вдоль хребта, походка считается в шейдере, стада пасутся и уступают дорогу машине.
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { noise } from './terrain.js?v=34';
+import { noise } from './terrain.js?v=35';
 const V = THREE.Vector3, TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
 const cr = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 // кости: 0 тело, 1 нога (верх), 2 голова с шеей, 3 хвост, 4 ухо, 5 хобот. aL = [кость, y оси, z оси, вес или фаза]
@@ -119,7 +119,7 @@ export const SPEC = {
     legs: [[.36, .62, .7, .2, .3, 0], [.36, .62, -.9, .22, .3, -.02]], tail: [[0, 1.0, -1.42, .05, .03], [0, .8, -1.52, .03, .02]], ear: [.18, 1.3, 1.3, .1, .06], earUp: 1.4, eye: [.17, 1.27, 1.5, .03] })
 };
 // ---------- вылепленные заранее виды (tools/bake.mjs, species.mjs): beasts/<вид>.js
-const B64 = {}; export const loadBeasts = l => Promise.all([...new Set(l)].filter(k => BAKED.has(k) && !B64[k]).map(async k => { try { B64[k] = await import(`./beasts/${k}.js?v=34`); SPEC[k] = lite => unpack(B64[k], lite, k === 'kangaroo' ? HOP : LEG); } catch { BAKED.delete(k); } }));
+const B64 = {}; export const loadBeasts = l => Promise.all([...new Set(l)].filter(k => BAKED.has(k) && !B64[k]).map(async k => { try { B64[k] = await import(`./beasts/${k}.js?v=35`); SPEC[k] = lite => unpack(B64[k], lite, k === 'kangaroo' ? HOP : LEG); } catch { BAKED.delete(k); } }));
 export const BAKED = new Set(['elephant', 'giraffe', 'zebra', 'gnu', 'gazelle', 'buffalo', 'eland', 'lion', 'hippo', 'cow', 'dog', 'horse', 'guanaco', 'mule', 'kangaroo', 'penguin', 'seal', 'moose', 'caribou', 'bear', 'yak', 'tahr']);
 const LEG = [0, 0, .5, .75, .25], HOP = [0, .5, .5, 0, 0]; // кенгуру отталкивается обеими ногами сразу
 export function unpack({ piv, default: s }, lite, LG = LEG) { const b = Uint8Array.from(atob(s), c => c.charCodeAt(0)), D = new DataView(b.buffer); let o = 4; const sc = D.getUint32(0, true) / 1e6; for (let lod = 0; ; lod++) { const n = D.getUint32(o, true), m = D.getUint32(o + 4, true); o += 8; const len = n * 14 + (n * 14 % 2) + m * 2; if (lod < (lite ? 1 : 0)) { o += len; continue; }
@@ -144,12 +144,12 @@ export const inject = (s, sp, cut, H) => { if (cut) { s.vertexShader = s.vertexS
       attribute vec4 aL,aG;varying vec3 vO;varying float vB;vec3 rX(vec3 p,vec2 c,float a){float C=cos(a),S=sin(a);vec2 q=p.yz-c;return vec3(p.x,c.x+q.x*C-q.y*S,c.y+q.x*S+q.y*C);}
       vec3 pose(vec3 p,float isN){vec2 c=isN>.5?vec2(0.):aL.yz;float g=aG.x*6.2832,m=aG.y;
         if(aL.x<.5){}else if(aL.x<1.5){float ph=floor(aL.w*4.+.001)*.25,wt=1.-(aL.w-ph)*5.;float f=g+ph*6.2832,sw=sin(f)*.46*m*wt,kn=max(0.,cos(f))*.85*m*wt;float low=smoothstep(.56,.44,position.y/aL.y);if(low>0.){vec2 k=isN>.5?vec2(0.):vec2(aL.y*.5,aL.z);p=rX(p,k,(aL.z>0.?1.:.8)*kn*low);}p=rX(p,c,-sw);}
-        else if(aL.x<2.5)p=rX(p,c,aG.z*aL.w+sin(g*2.)*.05*m*aL.w);
+        else if(aL.x<2.5)p=rX(p,c,(aG.z>5.?-.12:aG.z)*aL.w+sin(g*2.)*.05*m*aL.w);
         else if(aL.x<3.5){float a=sin(aG.w*3.1+aG.x*2.)*.35*aL.w;p=isN>.5?p:p+vec3(a*.5,0.,0.);p=rX(p,c,m*.35*aL.w);}
         else if(aL.x<4.5){float a=sin(aG.w*2.+aG.x)*.28+.3;vec2 q=isN>.5?p.xz:p.xz-vec2(.42*aL.w,aL.z);a*=aL.w;float C=cos(a),S=sin(a);q=vec2(q.x*C-q.y*S,q.x*S+q.y*C);p.xz=isN>.5?q:q+vec2(.42*aL.w,aL.z);p=rX(p,isN>.5?vec2(0.):vec2(2.45,1.),aG.z);}
         else if(aL.x>8.5){}
         else if(aL.x>7.5){float f=g+aL.w*6.2832;if(isN<.5)p+=vec3(0.,max(0.,cos(f))*.07*m,sin(f)*.42*m);}
-        else if(aL.x>5.5){float f=g+aL.w*6.2832;p=rX(p,isN>.5?vec2(0.):vec2(aL.y*.8,aL.z),-(.18+.55*m)*smoothstep(.84,.76,position.y/aL.y));p=rX(p,c,-sin(f)*.55*m);}
+        else if(aL.x>5.5){float f=g+aL.w*6.2832;if(aG.z>5.&&aL.w>.75){float T=aG.z-10.,A=T<.5?-3.5*smoothstep(0.,.5,T):T<.68?mix(-3.5,-1.1,(T-.5)/.18):-1.1*(1.-smoothstep(.68,1.2,T));p=rX(p,isN>.5?vec2(0.):vec2(aL.y*.8,aL.z),-(.18+1.2*smoothstep(.1,.5,T)*(1.-smoothstep(.5,.68,T)))*smoothstep(.84,.76,position.y/aL.y));p=rX(p,c,A);}else{p=rX(p,isN>.5?vec2(0.):vec2(aL.y*.8,aL.z),-(.18+.55*m)*smoothstep(.84,.76,position.y/aL.y));p=rX(p,c,-sin(f)*.55*m);}}
         else{p=rX(p,c,(sin(aG.w*1.3)*.22+.06)*aL.w);p=rX(p,isN>.5?vec2(0.):vec2(2.45,1.),aG.z);}
         if(isN<.5)p.y+=abs(sin(g))*.03*m*aL.y*step(.5,m);return p;}`).replace('#include <begin_vertex>', 'vO=position;vB=aL.x;vec3 transformed=pose(position,0.);').replace('#include <beginnormal_vertex>', 'vec3 objectNormal=pose(normal,1.);');
     if (H) { s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;varying float vB;float hh(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float hn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x),f.y),f.z);}').replace('#include <color_fragment>', `#include <color_fragment>\n{${H.pat}}`).replace('#include <roughnessmap_fragment>', 'float mq=floor(fract(vB+.02)*10.);float roughnessFactor=mq<.5?.52:mq<1.5?.88:mq<2.5?.34:.95;').replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${H.bump}`); return; }

@@ -1,20 +1,20 @@
 import * as THREE from './lib/three.module.js';
-import { buildTerrain, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=34';
-import { ZH } from './kili_land.js?v=34';
-import { Car, CFGS } from './physics.js?v=34';
-import { buildTrail } from './logs.js?v=34';
-import { buildWinter } from './winter.js?v=34';
-import { buildRepair, createWheels, dent, undent } from './damage.js?v=34';
-import { makeFire } from './fire.js?v=34';
-import { makeWinch } from './winch.js?v=34';
-import { makeWipers } from './wipers.js?v=34';
-import { carU, LOW, setWinter } from './carmodel.js?v=34';
-import { VEH } from './vehicles.js?v=34';
-import { buildWorld, U, camp } from './world.js?v=34';
-import { Post } from './post.js?v=34';
-import { createAudio } from './sound.js?v=34';
-import { createGarage } from './garage.js?v=34';
-import { createCoop, roomMap } from './coop.js?v=34';
+import { buildTerrain, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=35';
+import { ZH } from './kili_land.js?v=35';
+import { Car, CFGS } from './physics.js?v=35';
+import { buildTrail } from './logs.js?v=35';
+import { buildWinter } from './winter.js?v=35';
+import { buildRepair, createWheels, dent, undent } from './damage.js?v=35';
+import { makeFire } from './fire.js?v=35';
+import { makeWinch } from './winch.js?v=35';
+import { makeWipers } from './wipers.js?v=35';
+import { carU, LOW, setWinter } from './carmodel.js?v=35';
+import { VEH } from './vehicles.js?v=35';
+import { buildWorld, U, camp } from './world.js?v=35';
+import { Post } from './post.js?v=35';
+import { createAudio } from './sound.js?v=35';
+import { createGarage } from './garage.js?v=35';
+import { createCoop, roomMap } from './coop.js?v=35';
 const $ = i => document.getElementById(i), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('rasputitsa.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('rasputitsa.' + k, JSON.stringify(v)); } catch { } } };
 const touch = matchMedia('(pointer:coarse)').matches && !matchMedia('(pointer:fine)').matches;
@@ -198,7 +198,11 @@ function live(d) { if (MAP.stones && !live.st) { const L = T.roads[0].p, q = L[M
   if (T.logs) { const L = T.roads[0].p; T.logs.forEach((q, i) => { if ((live.lg ||= {})[i]) return; const p = L[q.i - 70]; if (Math.hypot(p[0] - car.p[0], p[1] - car.p[2]) < 9) { live.lg[i] = 1; toast('Впереди брёвна через ручей. Едьте шагом: быстрее 20 км/ч они раскатываются', 5); } }); }
   if (T.jumps) { let up = true; for (const w of car.wh) if (w.contact) up = false; if (up && car.R[4] > .6) live.air = (live.air || 0) + d; else { if (live.air > .35 && T.jumps.some(j => Math.hypot(T.roads[0].p[j][0] - car.p[0], T.roads[0].p[j][1] - car.p[2]) < 45)) toast('Полёт ' + live.air.toFixed(1).replace('.', ',') + ' с', 2.5); live.air = 0; } }
   world.felling.tick(d, car); for (const e of world.felling.ev) { audio.timber(e, car.p); if (e.t === 'crack') { shake = Math.max(shake, .7); if (!live.told) { live.told = 1; toast('Дерево надломилось. Отъедьте и ударьте ещё раз'); } } else if (e.t === 'land') shake = Math.max(shake, Math.min(.8, 9 * e.r / (1 + Math.hypot(e.x - car.p[0], e.z - car.p[2]) * .12))); }
-  for (const e of world.life.tick(U.uT.value, d, car, cam)) { if (e.t === 'kill') { audio.splat(Math.min(1, .55 + e.m / 1500)); audio.cry(e); if (Math.abs(car.speed) > 1) { wip?.blood(clamp(.22 + e.m / 700, .25, .7)); if (e.m > 150) car.hurt(Math.min(.22, e.m / car.C.mass * Math.abs(car.speed) * .03), [(Math.random() - .5) * car.C.half[0], .1, (car.speed > 0 ? 1 : -1) * car.C.half[2] + car.C.cz], [0, 0, car.speed > 0 ? -1 : 1], Math.abs(car.speed)); } shake = Math.max(shake, Math.min(1, .3 + e.m / 900)); } else if (e.t === 'tear') audio.tear(); else audio.knock(); } }
+  for (const e of world.life.tick(U.uT.value, d, car, cam)) { if (e.t === 'kill') { audio.splat(Math.min(1, .3 + e.L * .45 + e.m / 1500), .5 + e.L); audio.cry(e); if (Math.abs(car.speed) > 1) { wip?.blood(clamp(.04 + e.L * (.3 + e.m / 700), .04, .8)); if (e.m > 150) car.hurt(Math.min(.22, e.m / car.C.mass * Math.abs(car.speed) * .03), [(Math.random() - .5) * car.C.half[0], .1, (car.speed > 0 ? 1 : -1) * car.C.half[2] + car.C.cz], [0, 0, car.speed > 0 ? -1 : 1], Math.abs(car.speed)); } shake = Math.max(shake, Math.min(1, .3 + e.m / 900)); } else if (e.t === 'tear') audio.tear(); else if (e.t === 'crush') { audio.splat(e.v * .6, .8); shake = Math.max(shake, .25); }
+    else if (e.t === 'rage') { audio.cry(e); if (!live.r) { live.r = 1; toast(`${{ elephant: 'Слон', hippo: 'Бегемот', buffalo: 'Буйвол', moose: 'Лось', bear: 'Медведь', yak: 'Як' }[e.k] || 'Зверь'} разозлился и бросается на машину. Уезжайте!`, 5); } }
+    else if (e.t === 'crowd') toast('Вы сбили уже троих. Люди злятся и кидают в машину камни и палки', 6);
+    else if (e.t === 'ram' || e.t === 'bump') { audio.thump(Math.min(1, .5 + e.m / 2000)); if (e.t === 'ram') audio.cry(e); shake = Math.max(shake, Math.min(1, .4 + e.m / 3000)); }
+    else if (e.t === 'toss') audio.grain('clod', .15, 1.6, 0); else audio.knock(); } }
 function effects(d) { emT += d; const E = world.emit, R = car.rot(), vx = car.v[0], vz = car.v[2], rn = Math.random; let mudding = 0, lampy = 0; if (emT < 1 / 60) return; const dt = Math.min(emT, .05); emT = 0;
   for (const w of car.wh) { if (!w.contact || !w.f) continue; const [x, y, z] = w.cp, f = w.f, sx = w.sx, sp = Math.abs(w.om * car.C.R), k = w.surf.key, dir = -Math.sign(w.om || 1); const wet = w.water;
     if (wet > .05) { const n = Math.min(7, sp * wet * 1.5) * dt * 60 * .5; for (let i = 0; i < n; i++) if (rn() < .8) { const s = rn() < .5 ? 1 : -1; E(x + R[0] * s * .25, (w.wy || 0) + .03, z + R[6] * s * .25, vx * .6 + R[0] * s * (1 + rn() * 2.4) + f[0] * dir * sp * .15, 1 + rn() * (1.2 + sp * .28), vz * .6 + R[6] * s * (1 + rn() * 2.4) + f[2] * dir * sp * .15, .02 + rn() * .05, .3, .32, .32, .5, .7, 9.8, .06); } if (rn() < wet * sp * .1) E(x, (w.wy || 0) + .15, z, vx * .5, .7, vz * .5, .3, .3, .32, .33, .16, .8, 1, .9); mudding -= .05 * wet; continue; }
