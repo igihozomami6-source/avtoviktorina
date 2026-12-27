@@ -1,23 +1,23 @@
 import * as THREE from './lib/three.module.js';
-import { buildTerrain, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=24';
-import { ZH } from './kili_land.js?v=24';
-import { Car, CFGS } from './physics.js?v=24';
-import { buildWinter } from './winter.js?v=24';
-import { buildRepair, createWheels, dent, undent } from './damage.js?v=24';
-import { makeFire } from './fire.js?v=24';
-import { makeWinch } from './winch.js?v=24';
-import { makeWipers } from './wipers.js?v=24';
-import { carU, LOW, setWinter } from './carmodel.js?v=24';
-import { VEH } from './vehicles.js?v=24';
-import { buildWorld, U, camp } from './world.js?v=24';
-import { Post } from './post.js?v=24';
-import { createAudio } from './sound.js?v=24';
-import { createGarage } from './garage.js?v=24';
+import { buildTerrain, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=25';
+import { ZH } from './kili_land.js?v=25';
+import { Car, CFGS } from './physics.js?v=25';
+import { buildWinter } from './winter.js?v=25';
+import { buildRepair, createWheels, dent, undent } from './damage.js?v=25';
+import { makeFire } from './fire.js?v=25';
+import { makeWinch } from './winch.js?v=25';
+import { makeWipers } from './wipers.js?v=25';
+import { carU, LOW, setWinter } from './carmodel.js?v=25';
+import { VEH } from './vehicles.js?v=25';
+import { buildWorld, U, camp } from './world.js?v=25';
+import { Post } from './post.js?v=25';
+import { createAudio } from './sound.js?v=25';
+import { createGarage } from './garage.js?v=25';
 const $ = i => document.getElementById(i), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('rasputitsa.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('rasputitsa.' + k, JSON.stringify(v)); } catch { } } };
 const touch = matchMedia('(pointer:coarse)').matches && !matchMedia('(pointer:fine)').matches;
 const Q = { low: store.get('low', touch) }; LOW.v = Q.low;
-let veh = VEH[store.get('veh', 'suv')] ? store.get('veh', 'suv') : 'suv', view; { const m = store.get('map', 4); setMap(m === 3 || m === 5 ? m : 4); } // старые трассы (0-2) убраны из меню, их данные остались в terrain.js
+let veh = VEH[store.get('veh', 'suv')] ? store.get('veh', 'suv') : 'suv', view; { const m = store.get('map', 4); setMap(m >= 3 && m <= 6 ? m : 4); } // старые трассы (0-2) убраны из меню, их данные остались в terrain.js
 const TIMES = {
   day: { n: 'Пасмурный день', fog: '#8d999d', den: .0125, sun: '#e6ebee', si: 2.3, hs: '#b6c4cc', hg: '#3a3b2a', hi: 2.3, env: 1.7, exp: 1.45, head: 950, lit: 1, sat: .94, sky: ['#6f7d86', '#a3adb0'] },
   dusk: { n: 'Синие сумерки', fog: '#4d6072', den: .0135, sun: '#a9c3dd', si: 1.1, hs: '#7f9ab4', hg: '#20241f', hi: 1.6, env: 1.05, exp: 1.7, head: 1500, lit: .5, sat: .95, sky: ['#33475a', '#5d7286'] },
@@ -45,8 +45,8 @@ async function init() {
   scene = new THREE.Scene(); scene.fog = new THREE.FogExp2('#889', .012); cam = new THREE.PerspectiveCamera(52, 1, MAP.kili ? .16 : .12, MAP.kili ? 7000 : 420);
   sky = new THREE.Mesh(new THREE.SphereGeometry(390, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { a: { value: new THREE.Color() }, b: { value: new THREE.Color() }, c: { value: new THREE.Color() }, uT: U.uT }, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 d;uniform vec3 a,b,c;uniform float uT;float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}void main(){vec3 v=normalize(d);float y=max(v.y,0.);vec2 p=v.xz/(y+.18)*1.3+uT*.008;float q=n(p)*.5+n(p*2.1)*.3+n(p*4.3)*.2;vec3 s=mix(b,a,smoothstep(.1,.7,y+(q-.5)*.8));gl_FragColor=vec4(mix(c,s,smoothstep(.04,.42,y)),1.);}' })); sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
   hemi = new THREE.HemisphereLight(); sun = new THREE.DirectionalLight(); sun.castShadow = true; const S = Q.low ? 1024 : 2048; sun.shadow.mapSize.set(S, S); const sc = sun.shadow.camera; sc.left = sc.bottom = -30; sc.right = sc.top = 30; sc.near = 1; sc.far = 130; sun.shadow.bias = -.0006; sun.shadow.normalBias = .05; sun.shadow.radius = 3; scene.add(hemi, sun, sun.target);
-  await say(MAP.aco ? 'Поднимаю Аконкагуа на семь километров' : MAP.elb ? 'Поднимаю Эльбрус и заливаю ледник' : MAP.kili ? 'Поднимаю вулкан на пять километров' : MAP.city ? 'Мощу улицы булыжником' : 'Поднимаю рельеф и размываю дорогу', 12); T = buildTerrain();
-  await say(MAP.aco ? 'Ставлю лагеря и вывожу мулов' : MAP.elb ? 'Ставлю палатки на поляне Эммануэля' : MAP.kili ? 'Сажаю акации и выпускаю слонов' : MAP.city ? 'Строю Архангельск 1942 года' : 'Сажаю лес', 38); world = await buildWorld(T, scene, renderer, Q);
+  await say(MAP.kos ? 'Поднимаю Снежные горы Австралии' : MAP.aco ? 'Поднимаю Аконкагуа на семь километров' : MAP.elb ? 'Поднимаю Эльбрус и заливаю ледник' : MAP.kili ? 'Поднимаю вулкан на пять километров' : MAP.city ? 'Мощу улицы булыжником' : 'Поднимаю рельеф и размываю дорогу', 12); T = buildTerrain();
+  await say(MAP.kos ? 'Сажаю эвкалипты и выпускаю кенгуру' : MAP.aco ? 'Ставлю лагеря и вывожу мулов' : MAP.elb ? 'Ставлю палатки на поляне Эммануэля' : MAP.kili ? 'Сажаю акации и выпускаю слонов' : MAP.city ? 'Строю Архангельск 1942 года' : 'Сажаю лес', 38); world = await buildWorld(T, scene, renderer, Q);
   await say('Собираю машину', 72); 
   spot = new THREE.SpotLight('#ffdfb0', 500, 80, .66, .95, 1.5); spot.castShadow = !Q.low; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -.002; spot.shadow.camera.near = .6; tail = new THREE.PointLight('#ff2a14', 1.2, 8, 1.8);
   cone = new THREE.Group(); const cm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: .1 } }, vertexShader: 'varying float t;varying vec3 n,v;void main(){t=uv.y;vec4 m=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-m.xyz;gl_Position=projectionMatrix*m;}', fragmentShader: 'varying float t;varying vec3 n,v;uniform float k;void main(){float f=pow(abs(dot(normalize(n),normalize(v))),1.6);gl_FragColor=vec4(vec3(1.,.82,.56)*k*f*t*t*t*smoothstep(1.,.93,t),1.);}' }); cone.material = cm; for (const x of [.6, -.6]) { const g = new THREE.ConeGeometry(2.3, 11, 28, 1, true).translate(0, -5.5, 0).rotateX(-Math.PI / 2), m = new THREE.Mesh(g, cm); m.rotation.x = .06; m.renderOrder = 7; cone.add(m); }
@@ -184,7 +184,7 @@ function camera(d) { tint(); { const fv = (innerWidth < innerHeight ? 66 : 52) +
   const D = zoom * (camMode ? view.D * 1.46 : view.D), H = camMode ? view.H * 1.63 : view.H, a = cy + Math.PI + orbX, el = orbY; v1.set(g.position.x + Math.sin(a) * D * Math.cos(el), g.position.y + H + Math.sin(el) * D, g.position.z + Math.cos(a) * D * Math.cos(el)); v1.y = Math.max(v1.y, heightAt(T, v1.x, v1.z) + .7, v1.x > BRIDGE.x0 && v1.x < BRIDGE.x1 && Math.abs(v1.z - BRIDGE.z) < 3 ? BRIDGE.y + 1.6 : -9, .5); const k = snapCam ? 1 : 1 - Math.exp(-d * 9); cp.x = lerp(cp.x, v1.x, snapCam ? 1 : 1 - Math.exp(-d * 16)); cp.z = lerp(cp.z, v1.z, snapCam ? 1 : 1 - Math.exp(-d * 16)); cp.y = lerp(cp.y, v1.y, k); v1.set(g.position.x + Math.sin(cy) * 2.2, g.position.y + .75 + (view.H - 2.15) * .4, g.position.z + Math.cos(cy) * 2.2); if (snapCam) ct.copy(v1); else ct.lerp(v1, 1 - Math.exp(-d * 14)); snapCam = false; shake = Math.max(shake * (1 - 5 * d), Math.min(.12, car.impact * .1) + car.scrape * .02); { const a = .055 * (1 - Math.exp(-1.6 * shake)); shp += d * 32; const sx = Math.sin(shp * .83 + 1.7) * a * .6, sy = Math.sin(shp) * a; cam.position.copy(cp); cam.lookAt(ct); cam.translateX(sx); cam.translateY(sy); } }
 let emT = 0;
 // звери, прохожие, столбики: удар слышен и чувствуется
-function live(d) { if (MAP.stones && !live.st) { const L = T.roads[0].p, q = L[MAP.stones[0] * L.length - 8 | 0]; if (Math.hypot(q[0] - car.p[0], q[1] - car.p[2]) < 12) { live.st = 1; toast(MAP.aco ? car.lowRange ? 'Каменный завал. Едьте медленно, прямо по камням' : 'Каменный завал. Включите понижайку и едьте медленно' : car.lowRange ? 'Каменная река. Едьте медленно, прямо по камням' : 'Каменная река. Включите понижайку и едьте медленно', 6); } }
+function live(d) { if (MAP.stones && !live.st) { const L = T.roads[0].p, q = L[MAP.stones[0] * L.length - 8 | 0]; if (Math.hypot(q[0] - car.p[0], q[1] - car.p[2]) < 12) { live.st = 1; toast(MAP.kos ? 'Гранитные валуны. Сбавьте ход и едьте прямо по камням' : MAP.aco ? car.lowRange ? 'Каменный завал. Едьте медленно, прямо по камням' : 'Каменный завал. Включите понижайку и едьте медленно' : car.lowRange ? 'Каменная река. Едьте медленно, прямо по камням' : 'Каменная река. Включите понижайку и едьте медленно', 6); } }
   world.felling.tick(d, car); for (const e of world.felling.ev) { audio.timber(e, car.p); if (e.t === 'crack') { shake = Math.max(shake, .7); if (!live.told) { live.told = 1; toast('Дерево надломилось. Отъедьте и ударьте ещё раз'); } } else if (e.t === 'land') shake = Math.max(shake, Math.min(.8, 9 * e.r / (1 + Math.hypot(e.x - car.p[0], e.z - car.p[2]) * .12))); }
   for (const e of world.life.tick(U.uT.value, d, car, cam)) { if (e.t === 'kill') { audio.splat(Math.min(1, .55 + e.m / 1500)); audio.cry(e); if (Math.abs(car.speed) > 1) { wip?.blood(clamp(.22 + e.m / 700, .25, .7)); if (e.m > 150) car.hurt(Math.min(.22, e.m / car.C.mass * Math.abs(car.speed) * .03), [(Math.random() - .5) * car.C.half[0], .1, (car.speed > 0 ? 1 : -1) * car.C.half[2] + car.C.cz], [0, 0, car.speed > 0 ? -1 : 1], Math.abs(car.speed)); } shake = Math.max(shake, Math.min(1, .3 + e.m / 900)); } else if (e.t === 'tear') audio.tear(); else audio.knock(); } }
 function effects(d) { emT += d; const E = world.emit, R = car.rot(), vx = car.v[0], vz = car.v[2], rn = Math.random; let mudding = 0; if (emT < 1 / 60) return; const dt = Math.min(emT, .05); emT = 0;

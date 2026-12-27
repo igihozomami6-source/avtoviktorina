@@ -1,5 +1,5 @@
 // Рельеф горных трасс («Килиманджаро», «Эльбрус»): длинный подъём по серпантину. Сначала считается профиль дороги, потом склон натягивается на неё.
-import { N, CELL, HALF, SIZE, DN, DC, DW, DMAX, DZERO, FORD, BRIDGE, MAP, noise, fbm, smooth, stamp, spline } from './terrain.js?v=24';
+import { N, CELL, HALF, SIZE, DN, DC, DW, DMAX, DZERO, FORD, BRIDGE, MAP, noise, fbm, smooth, stamp, spline } from './terrain.js?v=25';
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t;
 export let CLOUD = 176;                                   // высота моря облаков
 // границы поясов по высоте: саванна | дождевой лес | вереск | каменная пустыня | снег
@@ -21,7 +21,12 @@ const ASC = {
     kind: t => t < .022 ? 2 : t < .06 ? 0 : t < .078 ? 1 : t < .135 ? 0 : t < .165 ? 2 : t < .205 ? 0 : t < .222 ? 1 : t < .262 ? 0 : t < .3 ? 2 : t < .338 ? 0 : t < .356 ? 3 : t < .4 ? 0 : t < .47 ? 2 : t < .5 ? 0 : t < .518 ? 3 : t < .56 ? 2 : t < .578 ? 3 : t < .612 ? 0 : t < .642 ? 2 : t > .725 && t < .74 || t > .83 && t < .862 || t > .952 && t < .966 ? 5 : t > .895 && t < .915 ? 3 : 6,
     crev: [[.665, 16, 44, .1], [.678, -16, 36, -.1], [.765, 17, 46, .1], [.775, 25, 40, .15], [.88, -16, 34, .1]],
     zt: [.185, .355, .475, .646], zw: [8, 9, 9, 7], cloud: 150,
-    edge: (x, z) => z > 900 ? 210 : z < -900 ? 34 + 62 * smooth(70, 260, Math.abs(x + 455)) + 26 * noise(x * .006, 2) : z < -560 ? 6 + 26 * smooth(-720, -560, z) : lerp(32, 210, smooth(-560, 300, z)), fix: (x, z, top) => Math.hypot(x - 330, z - 700) < 46 ? top - 6 - Math.hypot(x - 330, z - 700) * .3 : Math.hypot(x - 20, z - 850) < 55 ? top - 150 : null } };
+    edge: (x, z) => z > 900 ? 210 : z < -900 ? 34 + 62 * smooth(70, 260, Math.abs(x + 455)) + 26 * noise(x * .006, 2) : z < -560 ? 6 + 26 * smooth(-720, -560, z) : lerp(32, 210, smooth(-560, 300, z)), fix: (x, z, top) => Math.hypot(x - 330, z - 700) < 46 ? top - 6 - Math.hypot(x - 330, z - 700) * .3 : Math.hypot(x - 20, z - 850) < 55 ? top - 150 : null },
+  // Косцюшко: спуск к Сноуи-Ривер, пологие склоны, перевал и виток вокруг круглой вершины
+  kos: { gr: [[0, 0], [.03, -.01], [.055, -.035], [.09, -.01], [.11, .01], [.14, .055], [.22, .066], [.3, .06], [.39, .054], [.43, .036], [.47, .055], [.5, .014], [.53, .024], [.56, .06], [.66, .062], [.69, .012], [.715, .012], [.74, .055], [.9, .058], [.965, .045], [1, 0]], ford: 'river', h0: 9, river: 1700,
+    kind: t => t < .03 ? 2 : t < .07 ? 0 : t < .1 ? 2 : t < .24 ? 0 : t < .258 ? 1 : t < .4 ? 0 : t < .424 ? 3 : t < .49 ? 2 : t < .52 ? 0 : t < .6 ? 2 : t < .69 ? 0 : t < .78 ? 2 : 6,
+    zt: [.3, .52, .68, .785], zw: [8, 8, 7, 5], cloud: -60,
+    edge: (x, z) => z > 900 ? 104 : z < -900 ? 26 + 20 * noise(x * .006, 2) : z < -560 ? 14 + 14 * smooth(-720, -560, z) : lerp(28, 118, smooth(-560, 300, z)) + 30 * (noise(z * .006, x) - .5), fix: () => null } };
 // Кызылкол: мелкая река рукавами поперёк поляны
 export const elbRiver = x => FORD.z + 13 * Math.sin((x - FORD.x) * .021) + 9 * Math.sin((x - FORD.x) * .009);
 export function buildKili() {
@@ -57,7 +62,7 @@ export function buildKili() {
       const lx = x - FORD.x, lz = z - FORD.z, rv = ELB ? z - elbRiver(x) : 0, ld = ELB ? Math.abs(rv) / 24 + (noise(x * .05, z * .05) - .5) * .35 + smooth((K.river || 470) - 140, K.river || 470, Math.abs(lx)) * 2 : Math.hypot(lx * .8 + lz * .25, lz) / 34 + (noise(x * .05, z * .05) - .5) * .5;
       if (ELB) { if (ld < 1.7) { const br = Math.abs(noise(x * .018 + 3, rv * .075 + 1.7 * noise(x * .03, 4)) - .5) * 2; h = Math.min(h, lerp(-.62 + 1.15 * smooth(.04, .42, br), h, smooth(.7, 1.6, ld))); } } else if (ld < 1.7) h = Math.min(h, lerp(-1.5, h, smooth(.45, 1.55, ld))); if (h < 1 && ld > (ELB ? 1.5 : 1.4)) h = 1; const lk = ELB && MAP.lake ? Math.hypot(x - MAP.lake[0], (z - MAP.lake[1]) * (z < MAP.lake[1] ? 1 : 1.35)) / MAP.lake[2] + (noise(x * .045, z * .045) - .5) * .35 : 9; if (lk < 2.1) { T0.lake ??= yi(MAP.lake[3]) - 2.2; const ly = T0.lake; h = lk < 1 ? ly - 1.6 * smooth(1, .5, lk) : lerp(ly + .3, h, smooth(1, 2.1, lk)); }
       let dirt = 0, mud = 0, grav = 0, rock = 0; const n1 = fbm(x * .11 + 9, z * .11, 2), n2 = noise(x * .6, z * .6), zn = zoneAt(x, z, h), Zn = q => Math.max(0, 1 - Math.abs(zn - q));
-      dirt = Zn(0) * smooth(.68, .84, n1) * .6 + Zn(1) * .25 * n1 + Zn(2) * smooth(.68, .85, n1) * .45; mud = Zn(1) * smooth(.62, .7, fbm(x * .03 + 40, z * .03 + 7, 2)) * .8; grav = Zn(3) * smooth(.55, .7, n1) * .4; if (ELB) { mud = Zn(0) * smooth(.66, .74, fbm(x * .03 + 40, z * .03 + 7, 2)) * .5; rock = Zn(1) * smooth(.6, .75, fbm(x * .05 + 4, z * .05, 3)) * .8 + Zn(2) * smooth(.52, .7, n1) * .5; if (zn > 3.6) { grav = smooth(.6, .72, fbm(x * .022 + 60, z * .05 + 9, 3)) * smooth(3.6, 4, zn) * (MAP.aco ? .3 : .95); dirt = 0; } }
+      dirt = Zn(0) * smooth(.68, .84, n1) * .6 + Zn(1) * .25 * n1 + Zn(2) * smooth(.68, .85, n1) * .45; mud = Zn(1) * smooth(.62, .7, fbm(x * .03 + 40, z * .03 + 7, 2)) * .8; grav = Zn(3) * smooth(.55, .7, n1) * .4; if (ELB) { mud = Zn(0) * smooth(.66, .74, fbm(x * .03 + 40, z * .03 + 7, 2)) * .5; rock = Zn(1) * smooth(.6, .75, fbm(x * .05 + 4, z * .05, 3)) * .8 + Zn(2) * smooth(.52, .7, n1) * .5; if (zn > 3.6) { grav = smooth(.6, .72, fbm(x * .022 + 60, z * .05 + 9, 3)) * smooth(3.6, 4, zn) * (MAP.kos ? 0 : MAP.aco ? .3 : .95); dirt = 0; } }
       if (ELB && ld < 1.35) { const u = smooth(1.35, 1, ld); grav = Math.max(grav, u * .85); rock = Math.max(rock, u * .3 * n2); dirt *= 1 - u; mud = 0; } else if (ld < 1.25) { const u = smooth(1.25, .95, ld); mud = Math.max(mud, u * .75); dirt = Math.max(dirt, u * .25); }
       { const sx = x - L[n - 1][0] - (L[n - 1][0] - L[n - 9][0]) * 1.2, sz = z - L[n - 1][1] - (L[n - 1][1] - L[n - 9][1]) * 1.2, sd = Math.hypot(sx, sz); if (sd < 74) h = lerp(h, y[n - 1] + (noise(x * .2, z * .2) - .5) * .25 - .0006 * sd * sd, smooth(72, 24, sd + (noise(x * .06, z * .06) - .5) * 16)); }
       if (rd < 13) { const ix = RI[c], kd = k[ix], t = smooth(12.5, 3.2, rd); let ry = y[ix];
@@ -76,6 +81,6 @@ export function buildKili() {
     for (let j = cj - h2; j < cj + h2; j++) for (let i = ci - h2; i < ci + h2; i++) { if (i < 0 || j < 0 || i >= mx || j >= mx) continue; const o = (j & (tn - 1)) * tn + (i & (tn - 1)), key = j * 4096 + i; if (own[o] === key) continue; own[o] = key; const a = i * TS, b = j * TS, A0 = a & (DN - 1), B0 = b & (DN - 1); for (let v = 0; v < TS; v++) for (let u = 0, c = ((B0 + v) * DN + A0) * 2; u < TS; u++) { D[c++] = z0; D[c++] = 0; } const R0 = [a, b, a + TS - 1, b + TS - 1]; for (const s of byTile.get(key) || []) stamp(T, s[0], s[1], s[2], .19, .9, .5, R0); out.push(R0); } };
   T.slide(L[MAP.start][0], L[MAP.start][1], []);
   // высота над уровнем моря по отметкам
-  const P = MAP.pts.filter(p => p[2]).map(p => [y[Math.min(n - 1, Math.round((p[1] === 'ford' ? fi / n : p[1]) * n))], p[2]]); T.alt = v => { let i = 0; while (i < P.length - 2 && v > P[i + 1][0]) i++; const [a, b] = [P[i], P[i + 1]]; return clamp(b[1] + (a[1] - b[1]) * (b[0] - v) / (b[0] - a[0]), MAP.aco ? P[0][1] : 0, P[P.length - 1][1]); };
+  const P = MAP.pts.filter(p => p[2] && !p[3]).map(p => [y[Math.min(n - 1, Math.round((p[1] === 'ford' ? fi / n : p[1]) * n))], p[2]]); T.alt = v => { let i = 0; while (i < P.length - 2 && v > P[i + 1][0]) i++; const [a, b] = [P[i], P[i + 1]]; return clamp(b[1] + (a[1] - b[1]) * (b[0] - v) / (b[0] - a[0]), MAP.aco || MAP.kos ? P[0][1] : 0, P[P.length - 1][1]); };
   T.lake = T0.lake; return T;
 }

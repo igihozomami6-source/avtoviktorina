@@ -1,9 +1,9 @@
 // «Эльбрус с севера»: лагерь на поляне Эммануэля, немецкий аэродром, каменные грибы, озеро, Северный приют, скалы Ленца, Восточная вершина.
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { HALF, FORD, MAP, groundH, heightAt, noise, fbm } from './terrain.js?v=24';
-import { ZH } from './kili_land.js?v=24';
-import { summitFlags } from './flags.js?v=24';
+import { HALF, FORD, MAP, groundH, heightAt, noise, fbm } from './terrain.js?v=25';
+import { ZH } from './kili_land.js?v=25';
+import { summitFlags } from './flags.js?v=25';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), V = THREE.Vector3;
 // где что стоит: вокруг построек не сыплются камни
 export function elbPlan(T, S, at) {

@@ -1,6 +1,6 @@
 // Флаги стран: рисунок на холсте, полотнище полощется на ветру.
 import * as THREE from './lib/three.module.js';
-import { groundH } from './terrain.js?v=24';
+import { groundH } from './terrain.js?v=25';
 const uT = { value: 0 }, cache = {}, TAU = Math.PI * 2;
 const bands = (c, w, h, L) => { let y = 0; const s = L.reduce((a, b) => a + b[1], 0); for (const [col, k] of L) { c.fillStyle = col; c.fillRect(0, y, w, h * k / s + 1); y += h * k / s; } };
 const poly = (c, col, P) => { c.fillStyle = col; c.beginPath(); P.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fill(); };
@@ -8,6 +8,12 @@ const poly = (c, col, P) => { c.fillStyle = col; c.beginPath(); P.forEach(([x, y
 const DRAW = {
   ru: [1.5, (c, w, h) => bands(c, w, h, [['#ffffff', 1], ['#1c3f94', 1], ['#d1232a', 1]])],
   ar: [1.6, (c, w, h) => { bands(c, w, h, [['#74acdf', 1], ['#ffffff', 1], ['#74acdf', 1]]); const x = w / 2, y = h / 2, r = h * .062; for (let i = 0; i < 32; i++) { const a = i / 32 * TAU, R = h * (i % 2 ? .135 : .15), d = .085; poly(c, i % 2 ? '#c98a1c' : '#f6b40e', [[x + Math.cos(a - d) * r, y + Math.sin(a - d) * r], [x + Math.cos(a) * R, y + Math.sin(a) * R], [x + Math.cos(a + d) * r, y + Math.sin(a + d) * r]]); } c.fillStyle = '#f6b40e'; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.strokeStyle = '#85340a'; c.lineWidth = h * .004; c.stroke(); c.fillStyle = '#85340a'; for (const s of [-1, 1]) { c.beginPath(); c.arc(x + s * r * .36, y - r * .18, r * .1, 0, TAU); c.fill(); } c.beginPath(); c.arc(x, y + r * .12, r * .42, .4, Math.PI - .4); c.stroke(); }],
+  au: [2, (c, w, h) => { const q = (x, y) => [x * h, y * h], star = (x, y, R, n, k = .444) => poly(c, '#ffffff', Array.from({ length: n * 2 }, (_, i) => { const a = i / n * Math.PI - Math.PI / 2, r = i % 2 ? R * k : R; return q(x + Math.cos(a) * r, y + Math.sin(a) * r); })); c.fillStyle = '#012169'; c.fillRect(0, 0, w, h);
+    c.save(); c.beginPath(); c.rect(0, 0, h, h / 2); c.clip(); const ln = (a, b, t, col) => { c.strokeStyle = col; c.lineWidth = t * h; c.beginPath(); c.moveTo(...q(...a)); c.lineTo(...q(...b)); c.stroke(); }; ln([0, 0], [1, .5], .1, '#ffffff'); ln([1, 0], [0, .5], .1, '#ffffff');
+    // красные косые полосы сдвинуты от середины, как на британском флаге
+    for (const [a, b] of [[[0, 0], [.5, .25]], [[1, .5], [.5, .25]], [[1, 0], [.5, .25]], [[0, .5], [.5, .25]]]) { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), n = [dy / l * .0167, -dx / l * .0167]; ln([a[0] - n[0], a[1] - n[1]], [b[0] - n[0], b[1] - n[1]], .0333, '#e4002b'); }
+    ln([.5, 0], [.5, .5], .1667, '#ffffff'); ln([0, .25], [1, .25], .1667, '#ffffff'); ln([.5, 0], [.5, .5], .1, '#e4002b'); ln([0, .25], [1, .25], .1, '#e4002b'); c.restore();
+    star(.5, .75, .15, 7); star(1.5, .8333, .0714, 7); star(1.25, .4375, .0714, 7); star(1.5, .1667, .0714, 7); star(1.7222, .3704, .0714, 7); star(1.6, .5417, .0417, 5); }],
   // зелёный у древка, чёрная полоса с жёлтой каймой от нижнего угла у древка к верхнему свободному, голубой
   tz: [1.5, (c, w, h) => { poly(c, '#1eb53a', [[0, 0], [w, 0], [0, h]]); poly(c, '#00a3dd', [[w, 0], [w, h], [0, h]]); const l = Math.hypot(w, h), nx = h / l, ny = w / l, band = (k, col) => { const d = h * k / 2, ex = w / l * h, ey = h / l * h; poly(c, col, [[-ex - nx * d, h + ey - ny * d], [w + ex - nx * d, -ey - ny * d], [w + ex + nx * d, -ey + ny * d], [-ex + nx * d, h + ey + ny * d]]); }; band(19 / 48, '#fcd116'); band(13 / 48, '#101010'); }],
 };
