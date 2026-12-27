@@ -1,7 +1,7 @@
 // Животные саванны и гор: тела собраны из колец вдоль хребта, походка считается в шейдере, стада пасутся и уступают дорогу машине.
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { noise } from './terrain.js?v=15';
+import { noise } from './terrain.js?v=16';
 const V = THREE.Vector3, TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
 const cr = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 // кости: 0 тело, 1 нога (верх), 2 голова с шеей, 3 хвост, 4 ухо, 5 хобот. aL = [кость, y оси, z оси, вес или фаза]

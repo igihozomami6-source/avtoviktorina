@@ -1,7 +1,7 @@
 // Прохожие: лицо, кисти, одежда по месту. Материал (кожа, ткань, кожаная обувь, мех) закодирован в дробной части кости.
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { part, deco, C, strip0 } from './animals.js?v=15';
+import { part, deco, C, strip0 } from './animals.js?v=16';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), dim = (c, k) => c.map(v => v * k), bell = (x, w) => Math.exp(-x * x / (w * w));
 const SKIN = 0, CLOTH = .1, LEATHER = .2, FUR = .3, PV = [0, 1.46, 0], HY = 1.632; // HY - середина головы
 const rnd = i => { const s = Math.sin(i * 91.7) * 43758.5; return s - Math.floor(s); };

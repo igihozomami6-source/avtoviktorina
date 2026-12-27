@@ -1,9 +1,9 @@
 // Список машин и общие приёмы сборки деталей. Сами модели: carmodel.js (внедорожник) и real.js (по фото настоящих машин).
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { buildCar } from './carmodel.js?v=15';
-import { buildBuggy } from './buggy.js?v=15';
-import { buildSobol, buildPorsche, buildUral } from './real.js?v=15';
+import { buildCar } from './carmodel.js?v=16';
+import { buildBuggy } from './buggy.js?v=16';
+import { buildSobol, buildPorsche, buildUral } from './real.js?v=16';
 const PI = Math.PI, H = PI / 2;
 // общие приёмы поверх набора деталей
 export function tools(K, mid) {
@@ -25,7 +25,7 @@ export function tools(K, mid) {
   const plate = (txt, x, y, z, w = .46, back = true) => { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 60; const g = cv.getContext('2d'); g.fillStyle = '#e8e6de'; g.fillRect(0, 0, 256, 60); g.strokeStyle = '#111'; g.lineWidth = 4; g.strokeRect(4, 4, 248, 52); g.fillStyle = '#111'; g.font = 'bold 40px Arial'; g.textAlign = 'center'; g.fillText(txt, 128, 44); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; add(K.dirty(new THREE.MeshStandardMaterial({ map: t, roughness: .5 }), .6), new THREE.PlaneGeometry(w, w * .234), x, y, z, 0, back ? PI : 0); };
   const decal = (txt, w, h, col, font, s, x, y, z) => { const cv = document.createElement('canvas'); cv.width = 512; cv.height = Math.round(512 * h / w); const g = cv.getContext('2d'); g.fillStyle = col; g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 256, cv.height / 2); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m = K.dirty(new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: .45, polygonOffset: true, polygonOffsetFactor: -2 })); add(m, new THREE.PlaneGeometry(w, h), s * x, y, z, 0, s * H); };
   const winch = (y, z, k = 1) => { const sg = g => g.scale(k, k, k); add(K.steel, sg(cyl(.05, .3, 18)), 0, y, z, 0, 0, H); for (const s of [1, -1]) add(K.black, sg(box(.09, .14, .15)), s * .19 * k, y, z); for (let i = 0; i < 17; i++) add(K.chrome, sg(new THREE.TorusGeometry(.052, .0065, 6, 20)), (-.128 + i * .016) * k, y, z, 0, H + .06); };
-  const finish = g => { for (const [m, l] of B) { const me = new THREE.Mesh(mergeGeometries(l), m); me.castShadow = ![K.glass, K.lens, K.chrome, K.dial, K.refl].includes(m) && !m.transparent; me.receiveShadow = true; me.renderOrder = m === K.lens ? 4 : m === K.glass ? 3 : 0; g.add(me); } };
+  const finish = g => { for (const [m, l] of B) { const me = new THREE.Mesh(mergeGeometries(l), m); me.castShadow = ![K.glass, K.lens, K.chrome, K.dial, K.refl].includes(m) && !m.transparent; me.receiveShadow = true; me.renderOrder = m === K.lens ? 4 : m === K.glass || m === K.glassF ? 3 : 0; g.add(me); } };
   const steerW = (g, x, y, z, r, tilt) => { const sw = new THREE.Group(), l = [new THREE.TorusGeometry(r, .013, 10, 40), cyl(r * .27, .03, 20).rotateX(H)]; for (const a of [0, 2.09, 4.19]) l.push(box(.02, r * .9, .012, .005).translate(0, r * .5, 0).rotateZ(a + PI)); sw.add(new THREE.Mesh(mergeGeometries(l.map(q => q.index ? q.toNonIndexed() : q)), K.plastic)); sw.position.set(x, y, z); sw.rotation.x = tilt; g.add(sw); return sw; };
   const Y = new THREE.Vector3(0, 1, 0), va = new THREE.Vector3(), vb = new THREE.Vector3();
   const rod = (g, r, m, sq) => { const me = new THREE.Mesh(sq ? new THREE.BoxGeometry(sq, 1, r) : new THREE.CylinderGeometry(r, r, 1, 14), m); me.castShadow = true; g.add(me); return me; }, span = (m, a, b) => { va.set(...a); vb.set(...b).sub(va); const L = vb.length() || 1e-3; m.position.copy(va).addScaledVector(vb, .5); m.scale.set(1, L, 1); m.quaternion.setFromUnitVectors(Y, vb.divideScalar(L)); };
