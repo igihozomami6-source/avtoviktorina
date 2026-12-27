@@ -1,8 +1,8 @@
 // «Эльбрус с севера»: лагерь на поляне Эммануэля, немецкий аэродром, каменные грибы, озеро, Северный приют, скалы Ленца, Восточная вершина.
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { HALF, FORD, MAP, groundH, heightAt, noise, fbm } from './terrain.js?v=13';
-import { ZH } from './kili_land.js?v=13';
+import { HALF, FORD, MAP, groundH, heightAt, noise, fbm } from './terrain.js?v=14';
+import { ZH } from './kili_land.js?v=14';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), V = THREE.Vector3;
 // где что стоит: вокруг построек не сыплются камни
 export function elbPlan(T, S, at) {
@@ -27,6 +27,7 @@ export function buildElb(T, X, { S, P, board, post, addS, wallI, boardTex, side 
   const flag = (x, z, h, col, w = 1.5, hh = 1) => { const y = groundH(T, x, z), k = kit(x, y, z, .64), g = new THREE.PlaneGeometry(w, hh, 14, 6).translate(w / 2 + .03, 0, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i) / w; p.setZ(i, Math.sin(u * 7 + x) * .12 * u); p.setY(i, p.getY(i) - u * u * .12); } k.add(Cy(.035, h + .6, 8), '#c9ccd0', 0, h / 2 - .3, 0).add(g, '#fff', 0, h - hh / 2 - .05, 0, 0, 0, 0, (a, b) => { const v = .5 - (b + (a / w) ** 2 * .12) / hh; return col[clamp(Math.floor(v * col.length), 0, col.length - 1)]; }); k.end(260); hit(x, z, .12, y, h); };
   const RU = ['#f4f4f2', '#1f4fae', '#c8202a'], cairn = (x, z, h) => { const l = []; let y = groundH(T, x, z) - .1; for (let i = 0; i < 7; i++) { const s = h * (.3 - i * .03); l.push([x + (rnd() - .5) * .08, y + s * .45, z + (rnd() - .5) * .08, s * 1.15, s * .62, s, 0, rnd() * 6, (rnd() - .5) * .2]); y += s * .72; } rocks(l, 1, 200); hit(x, z, h * .28, y - h, h); };
   // ---------- поляна Эммануэля: щит, палатки, ангар, контейнеры, флаги, туры
+  { const b = S(MAP.stones[0] - .004, -6.4); board(2.9, .62, [['КАМЕННАЯ РЕКА', .42, .32, .9], ['200 МЕТРОВ, ПОНИЖЕННАЯ ПЕРЕДАЧА', .26, .74, .8]], b.x, b.y + 1.45, b.z, b.yaw + Math.PI, .01, .05, '#2b3a2a', '#f2ead2'); for (const s of [-1, 1]) post(b.x + b.dz * s * 1.05, b.z - b.dx * s * 1.05, 2.2, .06); }
   { const s = S(.0035, 9.5), a = s.yaw - Math.PI / 2; for (const q of [-1.7, 1.7]) post(s.x + s.dx * q, s.z + s.dz * q, 3.2, .1); board(4, .66, [['ПОЛЯНА ЭММАНУЭЛЯ', .6, .54, .92]], s.x - s.dz * .13, s.y + 2.3, s.z + s.dx * .13, a, .01, .06, '#2b3a2a', '#f2ead2'); board(3.6, .42, [['ДО ВОСТОЧНОЙ ВЕРШИНЫ 6,6 КМ  ·  ПОДЪЁМ 3061 М', .5, .54, .92]], s.x - s.dz * .13, s.y + 1.68, s.z + s.dx * .13, a, -.01, .06, '#2b3a2a', '#f2ead2');
     const cl = [['#e2701c', '#f0a53a'], ['#d8b21e', '#8d9196'], ['#c4302a', '#e8e4da'], ['#2c7fb8', '#9ed0ea'], ['#e0641e', '#4a4f55'], ['#5d9a34', '#d6dc5a'], ['#f0c020', '#e2701c'], ['#c4302a', '#40464c'], ['#2f9a8c', '#d8e8e0'], ['#e2701c', '#f0a53a']];
     for (const q of P.camp) { const c = cl[q.i], r = 1.35 + (q.i % 3) * .28, hh = r * .82, k = kit(q.x, q.y - .04, q.z, q.yaw + q.i * 1.9); k.add(new THREE.SphereGeometry(1, 24, 9, 0, TAU, 0, Math.PI / 2).scale(r, hh, r * .92), c[0], 0, 0, 0, 0, 0, 0, (x, y, z) => Math.abs(Math.sin(Math.atan2(z, x) * 2)) > .72 && y < hh * .8 ? c[1] : y > hh * .8 ? c[1] : c[0]); for (const a of [.785, -.785]) k.add(new THREE.TorusGeometry(1, .012, 6, 28, Math.PI).scale(r * 1.01, hh * 1.01, r * 1.01), '#2a2c2e', 0, 0, 0, 0, a, 0); // тамбур и вход

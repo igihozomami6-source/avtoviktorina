@@ -1,14 +1,14 @@
 import * as THREE from './lib/three.module.js';
-import { buildTerrain, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=13';
-import { ZH } from './kili_land.js?v=13';
-import { Car, CFGS } from './physics.js?v=13';
-import { buildWinter } from './winter.js?v=13';
-import { carU, LOW, setWinter } from './carmodel.js?v=13';
-import { VEH } from './vehicles.js?v=13';
-import { buildWorld, U, camp } from './world.js?v=13';
-import { Post } from './post.js?v=13';
-import { createAudio } from './sound.js?v=13';
-import { createGarage } from './garage.js?v=13';
+import { buildTerrain, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=14';
+import { ZH } from './kili_land.js?v=14';
+import { Car, CFGS } from './physics.js?v=14';
+import { buildWinter } from './winter.js?v=14';
+import { carU, LOW, setWinter } from './carmodel.js?v=14';
+import { VEH } from './vehicles.js?v=14';
+import { buildWorld, U, camp } from './world.js?v=14';
+import { Post } from './post.js?v=14';
+import { createAudio } from './sound.js?v=14';
+import { createGarage } from './garage.js?v=14';
 const $ = i => document.getElementById(i), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('rasputitsa.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('rasputitsa.' + k, JSON.stringify(v)); } catch { } } };
 const touch = matchMedia('(pointer:coarse)').matches && !matchMedia('(pointer:fine)').matches;
@@ -105,7 +105,7 @@ const act = { KeyQ() { car.lowRange = !car.lowRange; toast(car.lowRange ? 'По�
 addEventListener('keydown', e => { if (e.repeat) { if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); return; } K[e.code] = 1; if (playing) { if (act[e.code]) act[e.code](); if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); } });
 addEventListener('keyup', e => { K[e.code] = 0; }); addEventListener('blur', () => { for (const k in K) K[k] = 0; });
 function readInput() { let g = (K.KeyW ? 1 : 0) - (K.KeyS ? 1 : 0), s = (K.KeyA ? 1 : 0) - (K.KeyD ? 1 : 0), hand = !!K.Space; if (K.ShiftLeft || K.ShiftRight) g *= .5; const gp = navigator.getGamepads?.()[0]; if (gp) { const a = gp.axes[0]; if (Math.abs(a) > .12) s = -a; const f = (gp.buttons[7]?.value || 0) - (gp.buttons[6]?.value || 0); if (Math.abs(f) > .05) g = f; if (gp.buttons[0]?.pressed) hand = true; } if (tch.gas) g = tch.gas; if (tch.steer) s = tch.steer; inp.gas = playing ? g : 0; inp.steer = playing ? s : 0; inp.hand = hand || !playing; inp.reel = !!car.winch; }
-function winch() { if (car.winch) { car.winch = null; toast('Лебёдка смотана'); return; } const R = car.rot(), f = [R[2], R[8]]; let b = null, bs = 1e9; for (const t of world.trees) { if (t.v === 5) continue; const dx = t.x - car.p[0], dz = t.z - car.p[2], d = Math.hypot(dx, dz); if (d > 28 || d < 5) continue; const c = (dx * f[0] + dz * f[1]) / d; if (c < .72) continue; const s = d * (1 + (1 - c) * 6); if (s < bs) { bs = s; b = t; } } const off = touch ? 'Ещё раз «Лебёдка», чтобы отцепить' : 'E, чтобы отцепить';
+function winch() { if (car.winch) { car.winch = null; toast('Лебёдка смотана'); return; } const R = car.rot(), f = [R[2], R[8]]; let b = null, bs = 1e9; for (const t of world.trees) { if (t.v === 5 || t.down) continue; const dx = t.x - car.p[0], dz = t.z - car.p[2], d = Math.hypot(dx, dz); if (d > 28 || d < 5) continue; const c = (dx * f[0] + dz * f[1]) / d; if (c < .72) continue; const s = d * (1 + (1 - c) * 6); if (s < bs) { bs = s; b = t; } } const off = touch ? 'Ещё раз «Лебёдка», чтобы отцепить' : 'E, чтобы отцепить';
   if (!b && MAP.kili) { // в горах деревьев нет: камень впереди, а если и его нет, якорь в грунт
     for (const t of world.colliders) { if (!t.rock || t.r < .5) continue; const dx = t.x - car.p[0], dz = t.z - car.p[2], d = Math.hypot(dx, dz); if (d > 26 || d < 5) continue; const c = (dx * f[0] + dz * f[1]) / d; if (c < .93) continue; const s = d * (1 + (1 - c) * 12); if (s < bs) { bs = s; b = t; } }
     const x = b ? b.x : car.p[0] + f[0] * 19, z = b ? b.z : car.p[2] + f[1] * 19; car.winch = { x, y: b ? b.y + b.h * .5 : heightAt(T, x, z) + .15, z, len: 99 }; toast((b ? 'Трос за камнем, лебёдка тянет. ' : 'Якорь в грунте, лебёдка тянет. ') + off); return; }
@@ -149,7 +149,9 @@ function camera(d) { tint(); orbitKeys(d); const g = model.group, yaw = yawOf(),
   const D = zoom * (camMode ? view.D * 1.46 : view.D), H = camMode ? view.H * 1.63 : view.H, a = cy + Math.PI + orbX, el = orbY; v1.set(g.position.x + Math.sin(a) * D * Math.cos(el), g.position.y + H + Math.sin(el) * D, g.position.z + Math.cos(a) * D * Math.cos(el)); v1.y = Math.max(v1.y, heightAt(T, v1.x, v1.z) + .7, v1.x > BRIDGE.x0 && v1.x < BRIDGE.x1 && Math.abs(v1.z - BRIDGE.z) < 3 ? BRIDGE.y + 1.6 : -9, .5); const k = snapCam ? 1 : 1 - Math.exp(-d * 9); cp.x = lerp(cp.x, v1.x, snapCam ? 1 : 1 - Math.exp(-d * 16)); cp.z = lerp(cp.z, v1.z, snapCam ? 1 : 1 - Math.exp(-d * 16)); cp.y = lerp(cp.y, v1.y, k); v1.set(g.position.x + Math.sin(cy) * 2.2, g.position.y + .75 + (view.H - 2.15) * .4, g.position.z + Math.cos(cy) * 2.2); if (snapCam) ct.copy(v1); else ct.lerp(v1, 1 - Math.exp(-d * 14)); snapCam = false; shake = Math.max(shake * (1 - 5 * d), Math.min(.12, car.impact * .1) + car.scrape * .02); cam.position.copy(cp); cam.position.y += Math.sin(U.uT.value * 61) * shake; cam.lookAt(ct); }
 let emT = 0;
 // звери, прохожие, столбики: удар слышен и чувствуется
-function live(d) { for (const e of world.life.tick(U.uT.value, d, car, cam)) { if (e.t === 'kill') { audio.splat(Math.min(1, .55 + e.m / 1500)); audio.cry(e); shake = Math.max(shake, Math.min(1, .3 + e.m / 900)); } else audio.knock(); } }
+function live(d) { if (MAP.stones && !live.st) { const L = T.roads[0].p, q = L[MAP.stones[0] * L.length - 8 | 0]; if (Math.hypot(q[0] - car.p[0], q[1] - car.p[2]) < 12) { live.st = 1; toast(car.lowRange ? 'Каменная река. Едьте медленно, прямо по камням' : 'Каменная река. Включите понижайку и едьте медленно', 6); } }
+  world.felling.tick(d, car); for (const e of world.felling.ev) { audio.timber(e, car.p); if (e.t === 'crack') { shake = Math.max(shake, .7); if (!live.told) { live.told = 1; toast('Дерево надломилось. Отъедьте и ударьте ещё раз'); } } else if (e.t === 'land') shake = Math.max(shake, Math.min(.8, 9 * e.r / (1 + Math.hypot(e.x - car.p[0], e.z - car.p[2]) * .12))); }
+  for (const e of world.life.tick(U.uT.value, d, car, cam)) { if (e.t === 'kill') { audio.splat(Math.min(1, .55 + e.m / 1500)); audio.cry(e); shake = Math.max(shake, Math.min(1, .3 + e.m / 900)); } else if (e.t === 'tear') audio.tear(); else audio.knock(); } }
 function effects(d) { emT += d; const E = world.emit, R = car.rot(), vx = car.v[0], vz = car.v[2], rn = Math.random; let mudding = 0; if (emT < 1 / 60) return; const dt = Math.min(emT, .05); emT = 0;
   for (const w of car.wh) { if (!w.contact || !w.f) continue; const [x, y, z] = w.cp, f = w.f, sx = w.sx, sp = Math.abs(w.om * car.C.R), k = w.surf.key, dir = -Math.sign(w.om || 1); const wet = w.water;
     if (wet > .05) { const n = Math.min(7, sp * wet * 1.5) * dt * 60 * .5; for (let i = 0; i < n; i++) if (rn() < .8) { const s = rn() < .5 ? 1 : -1; E(x + R[0] * s * .25, WATER + .03, z + R[6] * s * .25, vx * .6 + R[0] * s * (1 + rn() * 2.4) + f[0] * dir * sp * .15, 1 + rn() * (1.2 + sp * .28), vz * .6 + R[6] * s * (1 + rn() * 2.4) + f[2] * dir * sp * .15, .02 + rn() * .05, .3, .32, .32, .5, .7, 9.8, .06); } if (rn() < wet * sp * .1) E(x, WATER + .15, z, vx * .5, .7, vz * .5, .3, .3, .32, .33, .16, .8, 1, .9); mudding -= .05 * wet; continue; }
