@@ -1,10 +1,10 @@
 import * as THREE from './lib/three.module.js';
-import { buildTerrain, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=5';
-import { Car, CFGS } from './physics.js?v=5';
-import { carU, LOW } from './carmodel.js?v=5';
-import { VEH } from './vehicles.js?v=5';
-import { buildWorld, U, camp } from './world.js?v=5';
-import { Post } from './post.js?v=5';
+import { buildTerrain, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=6';
+import { Car, CFGS } from './physics.js?v=6';
+import { carU, LOW } from './carmodel.js?v=6';
+import { VEH } from './vehicles.js?v=6';
+import { buildWorld, U, camp } from './world.js?v=6';
+import { Post } from './post.js?v=6';
 const $ = i => document.getElementById(i), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('rasputitsa.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('rasputitsa.' + k, JSON.stringify(v)); } catch { } } };
 const touch = matchMedia('(pointer:coarse)').matches && !matchMedia('(pointer:fine)').matches;
