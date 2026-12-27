@@ -1,9 +1,10 @@
 // Флаги стран: рисунок на холсте, полотнище полощется на ветру.
 import * as THREE from './lib/three.module.js';
-import { groundH } from './terrain.js?v=25';
+import { groundH } from './terrain.js?v=26';
 const uT = { value: 0 }, cache = {}, TAU = Math.PI * 2;
 const bands = (c, w, h, L) => { let y = 0; const s = L.reduce((a, b) => a + b[1], 0); for (const [col, k] of L) { c.fillStyle = col; c.fillRect(0, y, w, h * k / s + 1); y += h * k / s; } };
 const poly = (c, col, P) => { c.fillStyle = col; c.beginPath(); P.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fill(); };
+const star5 = (c, col, x, y, R, a0 = -Math.PI / 2) => poly(c, col, Array.from({ length: 10 }, (_, i) => { const a = a0 + i / 5 * Math.PI, r = i % 2 ? R * .382 : R; return [x + Math.cos(a) * r, y + Math.sin(a) * r]; }));
 // отношение сторон и рисунок
 const DRAW = {
   ru: [1.5, (c, w, h) => bands(c, w, h, [['#ffffff', 1], ['#1c3f94', 1], ['#d1232a', 1]])],
@@ -16,6 +17,13 @@ const DRAW = {
     star(.5, .75, .15, 7); star(1.5, .8333, .0714, 7); star(1.25, .4375, .0714, 7); star(1.5, .1667, .0714, 7); star(1.7222, .3704, .0714, 7); star(1.6, .5417, .0417, 5); }],
   // зелёный у древка, чёрная полоса с жёлтой каймой от нижнего угла у древка к верхнему свободному, голубой
   tz: [1.5, (c, w, h) => { poly(c, '#1eb53a', [[0, 0], [w, 0], [0, h]]); poly(c, '#00a3dd', [[w, 0], [w, h], [0, h]]); const l = Math.hypot(w, h), nx = h / l, ny = w / l, band = (k, col) => { const d = h * k / 2, ex = w / l * h, ey = h / l * h; poly(c, col, [[-ex - nx * d, h + ey - ny * d], [w + ex - nx * d, -ey - ny * d], [w + ex + nx * d, -ey + ny * d], [-ex + nx * d, h + ey + ny * d]]); }; band(19 / 48, '#fcd116'); band(13 / 48, '#101010'); }],
+  // тёмно-синий и белый с белой вершиной и стрелкой компаса, указывающей на юг: флаг Антарктики «Истинный юг»
+  aq: [1.5, (c, w, h) => { bands(c, w, h, [['#0c2340', 1], ['#ffffff', 1], ['#0c2340', 1], ['#ffffff', 1], ['#0c2340', 1], ['#ffffff', 1]].slice(0, 0).concat([['#1d2f5d', 1], ['#ffffff', 1]])); const x = w / 2, y = h / 2, a = h * .27; poly(c, '#ffffff', [[x - a, y], [x, y - a * 1.25], [x + a, y]]); poly(c, '#1d2f5d', [[x - a, y], [x, y + a * 1.25], [x + a, y]]); poly(c, '#1d2f5d', [[x - a * .32, y], [x, y - a * .42], [x + a * .32, y]]); poly(c, '#ffffff', [[x - a * .32, y], [x, y + a * .42], [x + a * .32, y]]); }],
+  us: [1.9, (c, w, h) => { for (let i = 0; i < 13; i++) { c.fillStyle = i % 2 ? '#ffffff' : '#b31942'; c.fillRect(0, h * i / 13, w, h / 13 + 1); } const W = w * .4, H = h * 7 / 13; c.fillStyle = '#0a3161'; c.fillRect(0, 0, W, H); for (let r = 0; r < 9; r++) for (let q = 0; q < (r % 2 ? 5 : 6); q++) star5(c, '#ffffff', W * (r % 2 ? q + 1 : q + .5) / 6, H * (r + 1) / 10, h * .031); }],
+  cn: [1.5, (c, w, h) => { c.fillStyle = '#ee1c25'; c.fillRect(0, 0, w, h); const u = h / 20; star5(c, '#ffff00', 5 * u, 5 * u, 3 * u); for (const [x, y] of [[10, 2], [12, 4], [12, 7], [10, 9]]) star5(c, '#ffff00', x * u, y * u, u, Math.atan2(5 - y, 5 - x)); }],
+  cl: [1.5, (c, w, h) => { bands(c, w, h, [['#ffffff', 1], ['#d52b1e', 1]]); c.fillStyle = '#0039a6'; c.fillRect(0, 0, h / 2, h / 2); star5(c, '#ffffff', h / 4, h / 4, h / 8); }],
+  no: [22 / 16, (c, w, h) => { const u = h / 16; c.fillStyle = '#ba0c2f'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffffff'; c.fillRect(6 * u, 0, 4 * u, h); c.fillRect(0, 6 * u, w, 4 * u); c.fillStyle = '#00205b'; c.fillRect(7 * u, 0, 2 * u, h); c.fillRect(0, 7 * u, w, 2 * u); }],
+  jp: [1.5, (c, w, h) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h); c.fillStyle = '#bc002d'; c.beginPath(); c.arc(w / 2, h / 2, h * .3, 0, TAU); c.fill(); }],
 };
 function cloth(id) {
   if (cache[id]) return cache[id]; const [k, draw] = DRAW[id], h = 256, w = Math.round(h * k), cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h);
