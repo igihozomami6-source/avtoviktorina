@@ -1,6 +1,7 @@
 // Рельеф, дороги, реки и поверхности. Чистый JS без графики: им пользуются и физика, и рендер.
-export const N = 1025, CELL = 0.6, SIZE = (N - 1) * CELL, HALF = SIZE / 2;
-export const DN = 4096, DC = SIZE / DN;            // карта колеи: 15 см на ячейку
+import { buildKili, zoneAt } from './kili_land.js?v=9';
+export let N = 1025, CELL = 0.6, SIZE = (N - 1) * CELL, HALF = SIZE / 2;
+export const DN = 4096, DW = 614.4, DC = DW / DN;            // карта колеи: 15 см на ячейку
 export const DMAX = 0.62, DZERO = 0.12;            // глубина = v/255*DMAX - DZERO
 export const WATER = 0;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t;
@@ -29,14 +30,16 @@ export const MAPS = [
     trench: [[-26, 78], [-21, 83], [-26, 88], [-21, 93], [-25, 98]],
     kindAt: (x, z) => x < -126 ? 2 : x > 164 ? (z > -52 && z < 34 ? 1 : 0) : x > 122 && z > 30 && z < 50 ? 4 : z > 30 && z < 50 ? 5 : x > 92 && x < 108 ? (z > -130 && z < -84 ? 1 : 0) : z < -150 ? (x > 4 && x < 36 ? 5 : x > 44 && x < 86 || x > -76 && x < -14 ? 1 : 0) : z > 195 ? (x > -78 && x < -28 ? 1 : 0) : z < -48 && z > -72 ? 0 : 5,
     pts: [['Театральная площадь', 16, 128], ['Почтамт', 22, 56], ['Обводная окраина', 172, 40], ['Мхи', 186, -20], ['Чумбарова-Лучинского', 100, -112], ['Сгоревшая Поморская', 52, -165], ['Интерклуб', -84, -165], ['Рынок у воды', -136, -128], ['Разлив у брёвен', -140, -104], ['Гостиный двор', -112, -14], ['Красная пристань', -112, 62], ['Лесотехнический', -46, 205], ['Проспект Виноградова', 20, 186]] }
+  ,{ id: 'kili', n: 'Килиманджаро', open: true, kili: true, o: [0, 0], rx: () => -5000, rw: () => 0, camp: { x: -5000, z: 0, a: 0 }, start: 6, grid: [2049, .9], unit: 'Подъём',
+    pts: [['Акациевая равнина', .055, 850], ['Водопой', 'ford'], ['Слоновья тропа', .185, 1050], ['Роща баобабов', .245], ['Ворота парка', .3, 1870], ['Туманный лес', .36], ['Хижина Мандара', .43, 2720], ['Вересковая пустошь', .49], ['Хижина Хоромбо', .555, 3720], ['Лавовые поля', .62], ['Седловина', .7, 4300], ['Приют Кибо', .77, 4720], ['Кромка снега', .82], ['Точка Гилмана', .9, 5685], ['Точка Стеллы', .95, 5756], ['Пик Ухуру', .997, 5895]] }
 ];
 export let MAP = MAPS[0], camp = MAP.camp;
-export function setMap(i) { MAP = MAPS[i] || MAPS[0]; camp = MAP.camp; if (MAP.city) { SURF.rock = { n: 'Мокрый булыжник', mu: .7, roll: .014, sink: 0, soft: 0, slipK: 14 }; SURF.forest = { n: 'Дворовая земля', mu: .6, roll: .035, sink: .04, soft: .3, slipK: 8 }; SURF.wood.n = 'Мокрые доски'; } }
+export function setMap(i) { MAP = MAPS[i] || MAPS[0]; camp = MAP.camp; if (MAP.grid) { [N, CELL] = MAP.grid; SIZE = (N - 1) * CELL; HALF = SIZE / 2; } if (MAP.kili) { SURF.dirt = { n: 'Грунтовка', mu: .7, roll: .024, sink: .03, soft: .22, slipK: 10 }; SURF.rock.n = 'Вулканические камни'; SURF.river.n = 'Водопой'; } if (MAP.city) { SURF.rock = { n: 'Мокрый булыжник', mu: .7, roll: .014, sink: 0, soft: 0, slipK: 14 }; SURF.forest = { n: 'Дворовая земля', mu: .6, roll: .035, sink: .04, soft: .3, slipK: 8 }; SURF.wood.n = 'Мокрые доски'; } }
 export const riverX = z => MAP.rx(z);
 export const riverW = z => MAP.rw ? MAP.rw(z) : 10.5 + 2.5 * Math.sin(z * .021 + 2);
 // 1 внутри деревни, плавно до 0 за околицей
 // вода в пределах русла: у реки с двумя берегами по расстоянию до середины, у Двины по берегу
-export const inRiver = (x, z, m) => MAP.city ? x < -118 : Math.abs(x - riverX(z)) < m;
+export const inRiver = (x, z, m) => MAP.kili ? Math.abs(x - FORD.x) < 90 && Math.abs(z - FORD.z) < 90 : MAP.city ? x < -118 : Math.abs(x - riverX(z)) < m;
 export const openAt = (x, z, w = 14) => { const c = MAP.city; if (c) return smooth(w, 0, Math.max(x - c.x1, Math.abs(z) - c.z)); const v = MAP.village; return v ? smooth(w, 0, Math.max(Math.abs(x - v.x) - v.hx, Math.abs(z - v.z) - v.hz)) : 0; };
 
 // Участки: s0..s1 - доля кольца, вид покрытия
@@ -48,7 +51,8 @@ MAPS[2].loop = [[20, 194], [20, 160], [20, 110], [20, 64], [27, 47], [44, 40], [
 MAPS[2].trail = [[-108, 62], [-116, 62], [-127, 62]];
 // остальные улицы: [точки, вид покрытия]
 MAPS[2].streets = [[[[20, 44], [20, -20], [20, -90], [20, -165], [20, -246]], 5], [[[20, 194], [20, 246]], 5], [[[24, 40], [-40, 40], [-112, 40]], 5], [[[-112, -54], [-112, -110], [-112, -160]], 0], [[[116, -60], [60, -60], [20, -60]], 0], [[[20, -60], [-50, -60], [-110, -60]], 0], [[[100, 44], [100, 120], [100, 205], [26, 205]], 0], [[[100, 34], [100, -10], [100, -60]], 0], [[[100, -164], [100, -246]], 0], [[[-112, -165], [-112, -246]], 0], [[[-112, 190], [-112, 246]], 0], [[[8, 72], [-10, 72], [-32, 80], [-32, 172], [-10, 182], [8, 182]], 2]];
-function spline(p, closed) {
+MAPS[3].loop = [[-770, -800], [-660, -838], [-540, -826], [-420, -752], [-300, -690], [-170, -704], [-60, -778], [70, -828], [220, -812], [340, -742], [470, -716], [600, -752], [720, -730], [786, -640], [752, -548], [640, -506], [520, -540], [400, -592], [270, -586], [140, -530], [0, -500], [-140, -478], [-280, -500], [-420, -556], [-580, -560], [-720, -520], [-790, -430], [-752, -345], [-640, -318], [-520, -350], [-390, -372], [-250, -335], [-110, -306], [40, -334], [190, -368], [340, -340], [480, -300], [620, -318], [740, -290], [792, -205], [740, -122], [620, -100], [490, -134], [350, -140], [210, -98], [70, -70], [-80, -104], [-230, -120], [-380, -78], [-530, -68], [-660, -84], [-752, -30], [-752, 62], [-660, 118], [-530, 108], [-400, 128], [-270, 164], [-130, 146], [10, 128], [150, 160], [290, 186], [430, 164], [560, 180], [640, 252], [596, 336], [480, 352], [360, 326], [230, 330], [100, 366], [-40, 356], [-170, 336], [-290, 372], [-312, 456], [-220, 510], [-100, 492], [30, 482], [150, 516], [196, 590], [130, 648], [30, 662]].map(([x, z]) => [Math.round(x * .81), z]);
+export function spline(p, closed) {
   const out = [], n = p.length, seg = closed ? n : n - 1, g = i => closed ? p[(i + n) % n] : p[clamp(i, 0, n - 1)];
   for (let i = 0; i < seg; i++) { const a = g(i - 1), b = g(i), c = g(i + 1), d = g(i + 2);
     for (let k = 0; k < 40; k++) { const t = k / 40, t2 = t * t, t3 = t2 * t; out.push([0, 1].map(j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t2 + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t3))); } }
@@ -62,6 +66,7 @@ export const BRIDGE = { z: 0, x0: 0, x1: 0, y: 2.3, w: 2.5 };
 export const FORD = { x: 0, z: 0 };
 
 export function buildTerrain() {
+  if (MAP.kili) return buildKili();
   const H = new Float32Array(N * N), W = new Uint8Array(N * N * 4), M = new Uint8Array(N * N * 4), RD = new Float32Array(N * N).fill(99);
   const roads = [{ p: spline(MAP.loop, true), closed: true }, { p: spline(MAP.trail, false), closed: false }], [ox, oz] = MAP.o;
   const C = MAP.city; if (C) for (const [p, k] of MAP.streets) roads.push({ p: spline(p, false), closed: false, k0: k });
@@ -162,8 +167,8 @@ export function groundH(T, x, z) {
   return a + b < 1 ? H[k] + (H[k + 1] - H[k]) * a + (H[k + N] - H[k]) * b : H[k + N + 1] + (H[k + N] - H[k + N + 1]) * (1 - a) + (H[k + 1] - H[k + N + 1]) * (1 - b);
 }
 export function deformAt(T, x, z) {
-  const u = clamp((x + HALF) / DC - .5, 0, DN - 1.01), v = clamp((z + HALF) / DC - .5, 0, DN - 1.01), i = u | 0, j = v | 0, a = u - i, b = v - j, D = T.D, k = (j * DN + i) * 2, q = DN * 2;
-  return ((D[k] * (1 - a) + D[k + 2] * a) * (1 - b) + (D[k + q] * (1 - a) + D[k + q + 2] * a) * b) / 255 * DMAX - DZERO;
+  const mx = SIZE / DC - 1.01, u = clamp((x + HALF) / DC - .5, 0, mx), v = clamp((z + HALF) / DC - .5, 0, mx), i = u | 0, j = v | 0, a = u - i, b = v - j, D = T.D, m = DN - 1, i0 = i & m, i1 = (i + 1) & m, r0 = (j & m) * DN, r1 = ((j + 1) & m) * DN;
+  return ((D[(r0 + i0) * 2] * (1 - a) + D[(r0 + i1) * 2] * a) * (1 - b) + (D[(r1 + i0) * 2] * (1 - a) + D[(r1 + i1) * 2] * a) * b) / 255 * DMAX - DZERO;
 }
 export const onBridge = (x, z) => x > BRIDGE.x0 && x < BRIDGE.x1 && Math.abs(z - BRIDGE.z) < BRIDGE.w;
 export function heightAt(T, x, z, yHint = 1e9) {
@@ -171,11 +176,12 @@ export function heightAt(T, x, z, yHint = 1e9) {
   return groundH(T, x, z) - deformAt(T, x, z);
 }
 // Вдавить грунт: глубина d (м), радиус r, след tr
-export function stamp(T, x, z, d, r, tr, bank = .35) {
+// clip: прямоугольник в ячейках, за который след не выходит; карта замкнута по кругу
+export function stamp(T, x, z, d, r, tr, bank = .35, clip = null) {
   const D = T.D, cu = (x + HALF) / DC - .5, cv = (z + HALF) / DC - .5, R = r / DC, q = Math.ceil(R * 2.1);
-  const i0 = Math.max(0, Math.floor(cu - q)), i1 = Math.min(DN - 1, Math.ceil(cu + q)), j0 = Math.max(0, Math.floor(cv - q)), j1 = Math.min(DN - 1, Math.ceil(cv + q));
+  const c = clip || [0, 0, Math.round(SIZE / DC) - 1, Math.round(SIZE / DC) - 1], m = DN - 1, i0 = Math.max(c[0], Math.floor(cu - q)), i1 = Math.min(c[2], Math.ceil(cu + q)), j0 = Math.max(c[1], Math.floor(cv - q)), j1 = Math.min(c[3], Math.ceil(cv + q));
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-    const e = Math.hypot(i - cu, j - cv) / R, k = (j * DN + i) * 2;
+    const e = Math.hypot(i - cu, j - cv) / R, k = ((j & m) * DN + (i & m)) * 2;
     if (e < 1.25) { const w = 1 - smooth(.55, 1.25, e), v = (d * w + DZERO) / DMAX * 255; if (v > D[k] && d > 0) D[k] = v; D[k + 1] = Math.max(D[k + 1], tr * w * 255); }
     else if (e < 2.1) { const w = Math.sin((e - 1.25) / .85 * Math.PI) * bank * d, v = (DZERO - w) / DMAX * 255; if (D[k] <= T.z0 && v < D[k]) D[k] = Math.max(0, v); }
   }
@@ -189,16 +195,20 @@ export const SURF = {
   gravel: { n: 'Гравий', mu: .74, roll: .018, sink: .02, soft: .1, slipK: 10 },
   rock: { n: 'Камни', mu: .92, roll: .012, sink: 0, soft: 0, slipK: 16 },
   wood: { n: 'Мокрые брёвна', mu: .47, roll: .014, sink: 0, soft: 0, slipK: 14 },
+  sav: { n: 'Сухая саванна', mu: .68, roll: .034, sink: .02, soft: .15, slipK: 9 },
+  moor: { n: 'Вересковая пустошь', mu: .6, roll: .045, sink: .05, soft: .3, slipK: 8 },
+  scree: { n: 'Вулканический шлак', mu: .62, roll: .034, sink: .05, soft: .25, slipK: 8 },
+  snow: { n: 'Снег', mu: .44, roll: .034, sink: .12, soft: .35, slipK: 6 },
   river: { n: 'Речное дно', mu: .55, roll: .05, sink: .03, soft: .1, slipK: 7 }
 };
-const KEYS = ['forest', 'dirt', 'mud', 'gravel', 'rock'];
+const KEYS = ['forest', 'dirt', 'mud', 'gravel', 'rock'], ZK = ['sav', 'forest', 'moor', 'scree', 'snow'];
 export function surfaceAt(T, x, z, y, out) {
   let s = out || {};
   if ((onBridge(x, z) && y > BRIDGE.y - .7) || corduroy(T, x, z)) { const w = SURF.wood; s.mu = w.mu; s.roll = w.roll; s.sink = 0; s.soft = 0; s.slipK = w.slipK; s.key = 'wood'; return s; }
   const i = clamp(Math.round((x + HALF) / CELL), 0, N - 1), j = clamp(Math.round((z + HALF) / CELL), 0, N - 1), k = (j * N + i) * 4, W = T.W;
   const w = [0, W[k] / 255, W[k + 1] / 255, W[k + 2] / 255, W[k + 3] / 255]; w[0] = Math.max(0, 1 - w[1] - w[2] - w[3] - w[4]);
   s.mu = s.roll = s.sink = s.soft = s.slipK = 0; let b = -1;
-  for (let q = 0; q < 5; q++) { const f = SURF[KEYS[q]]; s.mu += f.mu * w[q]; s.roll += f.roll * w[q]; s.sink += f.sink * w[q]; s.soft += f.soft * w[q]; s.slipK += f.slipK * w[q]; if (w[q] > b) { b = w[q]; s.key = KEYS[q]; } }
+  for (let q = 0; q < 5; q++) { const f = SURF[q || !MAP.kili ? KEYS[q] : KEYS[0] = ZK[Math.round(zoneAt(x, z, T.H[k >> 2]))]]; s.mu += f.mu * w[q]; s.roll += f.roll * w[q]; s.sink += f.sink * w[q]; s.soft += f.soft * w[q]; s.slipK += f.slipK * w[q]; if (w[q] > b) { b = w[q]; s.key = KEYS[q]; } }
   if (y < WATER - .05 && inRiver(x, z, 16)) { const f = SURF.river; s.mu = Math.min(s.mu, f.mu); s.roll = f.roll; s.key = 'river'; }
   return s;
 }
