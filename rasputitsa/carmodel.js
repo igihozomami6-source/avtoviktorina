@@ -3,7 +3,7 @@ import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from './lib/addons/geometries/RoundedBoxGeometry.js';
 export const LOW = { v: false };   // упрощённая геометрия для телефонов
-export const carU = { uMud: { value: .12 }, uWet: { value: 1 }, uT: { value: 0 } };
+export const carU = { uMud: { value: .12 }, uWet: { value: 1 }, uT: { value: 0 }, uBlood: { value: 0 } };
 const NOISE = `float h31(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
 const DROPS = `
@@ -15,13 +15,14 @@ vec2 runs(vec2 p,float t,float w){float c=floor(p.x*16.),h=h31(vec3(c,3.,1.));if
 // kind 3: краска без рёбер внедорожника; ms: во сколько раз кузов выше обычного
 export function dirtyM(m, k = 1, wheel = false, kind = 0, ms = 1) {
   m.onBeforeCompile = s => {
-    s.uniforms.uMud = carU.uMud; s.uniforms.uWet = carU.uWet; s.uniforms.uDT = carU.uT;
+    s.uniforms.uMud = carU.uMud; s.uniforms.uWet = carU.uWet; s.uniforms.uDT = carU.uT; s.uniforms.uBlood = carU.uBlood;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOP;varying vec3 vON;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP=position;vON=normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uMud,uWet;varying vec3 vOP;varying vec3 vON;float gMud;uniform float uDT;uniform mat3 normalMatrix;' + NOISE + (kind ? DROPS : ''))
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uMud,uWet,uBlood;varying vec3 vOP;varying vec3 vON;float gMud;uniform float uDT;uniform mat3 normalMatrix;' + NOISE + (kind ? DROPS : ''))
       .replace('#include <color_fragment>', `#include <color_fragment>
       {float n=n3(vOP*3.1)*.5+n3(vOP*9.)*.3+n3(vOP*34.)*.2; float lo=${wheel ? '.62' : `smoothstep(.62,-.42,vOP.y*${ms.toFixed(2)})*.95+smoothstep(-1.2,-2.05,vOP.z*${ms.toFixed(2)})*.28*step(vOP.y,.95)+smoothstep(.5,1.,vON.y)*.05`};
       gMud=smoothstep(.0,.2,(lo*uMud*1.75-n+.06)*${k.toFixed(2)}); float sp=smoothstep(.69,.75,n3(vOP*46.)*.7+n3(vOP*19.)*.3)*smoothstep(.1,.6,uMud*lo*1.6); gMud=max(gMud,sp*.85);
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.082,.052,.031)*(.65+n*.8),gMud);}`)
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.082,.052,.031)*(.65+n*.8),gMud);
+      if(uBlood>.001){float fz=${wheel ? '.55' : `smoothstep(-.2,1.9,vOP.z*${ms.toFixed(2)})`},bn=n3(vOP*5.3)*.55+n3(vOP*vec3(17.,8.,17.))*.45,bd=smoothstep(.0,.07,uBlood*fz*.62-.72+bn*.75)+smoothstep(.70,.74,n3(vOP*31.)*.75+n3(vOP*13.)*.25+uBlood*.09)*step(.12,uBlood*fz);bd=min(1.,bd);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.006,.005)*(.6+n*.8),bd*.93);gMud=max(gMud*(1.-bd),bd*.5);}}`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.62,gMud);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor*=1.-gMud;')
       .replace('#include <normal_fragment_maps>', kind ? `
