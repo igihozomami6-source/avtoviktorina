@@ -1,14 +1,14 @@
 // Картинка мира: земля с настоящей колеёй, лес, папоротник, река, мост, дождь.
-import { buildTrees } from './trees.js?v=35';
+import { buildTrees } from './trees.js?v=36';
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { N, CELL, HALF, SIZE, DN, DC, DW, DMAX, DZERO, BRIDGE, FORD, WATER, groundH, riverX, riverW, noise, fbm, hash, smooth, MAP, camp, openAt } from './terrain.js?v=35';
-import { layout, buildVillage } from './village.js?v=35';
-import { cityLayout, buildCity } from './city.js?v=35';
-import { buildLife, loadHerds } from './life.js?v=35';
-import { zoneAt, ZH } from './kili_land.js?v=35';
-import { stoneGeo, stoneMat } from './stone.js?v=35';
-import { buildKiliWorld, kiliKinds, kiliTrees } from './kili.js?v=35';
+import { N, CELL, HALF, SIZE, DN, DC, DW, DMAX, DZERO, BRIDGE, FORD, WATER, groundH, riverX, riverW, noise, fbm, hash, smooth, MAP, camp, openAt } from './terrain.js?v=36';
+import { layout, buildVillage } from './village.js?v=36';
+import { cityLayout, buildCity } from './city.js?v=36';
+import { buildLife, loadHerds } from './life.js?v=36';
+import { zoneAt, ZH } from './kili_land.js?v=36';
+import { stoneGeo, stoneMat } from './stone.js?v=36';
+import { buildKiliWorld, kiliKinds, kiliTrees } from './kili.js?v=36';
 export { camp };
 export const U = { uT: { value: 0 }, uCar: { value: new THREE.Vector3() }, uRain: { value: 1 }, uFogTop: { value: new THREE.Color() }, uFogK: { value: .05 } };
 // --- туман: гуще в низинах
@@ -20,10 +20,10 @@ THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
 float od=fogDensity*d*(.45+1.1*a*t);od*=smoothstep(0.,28.,d);float f=1.-exp(-od);vec3 fc=fogColor*(1.+.28*smoothstep(-.05,.5,dy/max(d,.01)));gl_FragColor.rgb=mix(gl_FragColor.rgb,fc,f);}
 #endif`;
 const L = new THREE.TextureLoader();
-export const load = (u, srgb) => L.loadAsync(new URL('tex/' + u + '?v=35', document.baseURI).href).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; });
+export const load = (u, srgb) => L.loadAsync(new URL('tex/' + u + '?v=36', document.baseURI).href).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; });
 async function texArray(names) {
   const S = 1024, data = new Uint8Array(S * S * 4 * names.length), c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d', { willReadFrequently: true });
-  const im = await Promise.all(names.map(n => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.src = 'tex/' + n + '?v=35'; })));
+  const im = await Promise.all(names.map(n => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.src = 'tex/' + n + '?v=36'; })));
   im.forEach((i, k) => { g.drawImage(i, 0, 0, S, S); data.set(g.getImageData(0, 0, S, S).data, k * S * S * 4); });
   const t = new THREE.DataArrayTexture(data, S, S, names.length); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
 }

@@ -1,10 +1,10 @@
 // Машины по фотографиям настоящих: «Соболь» 4×4, Porsche 911 Dakar, «Урал NEXT».
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { makeDriver } from './driver.js?v=35';
-import { kit, makeWheel } from './carmodel.js?v=35';
-import { tools } from './vehicles.js?v=35';
-import { Shell, rp, circ, ring, strip } from './shell.js?v=35';
+import { makeDriver } from './driver.js?v=36';
+import { kit, makeWheel } from './carmodel.js?v=36';
+import { tools } from './vehicles.js?v=36';
+import { Shell, rp, circ, ring, strip } from './shell.js?v=36';
 const PI = Math.PI, H = PI / 2, ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, ga = (x, c, w) => Math.exp(-(((x - c) / w) ** 2)), cl = (x, a, b) => Math.min(b, Math.max(a, x));
 const P = (s, x, y, z) => [s * x, y, z];
 // общая ходовая: ось трубой, рессоры или рычаги, амортизаторы, карданы
@@ -176,7 +176,7 @@ export function buildPorsche(color = '#9fb0b2') {
   gap('x', [[.64, .33], [.665, .15], [.655, -.27]]); gap('x', [[-.44, .34], [-.505, .18], [-.48, -.02], [-.33, -.19], [-.12, -.27], [.655, -.28]]); { const e = circ(.93, .2, .08, 26); put(dark, S.take('x', strip([...e, e[0]], .007), (p, n) => n.x > .1), { off: -.002, sides: [-1] }); }
   mir(s => { const q = S.at('x', -.33, .165); add(paint, box(.022, .032, .2, .01), s * (q.p.x + .006), .165, -.33); add(dark, box(.004, .036, .206, .003), s * (q.p.x - .001), .165, -.33); 
     line(carb, [P(s, .72, .335, .5), P(s, .84, .36, .5)], .016); add(carb, new THREE.SphereGeometry(1, 24, 16).scale(.12, .062, .07), s * .93, .4, .51, 0, s * -.1); add(steel, box(.19, .09, .006, .002), s * .93, .4, .452, 0, s * -.1);
-    add(label(K, 'РАСПУТИЦА', .46, .06, '#8b9698', '700 62px Oswald,Impact,sans-serif'), new THREE.PlaneGeometry(.46, .06), s * ((S.at('x', .1, -.2)?.p.x ?? .87) + .006), -.2, .1, 0, s * H);
+    add(label(K, 'ДО ВЕРШИНЫ', .46, .06, '#8b9698', '700 62px Oswald,Impact,sans-serif'), new THREE.PlaneGeometry(.46, .06), s * ((S.at('x', .1, -.2)?.p.x ?? .87) + .006), -.2, .1, 0, s * H);
     for (const [z, r] of [[AF, RA], [AR, RB]]) add(dark, new THREE.CylinderGeometry(r, r, .4, 30, 1, true, H, PI).rotateX(H), s * .68, AY, z, 0, H); });
   // корма: сплошная световая полоса, чёрный бампер, трубы, стальной диффузор
   const bar = S.take('z', rp([[-.02, .155, 0], [.55, .15, .03], [.86, .165, .03], [.86, .1, .02], [.62, .085, .03], [-.02, .1, 0]]), (p, n) => p.z < -1.5), barR = bar.take('z', rp([[-.02, .14, 0], [.55, .135], [.8, .143, .01], [.8, .12, .01], [.55, .112], [-.02, .117, 0]], .01)); put(carb, bar, { off: .003 }); put(lampR, barR, { off: .012, skirt: .012 });
@@ -264,7 +264,7 @@ export function buildUral(color = '#4b5638') {
     for (const x of [-.45, .45]) { add(tent, box(.05, 1.35, .015, .005), x, 1.28, z1 - .0); add(strap, box(.03, .06, .02, .004), x, .98, z1 - .015); } for (const s of [1, -1]) add(plastic, box(.01, .28, .5, .004), s * 1.183, 1.42, zm + .9); for (const s of [1, -1]) add(plastic, box(.01, .28, .5, .004), s * 1.183, 1.42, zm - .9); }
   // корма
   mir(s => { for (const z of AX.slice(1)) { const ar = (r, a, b) => Array.from({ length: 13 }, (_, i) => { const q = a + (b - a) * i / 12; return [z + Math.cos(q) * r, AY + .06 + Math.sin(q) * r]; }); add(grey, ext([...ar(.8, PI * .24, PI * .76), ...ar(.765, PI * .76, PI * .24)], .5, .01), s * .98, 0, 0); } add(rubber, box(.44, .55, .02, .005), s * .97, -.45, -3.5, .1); add(rubber, box(.44, .4, .02, .005), s * .97, -.35, -.33, -.05); add(black, box(.44, .17, .07, .015), s * .9, .16, -4.13); add(lampR, box(.15, .12, .03, .01), s * 1.02, .16, -4.17); add(lampO, box(.12, .12, .03, .01), s * .87, .16, -4.17); add(revL, box(.09, .12, .03, .01), s * .755, .16, -4.17); add(steel, box(.02, .07, .12, .006), s * 1.12, fl + .5, z1 - .03); });
-  add(black, box(2.2, .16, .12, .03), 0, -.18, -3.98); t.plate('ГРЯЗЬ 76', -.35, .16, -4.13, .46); add(steel, cyl(.05, .2, 16), 0, -.2, -4.08, H); add(strap, new THREE.TorusGeometry(.06, .018, 10, 20, 5), 0, -.2, -4.2, 0, H); add(label(K, 'РАСПУТИЦА', 1.0, .16, '#d9dbd2', '700 84px Oswald,Impact,sans-serif'), new THREE.PlaneGeometry(1.0, .16), .3, fl + .29, z1 - .05, 0, PI);
+  add(black, box(2.2, .16, .12, .03), 0, -.18, -3.98); t.plate('ГРЯЗЬ 76', -.35, .16, -4.13, .46); add(steel, cyl(.05, .2, 16), 0, -.2, -4.08, H); add(strap, new THREE.TorusGeometry(.06, .018, 10, 20, 5), 0, -.2, -4.2, 0, H); add(label(K, 'ДО ВЕРШИНЫ', 1.0, .16, '#d9dbd2', '700 84px Oswald,Impact,sans-serif'), new THREE.PlaneGeometry(1.0, .16), .3, fl + .29, z1 - .05, 0, PI);
   put(paint, S); t.finish(g);
   const mk = makeWheel(K, { sc: .628 / .43, wd: .98, txt: '425/85 R21  M/T', rimC: '#1c1e20', hub: true });
   const wh = t.wheels(g, mk, 6), axles = [0, 1, 2].map(() => { const a = new THREE.Mesh(mergeGeometries([cyl(.08, 1.7, 16).rotateZ(H), new THREE.SphereGeometry(.23, 22, 14).scale(1, 1, .9), cyl(.13, .18, 18).rotateX(H).translate(0, 0, .19)].map(q => q.toNonIndexed())), black); a.castShadow = true; g.add(a); return a; });
