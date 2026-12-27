@@ -1,10 +1,10 @@
 // Машины по фотографиям настоящих: «Соболь» 4×4, Porsche 911 Dakar, «Урал NEXT».
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { makeDriver } from './driver.js?v=20';
-import { kit, makeWheel } from './carmodel.js?v=20';
-import { tools } from './vehicles.js?v=20';
-import { Shell, rp, circ, ring, strip } from './shell.js?v=20';
+import { makeDriver } from './driver.js?v=21';
+import { kit, makeWheel } from './carmodel.js?v=21';
+import { tools } from './vehicles.js?v=21';
+import { Shell, rp, circ, ring, strip } from './shell.js?v=21';
 const PI = Math.PI, H = PI / 2, ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, ga = (x, c, w) => Math.exp(-(((x - c) / w) ** 2)), cl = (x, a, b) => Math.min(b, Math.max(a, x));
 const P = (s, x, y, z) => [s * x, y, z];
 // общая ходовая: ось трубой, рессоры или рычаги, амортизаторы, карданы
@@ -246,7 +246,7 @@ export function buildUral(color = '#4b5638') {
   });
   add(steel, cyl(.3, 1.05, 30).rotateX(H), .82, -.3, -.12); for (const z of [-.45, .2]) add(black, new THREE.TorusGeometry(.305, .014, 8, 34), .82, -.3, z); add(black, cyl(.055, .05, 18), .95, .01, .1); add(black, box(.46, .5, .8, .04), -.85, -.3, -.1); for (let i = 0; i < 5; i++) add(steel, box(.01, .4, .012, .002), -1.085, -.3, -.4 + i * .15);
   // силовой бампер с тремя фарами с каждой стороны, буксирные петли, лебёдка
-  add(black, box(2.34, .3, .24, .04), 0, .03, 3.42); add(black, box(2.36, .05, .2, .01), 0, .19, 3.4); both(black, () => box(.3, .28, .5, .035), 1.06, .03, 3.22, 0, .22); mir(s => { for (let i = 0; i < 3; i++) { const x = .74 + i * .135; add(dark, cyl(.062, .02, 24), s * x, .04, 3.542, H); add(chrome, new THREE.TorusGeometry(.053, .007, 8, 26), s * x, .04, 3.553); add(refl, cyl(.05, .006, 24), s * x, .04, 3.553, H); add(i === 1 ? lampO : lampW, new THREE.SphereGeometry(.022, 12, 8), s * x, .04, 3.556); add(lens, new THREE.SphereGeometry(.05, 18, 8, 0, 6.3, 0, 1.2).rotateX(H).scale(1, 1, .3), s * x, .04, 3.553); } add(steel, new THREE.TorusGeometry(.05, .017, 10, 22), s * .33, .235, 3.44, 0, H); add(strap, new THREE.TorusGeometry(.055, .017, 10, 20, 5), s * .45, -.12, 3.55, 0, H); }); t.plate('ГРЯЗЬ 76', 0, .06, 3.548, .5, false); t.winch(-.115, 3.42, .9);
+  add(black, box(2.34, .3, .24, .04), 0, .03, 3.42); add(black, box(2.36, .05, .2, .01), 0, .19, 3.4); both(black, () => box(.3, .28, .5, .035), 1.06, .03, 3.22, 0, .22); mir(s => { for (let i = 0; i < 3; i++) { const x = .74 + i * .135; add(dark, cyl(.062, .02, 24), s * x, .04, 3.542, H); add(chrome, new THREE.TorusGeometry(.053, .007, 8, 26), s * x, .04, 3.553); add(refl, cyl(.05, .006, 24), s * x, .04, 3.553, H); add(i === 1 ? lampO : lampW, new THREE.SphereGeometry(.022, 12, 8), s * x, .04, 3.556); add(lens, new THREE.SphereGeometry(.05, 18, 8, 0, 6.3, 0, 1.2).rotateX(H).scale(1, 1, .3), s * x, .04, 3.553); } add(steel, new THREE.TorusGeometry(.05, .017, 10, 22), s * .6, .235, 3.44, 0, H); add(strap, new THREE.TorusGeometry(.055, .017, 10, 20, 5), s * .45, -.12, 3.55, 0, H); }); t.plate('ГРЯЗЬ 76', 0, .06, 3.548, .5, false);
   // козырёк с тремя оранжевыми огнями, фары-искатели, антенна, воздухозаборник
   prism(grey, [[-.86, 1.77, 1.42], [.86, 1.77, 1.42], [.8, 1.9, 1.12], [-.8, 1.9, 1.12]], .03); add(grey, box(1.72, .1, .1, .04), 0, 1.8, 1.41); for (const x of [-.22, 0, .22]) { add(black, box(.13, .03, .09, .012), x, 1.885, 1.2); add(lampO, box(.1, .04, .06, .015), x, 1.905, 1.205); } both(lampO, () => box(.09, .035, .05, .012), .72, 1.86, 1.2);
   tube(black, [-.98, .1, -.16], [-.98, 1.98, -.16], .06); add(black, cyl(.1, .95, 20), -.98, .95, -.16); for (let i = 0; i < 7; i++) add(steel, box(.012, .1, .02, .003), -1.082, .6 + i * .12, -.16); tube(black, [-.98, 1.98, -.16], [-.98, 2.1, -.28], .06);

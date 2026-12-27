@@ -1,7 +1,7 @@
 // Модель внедорожника: всё собрано из кода, без готовых моделей.
 import * as THREE from './lib/three.module.js';
-import { makeDriver } from './driver.js?v=20';
-import { RIMS } from './rims.js?v=20';
+import { makeDriver } from './driver.js?v=21';
+import { RIMS } from './rims.js?v=21';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from './lib/addons/geometries/RoundedBoxGeometry.js';
 export const LOW = { v: false };   // упрощённая геометрия для телефонов
@@ -162,7 +162,7 @@ export function buildCar(color = '#c8371c') {
     add(black, box(.16, .075, .03, .012), s * .6, -.012, 1.975); add(lampO, box(.13, .05, .03, .012), s * .6, -.012, 1.985); for (let i = -3; i <= 3; i++) add(lens, box(.004, .046, .006, .001), s * .6 + i * .017, -.012, 2.002); }
   // бамперы, лебёдка, крюки
   add(black, box(1.72, .15, .15, .03), 0, -.13, 2.05); both(black, () => box(.2, .13, .3, .03), .8, -.12, 1.95, 0, .35); tube(black, [.42, -.06, 2.1], [.36, .33, 2.06], .024); tube(black, [-.42, -.06, 2.1], [-.36, .33, 2.06], .024); tube(black, [.36, .33, 2.06], [-.36, .33, 2.06], .024);
-  add(steel, cyl(.05, .3, 18), 0, -.02, 2.06, 0, 0, Math.PI / 2); both(black, () => box(.09, .13, .14), .19, -.02, 2.06); add(steel, box(.26, .06, .025), 0, -.13, 2.135); both(steel, () => new THREE.TorusGeometry(.038, .011, 8, 18), .56, -.17, 2.13, 0, Math.PI / 2); both(lampW, () => cyl(.045, .03, 18), .66, -.12, 2.13, Math.PI / 2);
+  both(steel, () => new THREE.TorusGeometry(.038, .011, 8, 18), .56, -.17, 2.13, 0, Math.PI / 2); both(lampW, () => cyl(.045, .03, 18), .66, -.12, 2.13, Math.PI / 2);
   add(black, box(1.68, .13, .13, .03), 0, -.14, -2.02); both(steel, () => new THREE.TorusGeometry(.036, .011, 8, 18), .5, -.18, -2.09, 0, Math.PI / 2);
   // корма: дверь, фонари, номер
   add(dark, box(.012, .56, .01, .003), .52, .12, -1.958); add(dark, box(.012, .56, .01, .003), -.52, .12, -1.958); add(dark, box(1.04, .012, .01, .003), 0, -.14, -1.955);
@@ -195,8 +195,8 @@ export function buildCar(color = '#c8371c') {
   for (const x of [.6, .84]) tube(black, [x * .96, 1.16, -1.93], [x, -.05, -2.03], .012); for (let i = 0; i < 6; i++) { const y = .08 + i * .19; tube(black, [.59, y, -2.02 + i * .016], [.83, y, -2.02 + i * .016], .01); }
   add(black, box(.09, .07, .3, .01), 0, -.22, -2.05); tube(chrome, [0, -.2, -2.2], [0, -.12, -2.2], .012); add(chrome, new THREE.SphereGeometry(.027, 18, 12), 0, -.1, -2.2);
   for (const s of [1, -1]) { for (let i = 0; i < 5; i++) add(lens, box(.092, .004, .006, .001), s * .7, .155 + i * .022, -1.986); for (const [y, h] of [[.2, .12], [.1, .06], [.03, .06]]) add(chrome, box(.108, .004, .02, .001), s * .7, y - h / 2, -1.978); for (const y of [.265, -.01]) bolt(s * .7, y, -1.975, Math.PI / 2, 0, steel, .006); }
-  // лебёдка: трос, крюк, ролики; планка на решётке
-  for (let i = 0; i < 17; i++) add(chrome, new THREE.TorusGeometry(.052, .0065, 6, 22), -.128 + i * .016, -.02, 2.06, 0, Math.PI / 2 + .06); for (let i = -1; i <= 1; i += 2) add(chrome, cyl(.012, .075, 12), i * .09, -.13, 2.155); for (const y of [-.1, -.16]) add(chrome, cyl(.01, .2, 12), 0, y, 2.155, 0, 0, Math.PI / 2); add(strap, new THREE.TorusGeometry(.032, .01, 8, 20, 4.6), 0, -.2, 2.16); for (const x of [-.78, -.4, .4, .78]) bolt(x, -.085, 2.128, Math.PI / 2, 0, steel, .01); both(strap, () => new THREE.TorusGeometry(.034, .013, 10, 20), .56, -.21, 2.14, .3, Math.PI / 2);
+  // болты бампера, петли (лебёдка в winch.js)
+  for (const x of [-.78, -.4, .4, .78]) bolt(x, -.085, 2.128, Math.PI / 2, 0, steel, .01); both(strap, () => new THREE.TorusGeometry(.034, .013, 10, 20), .56, -.21, 2.14, .3, Math.PI / 2);
   // крыша: сетка, стяжки, сендтраки, топор, домкрат, корпус люстры, антенна
   for (let i = 1; i < 14; i++) tube(black, [-.68 + i * .097, ry + .004, .16], [-.68 + i * .097, ry + .004, -1.78], .0045); for (const z of [-1.52, -1.32]) { tube(strap, [.62, ry + .02, z], [.6, ry + .262, z], .009); tube(strap, [.6, ry + .262, z], [-.2, ry + .262, z], .009); tube(strap, [-.2, ry + .262, z], [-.22, ry + .02, z], .009); add(steel, box(.05, .03, .04, .006), .3, ry + .268, z); }
   for (const z of [-.18, -.4]) for (const q of [1, -1]) { tube(canvas, [-.44 - .12, ry + .18 - q * .12, z + (z > -.3 ? .078 : -.078)], [-.44 + .12, ry + .18 + q * .12, z + (z > -.3 ? .078 : -.078)], .008); tube(canvas, [-.57, ry + .36, z + q * .04], [-.33, ry + .36, z + q * .04], .009); } add(strap, cyl(.024, .03, 14), -.33, ry + .37, -.18); add(strap, cyl(.024, .03, 14), -.33, ry + .37, -.4);

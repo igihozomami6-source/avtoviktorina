@@ -1,16 +1,17 @@
 import * as THREE from './lib/three.module.js';
-import { buildTerrain, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=20';
-import { ZH } from './kili_land.js?v=20';
-import { Car, CFGS } from './physics.js?v=20';
-import { buildWinter } from './winter.js?v=20';
-import { buildRepair, createWheels, dent, undent } from './damage.js?v=20';
-import { makeWipers } from './wipers.js?v=20';
-import { carU, LOW, setWinter } from './carmodel.js?v=20';
-import { VEH } from './vehicles.js?v=20';
-import { buildWorld, U, camp } from './world.js?v=20';
-import { Post } from './post.js?v=20';
-import { createAudio } from './sound.js?v=20';
-import { createGarage } from './garage.js?v=20';
+import { buildTerrain, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=21';
+import { ZH } from './kili_land.js?v=21';
+import { Car, CFGS } from './physics.js?v=21';
+import { buildWinter } from './winter.js?v=21';
+import { buildRepair, createWheels, dent, undent } from './damage.js?v=21';
+import { makeWinch } from './winch.js?v=21';
+import { makeWipers } from './wipers.js?v=21';
+import { carU, LOW, setWinter } from './carmodel.js?v=21';
+import { VEH } from './vehicles.js?v=21';
+import { buildWorld, U, camp } from './world.js?v=21';
+import { Post } from './post.js?v=21';
+import { createAudio } from './sound.js?v=21';
+import { createGarage } from './garage.js?v=21';
 const $ = i => document.getElementById(i), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('rasputitsa.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('rasputitsa.' + k, JSON.stringify(v)); } catch { } } };
 const touch = matchMedia('(pointer:coarse)').matches && !matchMedia('(pointer:fine)').matches;
@@ -62,7 +63,7 @@ function setVehicle(k) {
   const old = car, place = old && { x: old.p[0], z: old.p[2], yaw: yawOf(), safe: old.safe }; if (model) scene.remove(model.group);
   veh = k; store.set('veh', k); model = models[k] ??= VEH[k].build(colorOf(k)); view = model.view; scene.add(model.group);
   const [lx, ly, lz] = view.lamps; spot.position.set(0, ly + .19, lz + .12); spot.target.position.set(0, ly - 1.66, lz + 14); tail.position.set(...view.tail); cone.children.forEach((m, i) => { m.position.set(i ? -lx : lx, ly, lz); m.scale.setScalar(view.beam); }); model.group.add(spot, spot.target, tail, cone); model.lampW.emissiveIntensity = spot.visible ? 5 : .1;
-  car = new Car(T, world.colliders, garage.cfg(CFGS[k], k)); car.tyre = garage.grip(k); garage.sync(); if (place) { car.reset(place.x, place.z, place.yaw); car.safe = place.safe; } setTyres(winter); snapCam = true; wheelIcons(); marks(); wip = model.wip ??= makeWipers(model); loadHarm();
+  car = new Car(T, world.colliders, garage.cfg(CFGS[k], k)); car.tyre = garage.grip(k); garage.sync(); if (place) { car.reset(place.x, place.z, place.yaw); car.safe = place.safe; } setTyres(winter); snapCam = true; wheelIcons(); marks(); wip = model.wip ??= makeWipers(model); model.wnc ??= makeWinch(model, k); loadHarm();
 }
 // зимняя резина: надевается у светящихся колёс перед снегом
 let tyres = null, winter = false, snowWarn = 0;
@@ -159,7 +160,8 @@ function syncCar(a) { const g = model.group; g.position.set(lerp(car.pp[0], car.
   car.wh.forEach((w, i) => { const m = model.wheels[i], c = Math.min(w.comp, car.C.travel); w.vy = lerp(w.vy ?? .1, w.off ? car.C.R * .62 : c, .5); m.position.set(w.x, car.C.attachY - car.C.L + w.vy, w.z); m.rotation.y = w.steer; m.userData.spin.rotation.x = w.ang * m.userData.side; const s = model.springs[i]; if (!s) return; const top = .02, y = m.position.y; s.position.set(w.x * .68, (top + y) / 2, w.z); s.scale.y = Math.max(.1, top - y); });
   for (let i = 0; i < model.axles.length; i++) { const l = model.wheels[i * 2], r = model.wheels[i * 2 + 1], x = model.axles[i]; x.position.set(0, (l.position.y + r.position.y) / 2, l.position.z); x.rotation.z = Math.atan2(l.position.y - r.position.y, car.C.wheels[0][0] * 2); }
   model.update(car.steer); carU.uT.value = U.uT.value; const br = car.brk > .05 || inp.hand; model.lampR.emissiveIntensity = br ? 4.5 : .9; tail.intensity = br ? 1.3 : .4; model.revL.emissiveIntensity = car.dir < 0 && car.thr > .05 ? 3 : 0;
-  if (car.winch) { v1.set(...view.hook).applyQuaternion(g.quaternion).add(g.position); const b = new THREE.Vector3(car.winch.x, car.winch.y, car.winch.z), d = b.clone().sub(v1); winchLine.visible = true; winchLine.position.copy(v1).addScaledVector(d, .5); winchLine.scale.y = d.length(); winchLine.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); } else winchLine.visible = false; }
+  { const f = model.wnc.far; model.wnc.tick(car.winch); if (car.winch) scene.add(f); f.visible = !!car.winch; for (const q in models) if (models[q] !== model && models[q].wnc) models[q].wnc.far.visible = false; }
+  if (car.winch) { v1.set(...view.hook).applyQuaternion(g.quaternion).add(g.position); const b = new THREE.Vector3(car.winch.x, car.winch.y, car.winch.z), d = b.clone().sub(v1); winchLine.visible = true; winchLine.position.copy(v1).addScaledVector(d, .5); winchLine.scale.y = d.length(); winchLine.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); model.wnc.far.position.copy(b).addScaledVector(d, -.17); model.wnc.far.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d); } else winchLine.visible = false; }
 let snapCam = true, cy = 0; const cp = new THREE.Vector3(), ct = new THREE.Vector3(); let shake = 0;
 // из кабины стекло почти прозрачное, снаружи тонировка
 function tint() { if (model.tint === undefined) { model.tint = null; model.group.traverse(o => { if (o.material?.name === 'tint') model.tint = o.material; }); } if (model.tint) model.tint.opacity = camMode === 2 && playing ? .12 : .96; model.group.userData.drv?.cab(camMode === 2 && playing); }

@@ -1,8 +1,8 @@
 // Багги: трубчатый каркас, два ковша, мотор сзади, длинные рычаги и пружины наружу.
 import * as THREE from './lib/three.module.js';
-import { makeDriver } from './driver.js?v=20';
-import { kit, makeWheel } from './carmodel.js?v=20';
-import { tools } from './vehicles.js?v=20';
+import { makeDriver } from './driver.js?v=21';
+import { kit, makeWheel } from './carmodel.js?v=21';
+import { tools } from './vehicles.js?v=21';
 const PI = Math.PI, H = PI / 2;
 const num = (K, t) => { const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#f2efe6'; g.beginPath(); g.ellipse(256, 128, 150, 112, 0, 0, 7); g.fill(); g.strokeStyle = '#111'; g.lineWidth = 9; g.stroke(); g.fillStyle = '#111'; g.font = 'italic 900 168px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 248, 138); const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; return K.dirty(new THREE.MeshStandardMaterial({ map: x, transparent: true, roughness: .5, polygonOffset: true, polygonOffsetFactor: -2 }), .8); };
 class Helix extends THREE.Curve { constructor(r, n) { super(); this.r = r; this.n = n; } getPoint(t, o = new THREE.Vector3()) { const a = t * this.n * PI * 2; return o.set(Math.cos(a) * this.r, t - .5, Math.sin(a) * this.r); } }
@@ -29,7 +29,7 @@ export function buildBuggy(color = '#e08a12') {
   prism(K.glassF, [[-.52, .36, .71], [.52, .36, .71], [.505, .62, .52], [-.505, .62, .52]], .012); tube(black, [-.51, .63, .515], [.51, .63, .515], .009); // прозрачный ветровой щиток
   // люстра на крыше, дуга спереди с буксиром и лебёдкой
   add(black, box(.98, .085, .08, .02), 0, 1.17, .1); for (let i = 0; i < 12; i++) { const x = -.44 + i * .08; add(refl, box(.068, .06, .01, .003), x, 1.17, .142); add(lampW, new THREE.SphereGeometry(.013, 10, 8), x, 1.17, .15); } add(lens, box(.96, .07, .008, .003), 0, 1.17, .16);
-  loop(pipe, [[-.36, .02, 1.98], [.36, .02, 1.98], [.3, -.2, 1.94], [-.3, -.2, 1.94]], .024); for (const s of [1, -1]) { tube(pipe, [s * .34, .02, 1.98], [s * .3, .06, 1.76], .02); tube(pipe, [s * .3, -.2, 1.94], [s * .3, -.17, 1.76], .02); } t.winch(-.08, 1.9, .72);
+  loop(pipe, [[-.36, .02, 1.98], [.36, .02, 1.98], [.3, -.2, 1.94], [-.3, -.2, 1.94]], .024); for (const s of [1, -1]) { tube(pipe, [s * .34, .02, 1.98], [s * .3, .06, 1.76], .02); tube(pipe, [s * .3, -.2, 1.94], [s * .3, -.17, 1.76], .02); }
   // салон: ковши, ремни, приборы, водитель
   add(dark, box(1.02, .03, 1.3, .01), 0, -.14, .05); add(plastic, box(1.02, .15, .2, .05), 0, .3, .63); add(plastic, box(.26, .13, .1, .03), .3, .42, .56, -.3); add(dial, box(.17, .08, .008, .003), .3, .425, .508, -.3); add(dial, box(.13, .07, .008, .003), -.02, .33, .524); for (let i = 0; i < 5; i++) add(chrome, cyl(.006, .03, 8), -.28 + i * .045, .33, .52, H); add(plastic, box(.12, .16, .55, .03), 0, -.04, -.05); tube(steel, [.06, .02, .1], [.08, .2, .06], .009); add(plastic, new THREE.SphereGeometry(.024, 12, 10), .08, .21, .06);
   for (const x of [.29, -.29]) { add(leather, box(.4, .1, .42, .04), x, -.02, -.1, -.12); add(plastic, box(.44, .62, .06, .04), x, .3, -.42, -.16); add(leather, box(.38, .56, .08, .04), x, .3, -.37, -.16); for (const e of [-.19, .19]) { add(plastic, box(.05, .5, .16, .02), x + e, .3, -.33, -.16); add(plastic, box(.05, .12, .4, .02), x + e, .04, -.1); } add(leather, box(.23, .15, .08, .035), x, .66, -.45, -.1); for (const e of [-.07, .07]) add(strap, box(.045, .5, .012, .003), x + e, .34, -.315, -.16); add(chrome, box(.05, .05, .015, .004), x, .1, -.28); }
