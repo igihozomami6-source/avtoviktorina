@@ -1,12 +1,12 @@
 // Живность, прохожие и столбики: ходят, шарахаются от машины, а при ударе разлетаются на куски.
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries, mergeVertices } from './lib/addons/utils/BufferGeometryUtils.js';
-import { HALF, FORD, MAP, WATER, groundH, heightAt } from './terrain.js?v=21';
-import { SPEC, inject, BAKED, loadBeasts } from './animals.js?v=21';
-import { human, HUMANS, HPAT, HBUMP } from './human.js?v=21';
+import { HALF, FORD, MAP, WATER, groundH, heightAt } from './terrain.js?v=22';
+import { SPEC, inject, BAKED, loadBeasts } from './animals.js?v=22';
+import { human, HUMANS, HPAT, HBUMP, loadHeads } from './human.js?v=22';
 const HUMAN = { has: k => k in HUMANS }, HS = { pat: HPAT, bump: HBUMP }, model = (k, lite) => HUMAN.has(k) ? human(HUMANS[k], lite) : SPEC[k](lite);
-import { buildRag, skeleton } from './ragdoll.js?v=21';
-import { carU } from './carmodel.js?v=21';
+import { buildRag, skeleton } from './ragdoll.js?v=22';
+import { carU } from './carmodel.js?v=22';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), V = THREE.Vector3;
 //           шаг: длина, скорость бега, радиус, испуг, пасётся, масса
 const INFO = { elephant: [1.6, 5.2, 1.6, 13, .15, 4500], giraffe: [2.1, 8, 1, 14, 0, 1100], zebra: [1.1, 9, .7, 14, 1, 330], gnu: [1.1, 8.5, .7, 13, 1, 240], gazelle: [.9, 11, .45, 16, 1, 30], buffalo: [1.1, 7, .95, 11, 1, 800], eland: [1.2, 8, .8, 14, 1, 550], lion: [1, 8, .65, 9, 0, 190], hippo: [1, 5, 1, 12, 0, 2600],
@@ -20,7 +20,7 @@ const HERDS = {
   village: [['cow', .135, 14, 7, 5, 1], ['dog', .03, 5, 3, 2, 1], ['dog', .085, -5, 3, 2, 1], ['cow', .19, -13, 6, 4], ['boar', .3, 13, 5, 6, 1], ['moose', .42, -14, 5, 2, 1], ['bear', .56, 14, 4, 1, 1], ['boar', .68, 13, 5, 5, 1], ['moose', .8, 14, 5, 2, 1], ['cow', .965, -13, 7, 5, 1]],
   arh: [['horse', .1, 7, 2, 1], ['dog', .06, 6, 3, 2, 1], ['dog', .35, -6, 3, 3, 1], ['horse', .5, -7, 3, 2], ['dog', .72, 6, 3, 2, 1], ['horse', .85, 7, 2, 1]] };
 HERDS.aco = [['mule', .0145, -17, 6, 5], ['guanaco', .05, -18, 13, 8], ['guanaco', .072, 20, 14, 9, 1], ['mule', .098, -9, 5, 5, 1], ['guanaco', .125, -20, 12, 7, 1], ['guanaco', .178, 20, 13, 9, 1], ['mule', .205, -17, 6, 5], ['guanaco', .238, -20, 13, 8, 1], ['mule', .285, -8, 5, 6, 1], ['guanaco', .318, 18, 12, 7, 1], ['mule', .395, -7, 4, 4, 1], ['mule', .4305, -10, 6, 7], ['guanaco', .55, 18, 10, 4, 1]];
-export const loadHerds = () => loadBeasts((HERDS[MAP.id] || []).map(h => h[0])); // модели только тех зверей, что живут на этой трассе
+export const loadHerds = () => Promise.all([loadBeasts((HERDS[MAP.id] || []).map(h => h[0])), loadHeads(['hiker0', 'hiker1', 'hiker2', ...(WALK[MAP.id] || []).flatMap(w => [...Array(w[1]).keys()].map(i => w[0] + i))])]); // модели только тех зверей, что живут на этой трассе
 const WALK = { aco: [['ranger', 2, [.008, .0095, .201, .203, .4215, .4245, .4275], 4], ['hiker', 4, [.011, .0185, .03, .036, .062, .099, .15, .197, .199, .2045, .232, .272, .286, .325, .37, .4205, .4225, .4235, .426, .4285, .431, .4345, .478, .505, .53, .5325, .574, .577, .6, .624, .626, .6275, .665, .7, .7025, .745, .77, .794, .797, .845, .87, .905, .935, .952, .975, .986], 3]], kili: [['ranger', 2, [.003, .009, .012, .29, .303, .308], 4], ['hiker', 4, [.32, .355, .385, .41, .424, .44, .47, .5, .54, .553, .57, .61, .655, .67, .7, .74, .765, .775, .8, .835, .87, .9, .93, .96, .985], 3]],
   elb: [['hiker', 4, [.008, .012, .0165, .021, .026, .032, .1, .155, .24, .297, .31, .385, .395, .405, .415, .47, .513, .553, .56, .566, .572, .578, .62, .655, .7, .735, .775, .8, .83, .868, .895, .93, .955, .985], 3]],
   forest: [['pick', 2, [.02, .1, .2, .3, .36, .46, .57, .68, .78, .9], 3.1]], village: [['vil', 4, [.008, .016, .024, .032, .04, .048, .056, .064, .072, .08, .088, .096, .104, .112, .12, .98, .99], 3.2], ['pick', 2, [.25, .36, .5, .62, .75, .88], 3.1]],

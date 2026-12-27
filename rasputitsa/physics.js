@@ -1,6 +1,6 @@
 // Физика внедорожника: твёрдое тело с 6 степенями свободы, 4 независимых колеса,
 // раздатка и блокировки, скольжение шин, продавливание грунта, вода, лебёдка, столкновения.
-import { HALF, WATER, BRIDGE, heightAt, deformAt, surfaceAt, stamp, inRiver, onBridge } from './terrain.js?v=21';
+import { HALF, WATER, BRIDGE, heightAt, deformAt, surfaceAt, stamp, inRiver, onBridge } from './terrain.js?v=22';
 const G = 9.81, DT = 1 / 240;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 // Машины: размеры, масса, подвеска, мотор. Колёса: x + влево, z + вперёд, сначала передняя ось
@@ -99,7 +99,7 @@ export class Car {
     const maxS = C.maxS / (1 + Math.max(0, Math.abs(vf) - 4) * .085);
     // в заносе колёса сами доворачивают в сторону движения, как от стабилизирующего момента на настоящем руле
     const vs = v[0] * R[0] + v[1] * R[3] + v[2] * R[6], slide = vf > 5 ? Math.atan2(vs, vf) : 0, tgt = clamp(inp.steer * maxS + clamp(slide, -.5, .5) * .55 * clamp((vf - 5) / 5, 0, 1) * (slide * inp.steer < 0 ? 1 - Math.abs(inp.steer) : 1) + this.bent(), -C.maxS, C.maxS); this.steer += clamp(tgt - this.steer, -DT * (C.sr || 1.7), DT * (C.sr || 1.7));
-    const tr = this.lowRange ? C.low : 1, na = nw - this.lost(), omAvg = this.wh.reduce((a, w) => a + w.om, 0) / na;
+    const tr = this.lowRange ? C.low : 1, na = nw - this.lost(), omAvg = this.wh.reduce((a, w) => a + w.om, 0) / Math.max(1, na);
     const g = this.dir < 0 ? C.rev : C.gears[this.gear - 1], ratio = g * C.final * tr;
     const er = Math.abs(omAvg) * ratio * 9.549, slipRpm = C.idle + this.thr * 1500 * rs / (this.gear > 1 ? 1.6 : 1), tgtR = Math.max(er, slipRpm);
     this.rpm += (tgtR - this.rpm) * Math.min(1, DT * 14); if (this.stalled > 0) this.rpm *= .97;
@@ -135,7 +135,7 @@ export class Car {
       const x = this.p[0] + w.r[0], z = this.p[2] + w.r[2], y = w.c[1] - C.R; w.cp = [x, y, z]; if (w.off) { w.slip = w.sx = w.sy = w.grip = w.depth = w.om = w.water = 0; continue; }
       const inW = inRiver(x, z, 17) ? clamp((WATER - y) / (2 * C.R), 0, 1) : 0; w.water = inW;
       let Tb = this.brk * C.brk[w.i < 2 ? 0 : 1] + (inp.hand && w.i > 1 ? C.hand : 0), K = 0, vx = 0, Fx = 0, Fy = 0;
-      const I = C.Iw + C.Ie * ratio * ratio * (this.thr > .05 ? 1 : .4); let Tq = Te / na + kl * omAvg;
+      const I = C.Iw + C.Ie * ratio * ratio * (this.thr > .05 ? 1 : .4); let Tq = Te / Math.max(1, na) + kl * omAvg;
       if (w.contact && w.N > 0) {
         any++; const s = surfaceAt(T, x, z, y, w.surf), e = .16, so = s.sink > .03 ? s.sink * .42 : 0;
         const nx = this.softY(x - e, z, y + .5, near, so) - this.softY(x + e, z, y + .5, near, so), nz = this.softY(x, z - e, y + .5, near, so) - this.softY(x, z + e, y + .5, near, so), nl = 1 / Math.hypot(nx, nz, 2 * e), n = [clamp(nx * nl, -.75, .75), 2 * e * nl, clamp(nz * nl, -.75, .75)];

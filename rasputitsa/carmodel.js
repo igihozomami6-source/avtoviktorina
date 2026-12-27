@@ -1,11 +1,11 @@
 // Модель внедорожника: всё собрано из кода, без готовых моделей.
 import * as THREE from './lib/three.module.js';
-import { makeDriver } from './driver.js?v=21';
-import { RIMS } from './rims.js?v=21';
+import { makeDriver } from './driver.js?v=22';
+import { RIMS } from './rims.js?v=22';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from './lib/addons/geometries/RoundedBoxGeometry.js';
 export const LOW = { v: false };   // упрощённая геометрия для телефонов
-export const carU = { uMud: { value: .12 }, uWet: { value: 1 }, uT: { value: 0 }, uBlood: { value: 0 }, uSnow: { value: 0 }, uWin: { value: 1 } }; // uWin: насколько грязны стёкла, падает от омывателя
+export const carU = { uMud: { value: .12 }, uWet: { value: 1 }, uT: { value: 0 }, uBlood: { value: 0 }, uSnow: { value: 0 }, uWin: { value: 1 }, uChar: { value: 0 } }; // uWin: насколько грязны стёкла, падает от омывателя
 // зимняя резина: шипы и надпись на боковине видны, когда она надета
 const WIN = []; export const setWinter = v => { for (const f of WIN) f(v); };
 const NOISE = `float h31(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -21,9 +21,9 @@ vec2 runs(vec2 p,float t,float w){float c=floor(p.x*16.),h=h31(vec3(c,3.,1.));if
 export function dirtyM(m, k = 1, wheel = false, kind = 0, ms = 1) {
   const gls = kind === 2 || kind === 4, ws = kind === 4 ? m.userData.ws = { uWp: { value: new THREE.Vector4(0, 1, .6, .6) }, uWa: { value: 1.7 }, uWg: { value: new THREE.Vector4() }, uWb: { value: new THREE.Vector3() } } : null;
   m.onBeforeCompile = s => {
-    s.uniforms.uMud = carU.uMud; s.uniforms.uWet = carU.uWet; s.uniforms.uDT = carU.uT; s.uniforms.uBlood = carU.uBlood; s.uniforms.uSnow = carU.uSnow; s.uniforms.uWin = carU.uWin; if (ws) Object.assign(s.uniforms, ws);
+    s.uniforms.uMud = carU.uMud; s.uniforms.uWet = carU.uWet; s.uniforms.uDT = carU.uT; s.uniforms.uBlood = carU.uBlood; s.uniforms.uSnow = carU.uSnow; s.uniforms.uWin = carU.uWin; s.uniforms.uChar = carU.uChar; if (ws) Object.assign(s.uniforms, ws);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOP;varying vec3 vON;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP=position;vON=normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uMud,uWet,uBlood,uSnow;varying vec3 vOP;varying vec3 vON;float gMud;uniform float uDT;uniform mat3 normalMatrix;uniform float uWin;' + (ws ? 'uniform vec4 uWp,uWg;uniform vec3 uWb;uniform float uWa;' : '') + NOISE + (kind ? DROPS : ''))
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uMud,uWet,uBlood,uSnow;varying vec3 vOP;varying vec3 vON;float gMud;uniform float uDT;uniform mat3 normalMatrix;uniform float uWin,uChar;' + (ws ? 'uniform vec4 uWp,uWg;uniform vec3 uWb;uniform float uWa;' : '') + NOISE + (kind ? DROPS : ''))
       .replace('#include <color_fragment>', ws ? `#include <color_fragment>
       {vec2 r=vec2(uWp.z-abs(vOP.x),(vOP.y-uWp.x)*uWp.y);float ln=length(r)/uWp.w,an=atan(r.y,r.x),ins=smoothstep(1.02,.99,ln)*smoothstep(.2,.24,ln)*smoothstep(uWa+.02,uWa-.01,an)*smoothstep(-.05,.02,an);
       float cu=abs(uWg.w),bh=uWg.w==0.?0.:uWg.w>0.?step(an,cu):step(cu,an);float M=mix(uWg.x,mix(uWg.y,uWg.z,bh),ins),B=mix(uWb.x,mix(uWb.y,uWb.z,bh),ins);
@@ -36,7 +36,7 @@ export function dirtyM(m, k = 1, wheel = false, kind = 0, ms = 1) {
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.082,.052,.031)*(.65+n*.8),gMud);
       if(uSnow>.002){float sl=${wheel ? '.62' : `lo*.95+smoothstep(.55,.95,vON.y)*.34+smoothstep(-.6,-2.,vOP.z*${ms.toFixed(2)})*.2`},s2=smoothstep(.0,.13,(sl*uSnow*1.5-n*1.05+.05)*${k.toFixed(2)});diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.68,.75)*(.8+.4*n),s2);gMud=max(gMud,s2);}
       if(uBlood>.001){float fz=${gls ? 'uWin*' : ''}${wheel ? '.55' : `smoothstep(-.2,1.9,vOP.z*${ms.toFixed(2)})`},bn=n3(vOP*5.3)*.55+n3(vOP*vec3(17.,8.,17.))*.45,bd=smoothstep(.0,.07,uBlood*fz*.62-.72+bn*.75)+smoothstep(.70,.74,n3(vOP*31.)*.75+n3(vOP*13.)*.25+uBlood*.09)*step(.12,uBlood*fz);bd=min(1.,bd);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.006,.005)*(.6+n*.8),bd*.93);gMud=max(gMud*(1.-bd),bd*.5);}}`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.62,gMud);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif(uChar>0.){float ch=smoothstep(0.,.25,uChar*1.25-n3(vOP*2.3)*.6-n3(vOP*8.)*.3+.1*uChar);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.012,.011,.01)*(.6+1.6*n3(vOP*17.)),ch);gMud=max(gMud,ch);}roughnessFactor=mix(roughnessFactor,.62,gMud);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor*=1.-gMud;')
       .replace('#include <normal_fragment_maps>', kind ? `
       {vec3 on=normalize(vON),q=on;float w=length(fwidth(vOP));vec3 an=abs(on);vec2 uv=an.x>an.y&&an.x>an.z?vOP.zy:an.y>an.z?vOP.xz:vOP.xy;
@@ -49,7 +49,7 @@ export function dirtyM(m, k = 1, wheel = false, kind = 0, ms = 1) {
       vec3 base=normalize(normalMatrix*normalize(q));if(dot(base,normal)<0.)base=-base;normal=base;nonPerturbedNormal=normalize(base+normalize(normalMatrix*vec3(1.,0.,0.))*dv.x+normalize(normalMatrix*vec3(0.,1.,0.))*dv.y+normalize(normalMatrix*vec3(0.,0.,1.))*dv.z);
       ${gls ? 'normal=nonPerturbedNormal;diffuseColor.a=mix(diffuseColor.a,min(1.,diffuseColor.a+.12),gl);' : ''}}` : '#include <normal_fragment_maps>')
     if (m.isMeshPhysicalMaterial) s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=1.-gMud;');
-  }; m.customProgramCacheKey = () => 'dirty3' + k + wheel + kind + ms + m.type; return m;
+  }; m.customProgramCacheKey = () => 'dirty4' + k + wheel + kind + ms + m.type; return m;
 }
 // материалы и сборка деталей, общие для всех машин
 export function kit(color, pk = 1, ms = 1) {
