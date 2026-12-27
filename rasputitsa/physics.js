@@ -1,6 +1,6 @@
 // Физика внедорожника: твёрдое тело с 6 степенями свободы, 4 независимых колеса,
 // раздатка и блокировки, скольжение шин, продавливание грунта, вода, лебёдка, столкновения.
-import { HALF, WATER, BRIDGE, heightAt, deformAt, surfaceAt, stamp, inRiver, onBridge, brookAt } from './terrain.js?v=33';
+import { HALF, WATER, BRIDGE, heightAt, deformAt, surfaceAt, stamp, inRiver, onBridge, brookAt } from './terrain.js?v=34';
 const G = 9.81, DT = 1 / 240;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 // Машины: размеры, масса, подвеска, мотор. Колёса: x + влево, z + вперёд, сначала передняя ось
@@ -221,6 +221,7 @@ export class Car {
       if (-vn > 5 && this.n - this.ht > 40) { this.ht = this.n; const x = -vn; let wi = -1, wd = 9; for (const w of wh) { const d = Math.hypot(w.x - qx, w.z - qz - C.cz); if (!w.off && d < wd) { wd = d; wi = w.i; } } this.hurt(((x - 5) / 13) ** 1.2 * .9 / Math.sqrt(Math.max(1, ms)), [qx, .05, qz + C.cz], [dx, 0, dz], x, wd < 1.05 + C.R - .43 ? wi : -1, x > 10.5 ? 1 : Math.max(0, (x - 6.5) / 6)); }
       const t = [-n[2], 0, n[0]], vt = vc[0] * t[0] + vc[2] * t[2], [jt, ct] = imp(t, vt, 0); ap(t, clamp(jt, -.35 * j, .35 * j), ct);
     }
+    this.mate?.(this); // машина друга: coop.js
     for (let i = 0; i < 3; i++) this.p[i] += v[i] * DT;
     const lim = HALF - 14; for (const i of [0, 2]) if (Math.abs(this.p[i]) > lim) { this.p[i] = Math.sign(this.p[i]) * lim; v[i] *= -.1; }
     const [x, y, z, w] = this.q, [a, b, c] = this.w.map(k => k * DT * .5); let q = [x + a * w + b * z - c * y, y + b * w + c * x - a * z, z + c * w + a * y - b * x, w - a * x - b * y - c * z]; const nq = 1 / Math.hypot(...q); this.q = q.map(k => k * nq);

@@ -1,8 +1,8 @@
 // Гараж: игровые монеты, магазин (цвет, шины, диски, двигатель) и профиль игрока.
 // Всё хранится в этом браузере. Настоящих денег здесь нет.
 import * as THREE from './lib/three.module.js';
-import { kit, makeWheel } from './carmodel.js?v=33';
-import { VEH } from './vehicles.js?v=33';
+import { kit, makeWheel } from './carmodel.js?v=34';
+import { VEH } from './vehicles.js?v=34';
 
 const PAINT = [
   { id: 'stock', n: 'Заводской', p: 0 },
@@ -124,7 +124,7 @@ export function createGarage({ store, ctx, heightAt, best, setVehicle, changed, 
   return {
     // ремонт на трассе: берёт цену, а если монет меньше, то сколько есть
     pay: n => { const p = Math.min(n, G.coins); G.coins -= p; save(); chip(); return p; }, word,
-    cfg, grip, show, sync: () => { show(); if (open) draw(); }, state: G,
+    cfg, grip, show, dress: (m, k, f) => { paint(m, k, f.paint); wheels(m, k, item('tyre', f.tyre).id, item('rim', f.rim).id); }, sync: () => { show(); if (open) draw(); }, state: G,
     point: () => earn(PAY.point), finish: (rec, climb) => earn(PAY.point + (climb ? PAY.climb : PAY.lap) + (rec ? PAY.record : 0)),
     // камера гаража: для цвета вся машина, для шин и дисков переднее колесо
     cam(cam, T, view, yaw, ox, oy, zoom) { if (!open) return false; const { model } = ctx(), wide = innerWidth > innerHeight, near = tab === 'tyre' || tab === 'rim' || tab === 'susp', w = model.wheels[0], big = view.menu / 5.6;

@@ -1,5 +1,5 @@
 // Рельеф горных трасс («Килиманджаро», «Эльбрус»): длинный подъём по серпантину. Сначала считается профиль дороги, потом склон натягивается на неё.
-import { groundH, N, CELL, HALF, SIZE, DN, DC, DW, DMAX, DZERO, FORD, BRIDGE, MAP, noise, fbm, smooth, stamp, spline, TRAIL, brookBend } from './terrain.js?v=33';
+import { groundH, N, CELL, HALF, SIZE, DN, DC, DW, DMAX, DZERO, FORD, BRIDGE, MAP, noise, fbm, smooth, stamp, spline, TRAIL, brookBend } from './terrain.js?v=34';
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t;
 export let CLOUD = 176;                                   // высота моря облаков
 // границы поясов по высоте: саванна | дождевой лес | вереск | каменная пустыня | снег
