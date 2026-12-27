@@ -1,5 +1,5 @@
 // Рельеф, дороги, реки и поверхности. Чистый JS без графики: им пользуются и физика, и рендер.
-import { buildKili, zoneAt, elbRiver } from './kili_land.js?v=28';
+import { buildKili, zoneAt, elbRiver } from './kili_land.js?v=29';
 export let N = 1025, CELL = 0.6, SIZE = (N - 1) * CELL, HALF = SIZE / 2;
 export const DN = 4096, DW = 614.4, DC = DW / DN;            // карта колеи: 15 см на ячейку
 export const DMAX = 0.62, DZERO = 0.12;            // глубина = v/255*DMAX - DZERO

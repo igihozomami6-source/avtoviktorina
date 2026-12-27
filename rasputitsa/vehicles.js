@@ -1,9 +1,11 @@
 // Список машин и общие приёмы сборки деталей. Сами модели: carmodel.js (внедорожник) и real.js (по фото настоящих машин).
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { buildCar } from './carmodel.js?v=28';
-import { buildBuggy } from './buggy.js?v=28';
-import { buildSobol, buildPorsche, buildUral } from './real.js?v=28';
+import { buildCar } from './carmodel.js?v=29';
+import { buildBuggy } from './buggy.js?v=29';
+import { buildSobol, buildPorsche, buildUral } from './real.js?v=29';
+import { buildRam } from './ram.js?v=29';
+import { buildWrangler } from './wrangler.js?v=29';
 const PI = Math.PI, H = PI / 2;
 // общие приёмы поверх набора деталей
 export function tools(K, mid) {
@@ -37,5 +39,7 @@ export const VEH = {
   truck: { n: 'Урал NEXT 6×6', d: 'Тяжёлый, пройдёт почти везде', col: '#4b5638', build: buildUral },
   sedan: { n: 'Porsche 911 Dakar', d: 'Быстрый, полный привод, цепляет днищем', col: '#9fb0b2', build: buildPorsche },
   sobol: { n: 'Соболь 4×4', d: 'Двойная кабина, борт с тентом', col: '#555b45', build: buildSobol },
-  buggy: { n: 'Багги', d: 'Лёгкий и прыгучий, длинный ход подвески', col: '#e08a12', build: buildBuggy }
+  buggy: { n: 'Багги', d: 'Лёгкий и прыгучий, длинный ход подвески', col: '#e08a12', build: buildBuggy },
+  ram: { n: 'Ram 1500 TRX', d: 'Компрессорный V8, 702 л.с., длинный ход подвески, широкий', col: '#a3150f', build: buildRam },
+  jeep: { n: 'Wrangler Rubicon', d: 'Два неразрезных моста, блокировки и самая короткая понижайка', col: '#5f9c18', build: buildWrangler }
 };

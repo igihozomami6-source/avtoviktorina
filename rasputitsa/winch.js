@@ -2,7 +2,7 @@
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from './lib/addons/geometries/RoundedBoxGeometry.js';
-import { dirtyM } from './carmodel.js?v=28';
+import { dirtyM } from './carmodel.js?v=29';
 const H = Math.PI / 2, V = THREE.Vector3;
 // место барабана, масштаб, вынос клюза вниз и вперёд, площадка
 const AT = {
@@ -10,6 +10,8 @@ const AT = {
   truck: { p: [0, .3, 3.44], k: 1.22, f: [-.015, .125], solo: 1 },
   sedan: { p: [0, -.225, 2.3], k: .74, f: [-.02, .13], tray: [.62, .5] },
   sobol: { p: [0, -.24, 2.45], k: .95, f: [-.125, .13], bar: 1.5 },
+  jeep: { p: [0, -.02, 2.262], k: .86, f: [-.16, .118] },
+  ram: { p: [0, -.062, 2.8], k: .74, f: [-.01, .125] },
   buggy: { p: [0, -.075, 1.93], k: .84, f: [-.02, .125] } };
 let M; const mats = () => M ??= { black: dirtyM(new THREE.MeshStandardMaterial({ color: '#1a1b1d', roughness: .5, metalness: .35 }), .7), gray: dirtyM(new THREE.MeshStandardMaterial({ color: '#50545a', roughness: .42, metalness: .75 }), .6), steel: new THREE.MeshStandardMaterial({ color: '#c3c8cc', roughness: .28, metalness: .95 }), rope: new THREE.MeshStandardMaterial({ color: '#b9bdbf', roughness: .42, metalness: .8 }), red: new THREE.MeshStandardMaterial({ color: '#c4180f', roughness: .42, metalness: .15 }) };
 const box = (x, y, z, r = .008) => new RoundedBoxGeometry(x, y, z, 2, Math.min(r, x / 2.1, y / 2.1, z / 2.1)), cyl = (r, l, s = 28, r2 = r) => new THREE.CylinderGeometry(r, r2, l, s).rotateZ(H);

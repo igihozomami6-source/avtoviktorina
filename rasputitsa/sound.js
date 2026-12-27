@@ -7,6 +7,8 @@ export const ENGINES = {
   sedan: { cyl: 6, banks: 2, odd: .05, pipe: [.95, 1.12], fb: .70, fc: [900, 4600], dz: 0, turbo: .55, mech: .16, rough: .10, drive: 2.3, at: [850, 1500, 2500, 3800, 5400, 7100], vol: .92, whine: .5, bov: 1 },
   sobol: { cyl: 4, banks: 1, odd: .07, pipe: [2.3, 3.0], fb: .55, fc: [600, 1900], dz: .9, turbo: .8, mech: .16, rough: .2, drive: 1.6, at: [700, 1100, 1700, 2400, 3200, 4100], vol: .95, whine: .9 },
   truck: { cyl: 6, banks: 1, odd: .05, pipe: [3.4, 4.3], fb: .66, fc: [380, 1500], dz: 1.15, turbo: 1, mech: .2, rough: .2, drive: 2, at: [560, 850, 1200, 1650, 2150, 2800], vol: 1.15, whine: 1.2, air: 1 },
+  ram: { cyl: 8, banks: 2, odd: .2, pipe: [2.1, 2.7], fb: .72, fc: [620, 3000], dz: 0, turbo: .75, mech: .16, rough: .24, drive: 2.5, at: [700, 1250, 2100, 3300, 4800, 6300], vol: 1.1, whine: 1.3 },
+  jeep: { cyl: 4, banks: 1, odd: .06, pipe: [1.9, 2.4], fb: .6, fc: [620, 2700], dz: 0, turbo: .7, mech: .14, rough: .16, drive: 1.6, at: [700, 1200, 2000, 3000, 4200, 5600], vol: .95, whine: .9, bov: 1 },
   buggy: { cyl: 3, banks: 1, odd: .05, pipe: [.62, .8], fb: .7, fc: [850, 4300], dz: 0, turbo: .55, mech: .26, rough: .14, drive: 2.2, at: [1300, 2200, 3400, 4900, 6500, 8200], vol: .9, whine: 1.1, bov: 1 } };
 const noise = () => rnd() * 2 - 1;
 export function engineLoop(E, rpm, load) {
@@ -46,7 +48,7 @@ export function createAudio({ get, map }) {
   const wet = !map.kili; let V = null, loops = {}, cur = null, G = null, SL = null;
   const A = { c: null, on: false, spool: 0, bt: 0, pthr: 0, n: 0, lastGear: 1, hist: {},
     // считается заранее, до первого нажатия, чтобы «Поехали» не подвисало
-    prep(k) { const E = ENGINES[k] || ENGINES.suv; loops[k] ??= E.at.map(r => [engineLoop(E, r, 0), engineLoop(E, r, 1)]); if (!G) { G = {}; for (const t in COUNT) G[t] = Array.from({ length: COUNT[t] }, () => GRAINS[t](rnd)); SL = slush(); } import('./voices.js?v=28').then(m => { V = m.VOICES; if (this.c) this.decode(); }).catch(() => {}); },
+    prep(k) { const E = ENGINES[k] || ENGINES.suv; loops[k] ??= E.at.map(r => [engineLoop(E, r, 0), engineLoop(E, r, 1)]); if (!G) { G = {}; for (const t in COUNT) G[t] = Array.from({ length: COUNT[t] }, () => GRAINS[t](rnd)); SL = slush(); } import('./voices.js?v=29').then(m => { V = m.VOICES; if (this.c) this.decode(); }).catch(() => {}); },
     buf(a) { const b = this.c.createBuffer(1, a.length, SR); b.copyToChannel(a, 0); return b; },
     decode() { if (this.vo || !V) return; this.vo = {}; for (const k in V) { const s = atob(V[k]), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); const p = this.c.decodeAudioData(u.buffer, b => { this.vo[k] = b; }, () => {}); p?.catch?.(() => {}); } },
     init(c) { this.c = c; const g = this.g = c.createGain(), cp = c.createDynamicsCompressor(); cp.threshold.value = -14; cp.knee.value = 10; cp.ratio.value = 5; cp.attack.value = .004; cp.release.value = .18; g.connect(cp).connect(c.destination); g.gain.value = 0;
