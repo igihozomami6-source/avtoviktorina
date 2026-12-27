@@ -1,8 +1,8 @@
 // «Эльбрус с севера»: лагерь на поляне Эммануэля, немецкий аэродром, каменные грибы, озеро, Северный приют, скалы Ленца, Восточная вершина.
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { HALF, FORD, MAP, groundH, heightAt, noise, fbm } from './terrain.js?v=16';
-import { ZH } from './kili_land.js?v=16';
+import { HALF, FORD, MAP, groundH, heightAt, noise, fbm } from './terrain.js?v=17';
+import { ZH } from './kili_land.js?v=17';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), V = THREE.Vector3;
 // где что стоит: вокруг построек не сыплются камни
 export function elbPlan(T, S, at) {
@@ -15,7 +15,8 @@ export function elbPlan(T, S, at) {
   P.keep = (x, z) => { for (const h of huts) if (Math.hypot(x - h.x, z - h.z) < 8) return true; for (const h of camp) if (Math.hypot(x - h.x, z - h.z) < 4.5) return true; for (const h of mush) if (Math.hypot(x - h.x, z - h.z) < 3 + h.h * .5) return true; for (const h of keepS) if (Math.hypot(x - h.x, z - h.z) < h.r) return true; return Math.hypot(x - sum.x, z - sum.z) < 12 || Math.hypot(x - L[6][0], z - L[6][1]) < 12 || Math.hypot(x - MAP.lake[0], (z - MAP.lake[1]) * 1.35) < MAP.lake[2] * 1.15; };
   return P;
 }
-export function buildElb(T, X, { S, P, board, post, addS, wallI, boardTex, side }) {
+// набор строителя: детали, камни, флаги, туры
+export function builder(T, X, addS) {
   const { scene, Q, bx, log, rnd, RDat, rockG, rockM, out } = X, C = new THREE.Color(), O = new THREE.Object3D();
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .78, side: THREE.DoubleSide }), metal = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .38, metalness: .55 });
   // набор: детали красятся и склеиваются в одну сетку на площадку
@@ -26,6 +27,10 @@ export function buildElb(T, X, { S, P, board, post, addS, wallI, boardTex, side 
   const rocks = (l, g = 0, far = 420, m = rockM) => { const im = new THREE.InstancedMesh(typeof g === 'number' ? rockG[g] : g, m, l.length); l.forEach(([x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, c], i) => { O.position.set(x, y, z); O.rotation.set(rx, ry, rz); O.scale.set(sx, sy, sz); O.updateMatrix(); im.setMatrixAt(i, O.matrix); if (c) im.setColorAt(i, C.set(c)); }); return addS(im, far); };
   const flag = (x, z, h, col, w = 1.5, hh = 1) => { const y = groundH(T, x, z), k = kit(x, y, z, .64), g = new THREE.PlaneGeometry(w, hh, 14, 6).translate(w / 2 + .03, 0, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i) / w; p.setZ(i, Math.sin(u * 7 + x) * .12 * u); p.setY(i, p.getY(i) - u * u * .12); } k.add(Cy(.035, h + .6, 8), '#c9ccd0', 0, h / 2 - .3, 0).add(g, '#fff', 0, h - hh / 2 - .05, 0, 0, 0, 0, (a, b) => { const v = .5 - (b + (a / w) ** 2 * .12) / hh; return col[clamp(Math.floor(v * col.length), 0, col.length - 1)]; }); k.end(260); hit(x, z, .12, y, h); };
   const RU = ['#f4f4f2', '#1f4fae', '#c8202a'], cairn = (x, z, h) => { const l = []; let y = groundH(T, x, z) - .1; for (let i = 0; i < 7; i++) { const s = h * (.3 - i * .03); l.push([x + (rnd() - .5) * .08, y + s * .45, z + (rnd() - .5) * .08, s * 1.15, s * .62, s, 0, rnd() * 6, (rnd() - .5) * .2]); y += s * .72; } rocks(l, 1, 200); hit(x, z, h * .28, y - h, h); };
+  return { C, O, mat, metal, kit, B, Cy, hit, rocks, flag, cairn, RU };
+}
+export function buildElb(T, X, { S, P, board, post, addS, wallI, boardTex, side }) {
+  const { scene, Q, bx, log, rnd, RDat, rockG, rockM, out } = X, { C, O, mat, metal, kit, B, Cy, hit, rocks, flag, cairn, RU } = builder(T, X, addS);
   // ---------- поляна Эммануэля: щит, палатки, ангар, контейнеры, флаги, туры
   { const b = S(MAP.stones[0] - .004, -6.4); board(2.9, .62, [['КАМЕННАЯ РЕКА', .42, .32, .9], ['200 МЕТРОВ, ПОНИЖЕННАЯ ПЕРЕДАЧА', .26, .74, .8]], b.x, b.y + 1.45, b.z, b.yaw + Math.PI, .01, .05, '#2b3a2a', '#f2ead2'); for (const s of [-1, 1]) post(b.x + b.dz * s * 1.05, b.z - b.dx * s * 1.05, 2.2, .06); }
   { const s = S(.0035, 9.5), a = s.yaw - Math.PI / 2; for (const q of [-1.7, 1.7]) post(s.x + s.dx * q, s.z + s.dz * q, 3.2, .1); board(4, .66, [['ПОЛЯНА ЭММАНУЭЛЯ', .6, .54, .92]], s.x - s.dz * .13, s.y + 2.3, s.z + s.dx * .13, a, .01, .06, '#2b3a2a', '#f2ead2'); board(3.6, .42, [['ДО ВОСТОЧНОЙ ВЕРШИНЫ 6,6 КМ  ·  ПОДЪЁМ 3061 М', .5, .54, .92]], s.x - s.dz * .13, s.y + 1.68, s.z + s.dx * .13, a, -.01, .06, '#2b3a2a', '#f2ead2');
