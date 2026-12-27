@@ -1,7 +1,7 @@
 // Грузовик 6x6 и легковая на грязевой резине. Детали собираются тем же набором, что и внедорожник.
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { buildCar, kit, driver, makeWheel } from './carmodel.js?v=4';
+import { buildCar, kit, driver, makeWheel } from './carmodel.js?v=5';
 const PI = Math.PI, H = PI / 2;
 // общие приёмы поверх набора деталей
 function tools(K, mid) {
@@ -142,8 +142,74 @@ export function buildSedan(color = '#2f5f8a') {
   const update = steer => { sw.rotation.z = -steer * 7; for (let i = 0; i < 4; i++) { const w = wh[i].position, q = i % 2 ? -1 : 1, f = i < 2 ? 1 : -1, lo = [q * .44, w.y - .02, w.z - f * .1], hi = [q * .48, .12, w.z - f * .15], mi = lo.map((a, k) => a + (hi[k] - a) * .45); t.span(shocks[i][0], mi, hi); t.span(shocks[i][1], lo, mi); t.span(arms[i], [q * .38, w.y - .04, w.z], [q * .34, -.24, w.z - f * .62]); } for (let i = 0; i < 2; i++) { const a = (wh[i * 2].position.y + wh[i * 2 + 1].position.y) / 2, z = wh[i * 2].position.z, f = i ? -1 : 1; t.span(sh[i], [0, a, z - f * .1], [0, -.25, f * .2]); } t.span(tie, [.56, wh[0].position.y - .03, wh[0].position.z + .15], [-.56, wh[1].position.y - .03, wh[1].position.z + .15]); };
   return { update, group: g, wheels: wh, axles, springs, paint, lampR, lampW, revL, view: { D: 5.5, H: 1.95, menu: 5.2, my: .28, cab: [0, .66, .62], lamps: [.6, .12, 1.99], tail: [0, -.2, -3], ex: [-.5, -.24, -2.15], hook: [0, -.04, 2.1], beam: .9 } };
 }
+// ================= военный «Соболь» 4x4: цельнометаллический фургон с окнами
+export function buildSobol(color = '#4a5a35') {
+  const K = kit(color, 3, .8), { paint, black, rubber, steel, dark, glass, chrome, orange, strap, leather, plastic, dial, canvas, wood, lampW, lampR, lampO, revL, lens, add, box, cyl, both, tube, side } = K;
+  paint.roughness = .74; paint.clearcoat = .12; paint.clearcoatRoughness = .6;            // матовая военная краска
+  const t = tools(K, [0, .75, -.5]), { prism, mir, loop, line } = t, g = new THREE.Group(), AF = 1.45, AR = -1.31, AY = -.33, r0 = .52, P = (s, x, y, z) => [s * x, y, z];
+  const nose = g2 => { const p = g2.attributes.position; for (let i = 0; i < p.count; i++) { const z = p.getZ(i), y = p.getY(i); p.setX(i, p.getX(i) * (1 - Math.max(0, z - 1.75) ** 1.4 * .24) * (1 - Math.max(0, y - .2) * .05)); } return g2; };
+  // нижний кузов с покатым капотом
+  add(paint, nose(side(s => { const b = -.27, y0 = b - AY, dx = Math.sqrt(r0 * r0 - y0 * y0), an = Math.atan2(y0, dx); s.moveTo(-2.4, -.24); s.lineTo(-2.41, .5); s.lineTo(1.5, .52); s.lineTo(1.98, .36); s.quadraticCurveTo(2.22, .27, 2.27, .1); s.lineTo(2.29, -.2); s.lineTo(AF + dx, b); s.absarc(AF, AY, r0, an, PI - an, false); s.lineTo(AR + dx, b); s.absarc(AR, AY, r0, an, PI - an, false); s.closePath(); }, 1.92, .05)));
+  add(dark, box(1.7, .36, 4.2), 0, .0, -.1); add(steel, box(1.0, .02, .8, .005), 0, -.33, 1.85, -.16);
+  // капот
+  add(paint, box(1.2, .03, .62, .014), 0, .485, 1.82, .33); add(dark, box(1.42, .008, .012, .002), 0, .545, 1.56); mir(s => { add(dark, box(.01, .008, .72, .002), s * .74, .47, 1.86, .34); add(black, box(.03, .03, .09, .01), s * .5, .37, 2.17, .5); });
+  // верх: крыша, стойки, панели, стёкла
+  const X = y => .975 - Math.max(0, y - .5) * .115, yT = 1.36;
+  const roofG = box(1.74, .16, 3.0, .078); add(paint, roofG, 0, 1.44, -.83); for (const x of [-.6, -.36, -.12, .12, .36, .6]) add(paint, box(.05, .02, 2.6, .009), x, 1.522, -.9); add(black, box(.56, .05, .5, .02), .1, 1.545, .1); add(steel, box(.2, .02, .04, .006), .1, 1.575, .1);
+  const wins = [[-.02, 1.4, -.02, .78], [-1.12, -.2, -1.12, -.2], [-2.18, -1.3, -2.12, -1.3]];
+  mir(s => {
+    tube(paint, P(s, X(.52) - .03, .52, 1.52), P(s, X(1.42) - .05, 1.42, .66), .045); tube(paint, P(s, X(.52) - .03, .5, -2.38), P(s, X(1.42) - .05, 1.42, -2.28), .055);
+    const pan = (a, b, y0, y1, a1 = a, b1 = b) => prism(paint, [P(s, X(y0), y0, a), P(s, X(y0), y0, b), P(s, X(y1), y1, b1), P(s, X(y1), y1, a1)], .05);
+    pan(-2.42, 1.5, .5, .6, -2.41, 1.42); pan(-2.34, .72, 1.28, 1.46, -2.3, .56); pan(-.2, -.02, .6, 1.28); pan(-1.3, -1.12, .6, 1.28); pan(-2.42, -2.18, .6, 1.28, -2.34, -2.12);
+    for (const [a, b, c, d] of wins) { const q = [P(s, X(.61) - .012, .61, a), P(s, X(.61) - .012, .61, b), P(s, X(1.27) - .012, 1.27, d), P(s, X(1.27) - .012, 1.27, c)]; prism(glass, q, .008); loop(rubber, q.map(v => [v[0] + s * .012, v[1], v[2]]), .013); }
+    tube(black, P(s, X(.6), .61, .98), P(s, X(1.27), 1.27, .7), .012); tube(black, P(s, X(1.42) + .01, 1.45, .55), P(s, X(1.42) + .01, 1.45, -2.25), .012);
+    // двери: передняя и сдвижная
+    const x = .962; for (const [z, h, y] of [[1.42, .66, .16], [.0, .74, .13], [-.22, .74, .13]]) add(dark, box(.01, h, .014, .002), s * x, y, z); add(dark, box(.01, .012, 1.4, .002), s * x, -.235, .7); if (s < 0) { add(dark, box(.01, .74, .014, .002), s * x, .13, -.95 + .02); add(black, box(.03, .035, 1.2, .01), s * .965, .3, -1.72); add(steel, box(.012, .012, 1.2, .003), s * .982, .3, -1.72); }
+    for (const z of s > 0 ? [.12] : [.12, -.34]) { add(black, box(.035, .035, .16, .012), s * .975, .36, z); add(chrome, cyl(.012, .014, 12), s * .97, .3, z, 0, 0, H); }
+    add(black, box(.028, .09, 1.6, .012), s * .965, -.03, .07); add(black, box(.028, .09, .5, .012), s * .965, -.03, -2.15); add(lampO, box(.014, .035, .08, .004), s * .962, .2, 1.78);
+    for (const z of [AF, AR]) { add(black, new THREE.TorusGeometry(.53, .05, 10, 38, PI * 1.03).rotateZ(-.015 * PI).scale(1, 1, 1.8), s * .955, AY, z, 0, H); for (let i = 0; i <= 8; i++) { const a = PI * (.04 + .92 * i / 8); add(steel, cyl(.008, .012, 6), s * 1.03, AY + Math.sin(a) * .54, z + Math.cos(a) * .54, 0, 0, H); } add(black, new THREE.CylinderGeometry(.52, .52, .32, 28, 1, true, H, PI).rotateX(H), s * .79, AY, z, 0, H); add(rubber, box(.27, .28, .014, .004), s * .84, -.47, z - .56, .08); }
+    tube(black, P(s, .98, -.4, .82), P(s, .98, -.4, -.72), .035); for (const z of [.6, 0, -.55]) tube(black, P(s, .98, -.4, z), P(s, .68, -.28, z), .02); for (let i = 0; i < 6; i++) add(steel, box(.07, .008, .02, .002), s * .98, -.362, .68 - i * .05);
+    // большие зеркала
+    line(black, [P(s, .93, .66, 1.3), P(s, 1.12, .7, 1.34), P(s, 1.12, 1.08, 1.3)], .014); add(black, box(.18, .38, .08, .03), s * 1.13, .9, 1.32, 0, s * .15); add(steel, box(.15, .33, .01, .004), s * 1.13, .9, 1.275, 0, s * .15);
+    t.decal('4×4', .3, .135, '#e9e7dc', 'italic 700 190px Oswald,Impact,sans-serif', s, .9635, .2, -2.02 + .05); t.decal('СОБОЛЬ', .5, .1, '#e9e7dc', '700 120px Oswald,Impact,sans-serif', s, .9635, .13, .72);
+  });
+  // лобовое и рама
+  const w0 = X(.55) - .07, w1 = X(1.36) - .09; { const q = [[-w0, .56, 1.5], [w0, .56, 1.5], [w1, 1.37, .72], [-w1, 1.37, .72]]; prism(glass, q, .01); loop(rubber, q.map(v => [v[0], v[1] + .008, v[2] + .008]), .016); } add(paint, box(1.7, .07, .1, .03), 0, .525, 1.52); add(paint, box(1.62, .1, .14, .04), 0, 1.41, .66); add(black, box(1.62, .02, .13, .008), 0, .56, 1.56, .3);
+  for (const x of [.4, -.3]) { tube(plastic, [x, .585, 1.5], [x - .3, .68, 1.41], .009); tube(plastic, [x - .56, .64, 1.45], [x + .02, .76, 1.335], .008); }
+  // салон
+  add(plastic, box(1.66, .17, .4, .06), 0, .57, 1.16); add(plastic, box(.44, .1, .24, .04), .46, .67, 1.08); for (const x of [.38, .54]) { add(dial, new THREE.CircleGeometry(.046, 24), x, .68, .958, 0, PI); add(chrome, new THREE.TorusGeometry(.046, .004, 6, 24), x, .68, .956); } add(plastic, box(.3, .22, .1, .03), 0, .56, .94); add(dial, box(.16, .07, .01, .003), 0, .6, .886);
+  for (const [z, xs] of [[.42, [.46, -.18, -.58]], [-.6, [.55, 0, -.55]], [-1.5, [.55, 0, -.55]]]) for (const x of xs) { add(leather, box(.42, .13, .44, .05), x, .5, z); add(leather, box(.41, .54, .12, .05), x, .75, z - .26, -.12); add(leather, box(.23, .13, .08, .035), x, 1.07, z - .31); }
+  driver(K, .1, .11, .66, .96); const sw = t.steerW(g, .46, .69, .87, .185, .7); add(plastic, box(.22, .06, .03, .012), 0, 1.26, .74);
+  // морда: косые фары, решётка, надпись
+  add(black, box(1.06, .2, .06, .02), 0, .1, 2.305); for (let i = 0; i < 5; i++) add(plastic, box(.98, .014, .03, .005), 0, .03 + i * .034, 2.335); add(paint, box(1.06, .035, .05, .014), 0, .215, 2.3); add(paint, box(.5, .06, .02, .008), 0, .1, 2.35);
+  { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 64; const q = cv.getContext('2d'); q.fillStyle = '#e9e7dc'; q.font = '700 56px Oswald,Impact,sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('СОБОЛЬ', 256, 35); const x = new THREE.CanvasTexture(cv); x.colorSpace = THREE.SRGBColorSpace; add(K.dirty(new THREE.MeshStandardMaterial({ map: x, transparent: true, roughness: .5 })), new THREE.PlaneGeometry(.44, .055), 0, .1, 2.362); }
+  mir(s => { const q = [P(s, .53, -.01, 2.375), P(s, .87, -.01, 2.345), P(s, .89, .25, 2.3), P(s, .78, .25, 2.312), P(s, .53, .2, 2.345)]; prism(black, q, .12); loop(black, q, .013); t.lamp(s * .635, .092, 2.385, .076); add(lampO, box(.115, .13, .02, .008), s * .802, .1, 2.342, -.15, s * .09); for (let i = 0; i < 4; i++) add(lens, box(.115, .004, .006, .001), s * .802, .06 + i * .027, 2.357 - i * .004, 0, s * .09); });
+  // силовой бампер, кенгурятник, лебёдка
+  add(black, box(1.86, .17, .16, .035), 0, -.16, 2.38); both(black, () => box(.3, .16, .34, .035), .86, -.15, 2.24, 0, .45); line(black, [[.5, -.1, 2.45], [.48, .3, 2.4], [-.48, .3, 2.4], [-.5, -.1, 2.45]], .026); t.winch(-.03, 2.42, .95); add(steel, box(.28, .07, .02), 0, -.16, 2.467); both(strap, () => new THREE.TorusGeometry(.042, .014, 10, 20, 5), .4, -.22, 2.48, 0, H); both(lampW, () => cyl(.05, .03, 20), .7, -.14, 2.46, H); both(black, () => cyl(.062, .04, 20), .7, -.14, 2.445, H); both(lampW, () => cyl(.07, .02, 22), .27, .39, 2.44, H); both(black, () => cyl(.083, .07, 22), .27, .39, 2.4, H); t.plate('ГРЯЗЬ 44', -.33, .02, 2.475, .25, false);
+  // корма: распашные двери, запаска, лестница
+  prism(paint, [[-.93, .5, -2.44], [.93, .5, -2.44], [.92, .62, -2.43], [-.92, .62, -2.43]], .05); prism(paint, [[-.86, 1.26, -2.36], [.86, 1.26, -2.36], [.83, 1.47, -2.33], [-.83, 1.47, -2.33]], .05); for (const x of [-.86, 0, .86]) prism(paint, [[x - .07, .6, -2.435], [x + .07, .6, -2.435], [x * .985 + .07, 1.28, -2.36], [x * .985 - .07, 1.28, -2.36]], .05);
+  mir(s => { const q = [P(s, .08, .62, -2.43), P(s, .78, .62, -2.43), P(s, .77, 1.26, -2.36), P(s, .08, 1.26, -2.36)]; prism(glass, q, .008); loop(rubber, q, .013); add(dark, box(.012, .66, .01, .002), s * .82, .15, -2.463); add(black, box(.13, .42, .04, .014), s * .885, .2, -2.45); add(lampR, box(.1, .17, .03, .01), s * .885, .3, -2.467); add(lampO, box(.1, .09, .03, .01), s * .885, .15, -2.467); add(revL, box(.1, .07, .03, .01), s * .885, .055, -2.467); for (const y of [.42, -.1]) add(black, cyl(.018, .1, 12), s * .84, y, -2.475); });
+  add(dark, box(.012, .74, .01, .002), 0, .14, -2.463); add(black, box(.05, .1, .04, .01), -.07, .3, -2.475); add(black, box(1.86, .14, .14, .03), 0, -.27, -2.44); t.plate('ГРЯЗЬ 44', -.45, -.1, -2.47, .4); add(steel, cyl(.03, .16, 14), 0, -.32, -2.54, H); add(strap, new THREE.TorusGeometry(.04, .013, 10, 20, 5), 0, -.32, -2.62, 0, H); add(black, box(.4, .5, .05, .015), .42, .12, -2.5);
+  for (const x of [-.72, -.42]) tube(black, [x, -.1, -2.52], [x, 1.58, -2.44], .015); for (let i = 0; i < 7; i++) tube(black, [-.72, .05 + i * .235, -2.513 + i * .011], [-.42, .05 + i * .235, -2.513 + i * .011], .012);
+  tube(steel, [-.45, -.36, .9], [-.45, -.36, -1.7], .03); add(steel, cyl(.09, .6, 16), -.45, -.36, -.5, H); tube(steel, [-.45, -.36, -1.7], [-.7, -.33, -2.45], .028);
+  // шноркель
+  line(black, [[-.96, .32, 1.62], [-.99, .52, 1.55], [-.9, 1.46, .76]], .036); add(black, box(.1, .15, .12, .035), -.9, 1.54, .74); add(black, box(.05, .16, .3, .03), -.965, .28, 1.62);
+  // экспедиционный багажник: ящики, канистры, скатка сети, лопата
+  const y = 1.66; mir(s => { for (const d of [0, .13]) tube(black, P(s, .74, y + d, .3), P(s, .74, y + d, -2.2), .017); for (const z of [.3, -.3, -.93, -1.56, -2.2]) tube(black, P(s, .8, 1.5, z), P(s, .74, y + .13, z), .013); }); for (let i = 0; i < 15; i++) tube(black, [.74, y, .3 - i * .178], [-.74, y, .3 - i * .178], .01); for (const z of [.3, -2.2]) tube(black, [.74, y + .13, z], [-.74, y + .13, z], .017);
+  add(black, box(1.2, .085, .07, .02), 0, y + .1, .37); for (let i = 0; i < 8; i++) add(lampW, box(.115, .05, .012, .004), -.52 + i * .149, y + .1, .409); add(lens, box(1.18, .06, .008, .003), 0, y + .1, .418);
+  add(canvas, cyl(.15, 1.2, 22), 0, y + .16, -1.95, 0, 0, H); for (const x of [-.4, 0, .4]) add(black, new THREE.TorusGeometry(.153, .01, 6, 24), x, y + .16, -1.95, 0, H); for (const [x, z, c] of [[.32, -.35, canvas], [.32, -1.15, canvas], [-.38, -1.2, wood]]) { add(c, box(.58, .26, .66, .02), x, y + .15, z); for (const d of [-.2, .2]) add(steel, box(.59, .27, .03, .004), x, y + .152, z + d); add(black, box(.1, .03, .03, .006), x, y + .2, z + .34); } for (const z of [.02, -.2, -.42]) { add(canvas, box(.36, .36, .16, .03), -.44, y + .2, z); add(black, box(.13, .03, .05, .01), -.44, y + .395, z); }
+  tube(wood, [.79, y + .06, .1], [.79, y + .06, -1.1], .018); add(steel, box(.02, .2, .27, .008), .79, y + .06, .2); tube(plastic, [.8, 1.46, .35], [.86, 2.75, .05], .005); tube(plastic, [-.8, 1.5, -2.2], [-.84, 2.95, -2.42], .005); add(black, cyl(.022, .08, 10), .8, 1.5, .34); add(black, cyl(.022, .08, 10), -.8, 1.54, -2.2);
+  t.finish(g);
+  const mk = makeWheel(K, { sc: .4 / .43, wd: .96, txt: '31×10.5 R16 M/T', rimC: color }), sp = mk(); sp.position.set(.42, .16, -2.66); sp.rotation.y = H; g.add(sp);
+  const wh = t.wheels(g, mk, 4, cyl(.15, .016, 30).rotateZ(H).translate(-.03, 0, 0)), axles = [0, 1].map(() => { const a = new THREE.Mesh(mergeGeometries([cyl(.045, 1.46, 14).rotateZ(H), new THREE.SphereGeometry(.135, 18, 12).scale(1, 1, .85)].map(q => q.toNonIndexed())), black); a.castShadow = true; g.add(a); return a; });
+  const leaf = [0, 1, 2, 3].map(() => [0, 1, 2, 3].map(k => t.rod(g, .022 - (k > 1 ? .006 : 0), steel, .065))), shocks = [0, 1, 2, 3].map(() => [t.rod(g, .028, orange), t.rod(g, .013, chrome)]), sh = [t.rod(g, .03, steel), t.rod(g, .03, steel)], tie = t.rod(g, .016, steel);
+  const update = steer => { sw.rotation.z = -steer * 7; for (let i = 0; i < 4; i++) { const w = wh[i].position, q = i % 2 ? -1 : 1, f = i < 2 ? 1 : -1, x = q * .5, lo = [q * .56, w.y - .02, w.z - f * .11], hi = [q * .5, .14, w.z - f * .18], mi = lo.map((a, k) => a + (hi[k] - a) * .45); [[1, 0, .55], [-1, 0, .55], [1, -.03, .32], [-1, -.03, .32]].forEach(([d, e, l], k) => t.span(leaf[i][k], [x, w.y + .08 + e, w.z], [x, w.y + .08 + (-.22 - w.y - .08) * l / .55 + e * .6, w.z + d * l])); t.span(shocks[i][0], mi, hi); t.span(shocks[i][1], lo, mi); }
+    for (let i = 0; i < 2; i++) { const a = (wh[i * 2].position.y + wh[i * 2 + 1].position.y) / 2, z = wh[i * 2].position.z, f = i ? -1 : 1; t.span(sh[i], [0, a, z - f * .12], [0, -.32, f * .25]); } t.span(tie, [.64, wh[0].position.y - .03, wh[0].position.z + .17], [-.64, wh[1].position.y - .03, wh[1].position.z + .17]); };
+  return { update, group: g, wheels: wh, axles, springs: [], paint, lampR, lampW, revL, view: { D: 7.1, H: 2.75, menu: 6.8, my: .5, cab: [0, 1.08, 1.0], lamps: [.64, .1, 2.35], tail: [0, -.1, -3.5], ex: [-.7, -.33, -2.5], hook: [0, -.03, 2.48], beam: 1 } };
+}
 export const VEH = {
   suv: { n: 'Внедорожник', d: 'Ровный во всём', col: '#c8371c', build: c => Object.assign(buildCar(c), { view: { D: 5.9, H: 2.15, menu: 5.6, my: .35, cab: [0, .82, .95], lamps: [.6, .16, 1.98], tail: [0, -.25, -3.1], ex: [-.62, -.33, -2.1], hook: [0, -.02, 2.12], beam: 1 } }) },
   truck: { n: 'Грузовик 6×6', d: 'Тяжёлый, пройдёт почти везде', col: '#4a5a35', build: buildTruck },
-  sedan: { n: 'Легковая', d: 'Быстрая, но цепляет днищем', col: '#2f5f8a', build: buildSedan }
+  sedan: { n: 'Легковая', d: 'Быстрая, но цепляет днищем', col: '#2f5f8a', build: buildSedan },
+  sobol: { n: 'Соболь 4×4', d: 'Военный фургон, высокий и проходимый', col: '#4a5a35', build: buildSobol }
 };
