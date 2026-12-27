@@ -1,6 +1,6 @@
 // Флаги стран: рисунок на холсте, полотнище полощется на ветру.
 import * as THREE from './lib/three.module.js';
-import { groundH } from './terrain.js?v=31';
+import { groundH } from './terrain.js?v=32';
 const uT = { value: 0 }, cache = {}, TAU = Math.PI * 2;
 const bands = (c, w, h, L) => { let y = 0; const s = L.reduce((a, b) => a + b[1], 0); for (const [col, k] of L) { c.fillStyle = col; c.fillRect(0, y, w, h * k / s + 1); y += h * k / s; } };
 const poly = (c, col, P) => { c.fillStyle = col; c.beginPath(); P.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fill(); };
@@ -19,6 +19,9 @@ const DRAW = {
   tz: [1.5, (c, w, h) => { poly(c, '#1eb53a', [[0, 0], [w, 0], [0, h]]); poly(c, '#00a3dd', [[w, 0], [w, h], [0, h]]); const l = Math.hypot(w, h), nx = h / l, ny = w / l, band = (k, col) => { const d = h * k / 2, ex = w / l * h, ey = h / l * h; poly(c, col, [[-ex - nx * d, h + ey - ny * d], [w + ex - nx * d, -ey - ny * d], [w + ex + nx * d, -ey + ny * d], [-ex + nx * d, h + ey + ny * d]]); }; band(19 / 48, '#fcd116'); band(13 / 48, '#101010'); }],
   // тёмно-синий и белый с белой вершиной и стрелкой компаса, указывающей на юг: флаг Антарктики «Истинный юг»
   aq: [1.5, (c, w, h) => { bands(c, w, h, [['#0c2340', 1], ['#ffffff', 1], ['#0c2340', 1], ['#ffffff', 1], ['#0c2340', 1], ['#ffffff', 1]].slice(0, 0).concat([['#1d2f5d', 1], ['#ffffff', 1]])); const x = w / 2, y = h / 2, a = h * .27; poly(c, '#ffffff', [[x - a, y], [x, y - a * 1.25], [x + a, y]]); poly(c, '#1d2f5d', [[x - a, y], [x, y + a * 1.25], [x + a, y]]); poly(c, '#1d2f5d', [[x - a * .32, y], [x, y - a * .42], [x + a * .32, y]]); poly(c, '#ffffff', [[x - a * .32, y], [x, y + a * .42], [x + a * .32, y]]); }],
+  // Непал: единственный непрямоугольный флаг, два вымпела; луна и солнце
+  np: [.82, (c, w, h) => { const Y = 1.219, q = (P, m = 0) => P.map(([x, y]) => [x * w * .985, y / Y * h]); poly(c, '#003893', q([[0, 0], [1, .7], [.4, .7], [1, Y], [0, Y]])); poly(c, '#dc143c', q([[.045, .085], [.86, .655], [.285, .655], [.9, 1.174], [.045, 1.174]])); const S = (x, y) => [x * w, y / Y * h], ray = (x, y, r0, r1, n, a0 = 0, a1 = TAU) => { for (let i = 0; i < n; i++) { const a = a0 + (i + .5) / n * (a1 - a0), d = (a1 - a0) / n / 2; poly(c, '#ffffff', [[Math.cos(a - d) * r0, Math.sin(a - d) * r0], [Math.cos(a) * r1, Math.sin(a) * r1], [Math.cos(a + d) * r0, Math.sin(a + d) * r0]].map(([u, v]) => { const s = S(x, y); return [s[0] + u * w, s[1] + v * w]; })); } }, dsk = (x, y, r, col) => { const s = S(x, y); c.fillStyle = col; c.beginPath(); c.arc(s[0], s[1], r * w, 0, TAU); c.fill(); };
+    c.save(); const m = S(.25, .47); c.beginPath(); c.arc(m[0], m[1], .16 * w, 0, Math.PI); c.fillStyle = '#ffffff'; c.fill(); dsk(.25, .425, .147, '#dc143c'); c.restore(); dsk(.25, .5, .062, '#ffffff'); ray(.25, .5, .055, .1, 8, Math.PI, TAU); dsk(.25, .92, .1, '#ffffff'); ray(.25, .92, .095, .155, 12); }],
   us: [1.9, (c, w, h) => { for (let i = 0; i < 13; i++) { c.fillStyle = i % 2 ? '#ffffff' : '#b31942'; c.fillRect(0, h * i / 13, w, h / 13 + 1); } const W = w * .4, H = h * 7 / 13; c.fillStyle = '#0a3161'; c.fillRect(0, 0, W, H); for (let r = 0; r < 9; r++) for (let q = 0; q < (r % 2 ? 5 : 6); q++) star5(c, '#ffffff', W * (r % 2 ? q + 1 : q + .5) / 6, H * (r + 1) / 10, h * .031); }],
   cn: [1.5, (c, w, h) => { c.fillStyle = '#ee1c25'; c.fillRect(0, 0, w, h); const u = h / 20; star5(c, '#ffff00', 5 * u, 5 * u, 3 * u); for (const [x, y] of [[10, 2], [12, 4], [12, 7], [10, 9]]) star5(c, '#ffff00', x * u, y * u, u, Math.atan2(5 - y, 5 - x)); }],
   cl: [1.5, (c, w, h) => { bands(c, w, h, [['#ffffff', 1], ['#d52b1e', 1]]); c.fillStyle = '#0039a6'; c.fillRect(0, 0, h / 2, h / 2); star5(c, '#ffffff', h / 4, h / 4, h / 8); }],
@@ -27,10 +30,10 @@ const DRAW = {
 };
 function cloth(id) {
   if (cache[id]) return cache[id]; const [k, draw] = DRAW[id], h = 256, w = Math.round(h * k), cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m = new THREE.MeshStandardMaterial({ map: t, roughness: .8, side: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: .1 });
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m = new THREE.MeshStandardMaterial({ map: t, roughness: .8, side: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: .1, alphaTest: id === 'np' ? .5 : 0 });
   // волна бежит от древка к свободному краю, у древка ткань закреплена
   m.onBeforeCompile = s => { s.uniforms.uT = uT; s.vertexShader = 'uniform float uT;\n' + s.vertexShader.replace('#include <beginnormal_vertex>', `float fu=uv.x,fp=fu*7.5-uT*5.2+uv.y*1.1+modelMatrix[3].x;float fa=.17*fu;vec3 objectNormal=normalize(vec3(-(cos(fp)*7.5*fa+sin(fp)*.17)/2.4,0.,1.));`).replace('#include <begin_vertex>', `vec3 transformed=position;transformed.z+=sin(fp)*fa;transformed.x-=fu*fu*.1;transformed.y-=fu*fu*(.16+.03*sin(uT*1.7));`); };
-  m.customProgramCacheKey = () => 'flag'; return cache[id] = { m, k };
+  m.customProgramCacheKey = () => 'flag' + (id === 'np'); return cache[id] = { m, k };
 }
 // флагшток с флагом; yaw - куда смотрит лицевая сторона
 export function nationFlag(T, X, addS, id, x, z, yaw, H = 6.6, hh = 1.7) {
