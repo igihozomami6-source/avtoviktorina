@@ -1,6 +1,6 @@
 // Физика внедорожника: твёрдое тело с 6 степенями свободы, 4 независимых колеса,
 // раздатка и блокировки, скольжение шин, продавливание грунта, вода, лебёдка, столкновения.
-import { HALF, WATER, BRIDGE, heightAt, deformAt, surfaceAt, stamp, riverX, onBridge } from './terrain.js?v=6';
+import { HALF, WATER, BRIDGE, heightAt, deformAt, surfaceAt, stamp, inRiver, onBridge } from './terrain.js?v=7';
 const G = 9.81, DT = 1 / 240;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 // Машины: размеры, масса, подвеска, мотор. Колёса: x + влево, z + вперёд, сначала передняя ось
@@ -110,7 +110,7 @@ export class Car {
     const kl = C.kl[this.lock ? 2 : this.lowRange ? 1 : 0]; let any = 0;
     for (const w of wh) {
       const x = this.p[0] + w.r[0], z = this.p[2] + w.r[2], y = w.c[1] - C.R; w.cp = [x, y, z];
-      const inW = Math.abs(x - riverX(z)) < 17 ? clamp((WATER - y) / (2 * C.R), 0, 1) : 0; w.water = inW;
+      const inW = inRiver(x, z, 17) ? clamp((WATER - y) / (2 * C.R), 0, 1) : 0; w.water = inW;
       let Tb = this.brk * C.brk[w.i < 2 ? 0 : 1] + (inp.hand && w.i > 1 ? C.hand : 0), K = 0, vx = 0, Fx = 0, Fy = 0;
       const I = C.Iw + C.Ie * ratio * ratio * (this.thr > .05 ? 1 : .4); let Tq = Te / nw + kl * omAvg;
       if (w.contact && w.N > 0) {
@@ -139,7 +139,7 @@ export class Car {
       if (inW > 0) { const vc = this.velAt(w.r), sp = Math.hypot(vc[0], vc[1], vc[2] - .7); this.force(w.r, [-vc[0] * sp * 95 * inW * C.R / .43, -vc[1] * sp * 60 * inW, -(vc[2] - .7) * sp * 95 * inW * C.R / .43]); }
     }
     // --- кузов и вода
-    const d = Math.abs(this.p[0] - riverX(this.p[2])) < 18 ? clamp((WATER - (this.p[1] - C.wade[0])) / C.wade[1], 0, 1) : 0; this.water = d;
+    const d = inRiver(this.p[0], this.p[2], 18) ? clamp((WATER - (this.p[1] - C.wade[0])) / C.wade[1], 0, 1) : 0; this.water = d;
     if (d > 0) { const sp = Math.hypot(v[0], v[1], v[2] - .8); this.force([0, .1, 0], [-v[0] * (260 + 620 * sp) * d * C.half[0] * 1.14, C.mass * G * .78 * d - v[1] * 5200 * d * ms, -(v[2] - .8) * (260 + 620 * sp) * d * C.half[0] * 1.14]); for (let i = 0; i < 3; i++) this.M[i] -= this.w[i] * 2600 * d * ms;
       if (d > .68) { this.flood += DT; if (this.flood > 1.6 && this.stalled <= 0) { this.stalled = 3; } } else this.flood = 0; }
     let sc = 0;

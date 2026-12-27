@@ -21,20 +21,33 @@ export const MAPS = [
     village: { n: 'Большие Лужи', x: -130, z: -2, hx: 50, hz: 100, y: 5 },
     kinds: t => t < .03 ? 2 : t < .055 ? 0 : t < .078 ? 1 : t < .115 ? 2 : t < .165 ? 0 : t < .235 ? 1 : t < .30 ? 0 : t < .40 ? 2 : t < .455 ? 3 : t < .49 ? 0 : t < .55 ? 1 : t < .585 ? 4 : t < .625 ? 1 : t < .69 ? 0 : t < .79 ? 2 : t < .87 ? 1 : t < .93 ? 0 : 2,
     kindsT: t => t < .2 ? 0 : t < .45 ? 1 : t < .6 ? 0 : t < .78 ? 3 : 1,
-    pts: [['Деревенская лужа', .067], ['Околица', .15], ['Тракторная колея', .205], ['Брод', 'ford'], ['Каменный склон', .44], ['Гнилое болото', .52], ['Гать', .568], ['Мост через реку', 'bridge'], ['Глиняный спуск', .83], ['Большие Лужи', 0]] }
+    pts: [['Деревенская лужа', .067], ['Околица', .15], ['Тракторная колея', .205], ['Брод', 'ford'], ['Каменный склон', .44], ['Гнилое болото', .52], ['Гать', .568], ['Мост через реку', 'bridge'], ['Глиняный спуск', .83], ['Большие Лужи', 0]] },
+  { id: 'arh', n: 'Архангельск, 1942', o: [0, 0], rx: () => -400, rw: () => 262, camp: { x: -900, z: 0, a: 0 }, start: 14,
+    // улицы вдоль Двины: набережная x -112, проспект П. Виноградова x 20, Чумбарова-Лучинского x 100, окраина у Мхов x 185
+    city: { x0: -150, x1: 207, z: 248, y: 4.2 },
+    craters: [[24.5, 98, 2.7, .75], [98, -96, 2.6, .7], [103, -128, 3, .8], [70, -162.6, 2.9, .8], [40, -168.5, 2.5, .6], [-28, -161.5, 3, .85], [-60, -168, 2.4, .6], [182, -8, 2.6, .5], [-108.5, 128, 2.5, .6], [-52, 202, 2.6, .55], [118, -108, 4.6, 1.5], [60, -182, 5, 1.7], [-18, -186, 4.4, 1.4], [-4, 172, 3.6, 1.2], [132, 74, 4.2, 1.3], [-90, 160, 3.4, 1]],
+    trench: [[-26, 78], [-21, 83], [-26, 88], [-21, 93], [-25, 98]],
+    kindAt: (x, z) => x < -126 ? 2 : x > 164 ? (z > -52 && z < 34 ? 1 : 0) : x > 122 && z > 30 && z < 50 ? 4 : z > 30 && z < 50 ? 5 : x > 92 && x < 108 ? (z > -130 && z < -84 ? 1 : 0) : z < -150 ? (x > 4 && x < 36 ? 5 : x > 44 && x < 86 || x > -76 && x < -14 ? 1 : 0) : z > 195 ? (x > -78 && x < -28 ? 1 : 0) : z < -48 && z > -72 ? 0 : 5,
+    pts: [['Театральная площадь', 16, 128], ['Почтамт', 22, 56], ['Обводная окраина', 172, 40], ['Мхи', 186, -20], ['Чумбарова-Лучинского', 100, -112], ['Сгоревшая Поморская', 52, -165], ['Интерклуб', -84, -165], ['Рынок у воды', -136, -128], ['Разлив у брёвен', -140, -104], ['Гостиный двор', -112, -14], ['Красная пристань', -112, 62], ['Лесотехнический', -46, 205], ['Проспект Виноградова', 20, 186]] }
 ];
 export let MAP = MAPS[0], camp = MAP.camp;
-export function setMap(i) { MAP = MAPS[i] || MAPS[0]; camp = MAP.camp; }
+export function setMap(i) { MAP = MAPS[i] || MAPS[0]; camp = MAP.camp; if (MAP.city) { SURF.rock = { n: 'Мокрый булыжник', mu: .7, roll: .014, sink: 0, soft: 0, slipK: 14 }; SURF.forest = { n: 'Дворовая земля', mu: .6, roll: .035, sink: .04, soft: .3, slipK: 8 }; SURF.wood.n = 'Мокрые доски'; } }
 export const riverX = z => MAP.rx(z);
-export const riverW = z => 10.5 + 2.5 * Math.sin(z * .021 + 2);
+export const riverW = z => MAP.rw ? MAP.rw(z) : 10.5 + 2.5 * Math.sin(z * .021 + 2);
 // 1 внутри деревни, плавно до 0 за околицей
-export const openAt = (x, z, w = 14) => { const v = MAP.village; return v ? smooth(w, 0, Math.max(Math.abs(x - v.x) - v.hx, Math.abs(z - v.z) - v.hz)) : 0; };
+// вода в пределах русла: у реки с двумя берегами по расстоянию до середины, у Двины по берегу
+export const inRiver = (x, z, m) => MAP.city ? x < -118 : Math.abs(x - riverX(z)) < m;
+export const openAt = (x, z, w = 14) => { const c = MAP.city; if (c) return smooth(w, 0, Math.max(x - c.x1, Math.abs(z) - c.z)); const v = MAP.village; return v ? smooth(w, 0, Math.max(Math.abs(x - v.x) - v.hx, Math.abs(z - v.z) - v.hz)) : 0; };
 
 // Участки: s0..s1 - доля кольца, вид покрытия
 MAPS[0].loop = [[-150, 40], [-176, -10], [-192, -66], [-146, -122], [-78, -142], [-20, -136], [30, -134], [92, -142], [160, -172], [212, -112], [186, -30], [212, 56], [172, 136], [104, 168], [48, 160], [-4, 158], [-62, 150], [-122, 192], [-198, 172], [-216, 100]];
 MAPS[0].trail = [[-184, -40], [-128, -36], [-100, 10], [-112, 62], [-84, 112], [-62, 150]];
 MAPS[1].loop = [[-130, -92], [-131, -40], [-127, 20], [-130, 88], [-158, 140], [-122, 196], [-60, 206], [-10, 168], [44, 158], [96, 176], [158, 206], [214, 168], [206, 108], [160, 78], [132, 26], [178, -14], [224, -58], [204, -124], [150, -150], [96, -126], [40, -118], [-16, -120], [-52, -160], [-92, -206], [-150, -202], [-168, -152]];
 MAPS[1].trail = [[-128, 8], [-166, 6], [-204, 28], [-230, 74], [-222, 124], [-192, 150], [-157, 142]];
+MAPS[2].loop = [[20, 194], [20, 160], [20, 110], [20, 64], [27, 47], [44, 40], [90, 40], [130, 40], [164, 40], [180, 32], [186, 12], [184, -16], [187, -42], [175, -57], [150, -60], [116, -60], [103, -67], [100, -84], [101, -115], [100, -148], [92, -162], [74, -166], [30, -165], [-20, -166], [-70, -165], [-100, -164], [-116, -159], [-130, -146], [-137, -128], [-141, -106], [-137, -84], [-127, -68], [-115, -54], [-112, -36], [-112, 10], [-112, 62], [-112, 120], [-112, 180], [-106, 199], [-90, 205], [-46, 206], [0, 205], [14, 203]];
+MAPS[2].trail = [[-108, 62], [-116, 62], [-127, 62]];
+// остальные улицы: [точки, вид покрытия]
+MAPS[2].streets = [[[[20, 44], [20, -20], [20, -90], [20, -165], [20, -246]], 5], [[[20, 194], [20, 246]], 5], [[[24, 40], [-40, 40], [-112, 40]], 5], [[[-112, -54], [-112, -110], [-112, -160]], 0], [[[116, -60], [60, -60], [20, -60]], 0], [[[20, -60], [-50, -60], [-110, -60]], 0], [[[100, 44], [100, 120], [100, 205], [26, 205]], 0], [[[100, 34], [100, -10], [100, -60]], 0], [[[100, -164], [100, -246]], 0], [[[-112, -165], [-112, -246]], 0], [[[-112, 190], [-112, 246]], 0], [[[8, 72], [-10, 72], [-32, 80], [-32, 172], [-10, 182], [8, 182]], 2]];
 function spline(p, closed) {
   const out = [], n = p.length, seg = closed ? n : n - 1, g = i => closed ? p[(i + n) % n] : p[clamp(i, 0, n - 1)];
   for (let i = 0; i < seg; i++) { const a = g(i - 1), b = g(i), c = g(i + 1), d = g(i + 2);
@@ -51,7 +64,12 @@ export const FORD = { x: 0, z: 0 };
 export function buildTerrain() {
   const H = new Float32Array(N * N), W = new Uint8Array(N * N * 4), M = new Uint8Array(N * N * 4), RD = new Float32Array(N * N).fill(99);
   const roads = [{ p: spline(MAP.loop, true), closed: true }, { p: spline(MAP.trail, false), closed: false }], [ox, oz] = MAP.o;
-  const base = (x, z) => {
+  const C = MAP.city; if (C) for (const [p, k] of MAP.streets) roads.push({ p: spline(p, false), closed: false, k0: k });
+  const base = C ? (x, z) => {
+    let h = C.y + (fbm(x * .02 + 3, z * .02, 3) - .5) * .7;
+    if (x < -120) h = lerp(h, 1, smooth(-121.5, -131, x)); if (x < -129) h -= smooth(-129, -142, x) * 1.5 + smooth(-141, -166, x) * 3 + (fbm(x * .12, z * .12, 2) - .5) * .3;
+    const e = Math.max(x - 214, Math.abs(z) - 256); if (x > -140) h += smooth(0, 60, e) * 13 * smooth(-140, -110, x); return h;
+  } : (x, z) => {
     const dr = Math.abs(x - riverX(z)) - riverW(z);
     let h = 1.5 + smooth(2, 75, dr) * (fbm(x * .0085 + 5 + ox, z * .0085 + 3 + oz, 4) * 25 - 6) + (fbm(x * .05, z * .05, 3) - .5) * 1.7 * smooth(0, 20, dr);
     h += (fbm(x * .22 + 50, z * .22, 2) - .5) * .42 * smooth(1, 8, dr);
@@ -62,21 +80,24 @@ export function buildTerrain() {
   // --- профиль дорог
   const L = roads[0].p, nL = L.length;
   let bi = 0, bd = 1e9, fi = 0, fd = 1e9;
-  L.forEach(([x, z], i) => { const d = Math.abs(x - riverX(z)); if (z < 0 && d < bd) { bd = d; bi = i; } if (z > 0 && d < fd) { fd = d; fi = i; } });
+  if (!C) L.forEach(([x, z], i) => { const d = Math.abs(x - riverX(z)); if (z < 0 && d < bd) { bd = d; bi = i; } if (z > 0 && d < fd) { fd = d; fi = i; } });
   FORD.x = L[fi][0]; FORD.z = L[fi][1];
+  if (C) { FORD.x = -141; FORD.z = -106; Object.assign(BRIDGE, { z: 62, x0: -166, x1: -124.5, y: 4.1, w: 4 }); }
   // мост прямой: выравниваем z рядом с ним
-  const bz = L[bi][1], bx = L[bi][0]; BRIDGE.z = bz; BRIDGE.x0 = bx - 17; BRIDGE.x1 = bx + 17;
-  L.forEach(p => { if (p[1] < 0) { const k = smooth(48, 20, Math.abs(p[0] - bx)); p[1] = lerp(p[1], bz, k); } });
+  const bz = L[bi][1], bx = L[bi][0]; if (!C) { BRIDGE.z = bz; BRIDGE.x0 = bx - 17; BRIDGE.x1 = bx + 17; }
+  if (!C) L.forEach(p => { if (p[1] < 0) { const k = smooth(48, 20, Math.abs(p[0] - bx)); p[1] = lerp(p[1], bz, k); } });
   // виды покрытия по длине кольца: 0 грунт,1 грязь,2 гравий,3 камень,4 гать
   const kinds = (i, r) => {
+    if (C) return r > 1 ? roads[r].k0 : r === 1 ? 5 : MAP.kindAt(...L[i]);
     return r === 1 ? MAP.kindsT(i / roads[1].p.length) : MAP.kinds(i / nL);
   };
-  for (let r = 0; r < 2; r++) {
+  for (let r = 0; r < roads.length; r++) {
     const R = roads[r], n = R.p.length; let y = R.p.map(p => base(p[0], p[1]));
-    if (r === 1) { const near = p => { let b = 0, d = 1e9; L.forEach((q, i) => { const e = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2; if (e < d) { d = e; b = i; } }); return roads[0].y[b]; };
+    if (r === 1 && !C) { const near = p => { let b = 0, d = 1e9; L.forEach((q, i) => { const e = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2; if (e < d) { d = e; b = i; } }); return roads[0].y[b]; };
       const a = near(R.p[0]), b = near(R.p[n - 1]); y = y.map((v, i) => lerp(b, lerp(a, v, smooth(0, 60, i)), smooth(n - 1, n - 61, i))); }
     for (let pass = 0; pass < 4; pass++) { const w = 18, o = new Array(n); for (let i = 0; i < n; i++) { let s = 0, c = 0; for (let k = -w; k <= w; k++) { const j = R.closed ? (i + k + n) % n : clamp(i + k, 0, n - 1); s += y[j]; c++; } o[i] = s / c; } y = o; }
-    if (r === 0) for (let i = 0; i < n; i++) {
+    if (C && r === 1) y = R.p.map(() => BRIDGE.y);
+    if (r === 0 && !C) for (let i = 0; i < n; i++) {
       const d = Math.abs(R.p[i][0] - bx); if (R.p[i][1] < 0) y[i] = lerp(y[i], BRIDGE.y, smooth(44, 17, d));
       if (R.p[i][1] > 0) { const df = Math.hypot(R.p[i][0] - FORD.x, R.p[i][1] - FORD.z); y[i] = lerp(y[i], -.55, smooth(27, 8, df)); }
     }
@@ -84,7 +105,7 @@ export function buildTerrain() {
   }
   // --- растеризация дорог
   const RI = new Int32Array(N * N).fill(-1);
-  for (let r = 0; r < 2; r++) { const R = roads[r]; R.p.forEach(([x, z], i) => {
+  for (let r = 0; r < roads.length; r++) { const R = roads[r]; R.p.forEach(([x, z], i) => {
     const cx = Math.round((x + HALF) / CELL), cz = Math.round((z + HALF) / CELL), q = 22;
     for (let b = -q; b <= q; b++) for (let a = -q; a <= q; a++) { const X = cx + a, Z = cz + b; if (X < 0 || Z < 0 || X >= N || Z >= N) continue; const k = Z * N + X, d = Math.hypot(X * CELL - HALF - x, Z * CELL - HALF - z); if (d < RD[k]) { RD[k] = d; RI[k] = r * 100000 + i; } }
   }); }
@@ -97,18 +118,22 @@ export function buildTerrain() {
     rock = smooth(.7, .78, fbm(x * .04 + 80, z * .04, 3));
     const e = Math.max(Math.abs(x), Math.abs(z)); rock = Math.max(rock, smooth(HALF - 42, HALF - 22, e) * .8);
     if (dr < 7) { grav = Math.max(grav, smooth(6, 1.5, dr + n1 * 4)); }
+    if (C) { mud = grav = rock = 0; const u = smooth(.5, .66, n1 + .14 * smooth(16, 6, RD[k])); dirt = u * .8; if (x < -121) { grav = smooth(-127, -133, x + n1 * 3); dirt *= 1 - grav; } mud = smooth(.52, .64, fbm(x * .05, z * .05, 3)) * .8 * smooth(150, 185, x + n1 * 14); if (Math.abs(x + 12) < 24 && Math.abs(z - 126) < 62) dirt = Math.max(dirt, .75); }
     const op = MAP.village ? openAt(x, z) : 0; if (op) { mud *= 1 - op; rock *= 1 - op; dirt = Math.max(dirt, op * smooth(.5, .62, n1 + .16 * smooth(15, 5, RD[k])) * .85); }
     if (RD[k] < 13) {
-      const R = roads[RI[k] / 100000 | 0], ix = RI[k] % 100000, d = RD[k], t = smooth(12.5, 3.1, d), kd = R.k[ix];
+      const R = roads[RI[k] / 100000 | 0], ix = RI[k] % 100000, d = RD[k], kd = R.k[ix], hw = kd === 5 ? 5.4 : 3.7, t = C ? smooth(x < -114 && ix < 1e5 ? 8 : 10.5, hw, d) : smooth(12.5, 3.1, d);
       let ry = R.y[ix];
       if (kd === 3) ry += (noise(x * .75, z * .75) - .4) * .75 * smooth(4.5, 1.5, d) + (noise(x * .33 + 7, z * .33) - .5) * .7;   // каменистый участок
       if (kd === 1) ry += (noise(x * .28, z * .28) - .6) * .42;
+      else if (kd === 5) ry += (noise(x * .35, z * .35) - .5) * .09 - .05 * smooth(3, 5.2, d);
       else if (kd !== 4) ry += (noise(x * .5, z * .5) - .5) * .13;
       h = lerp(h, ry, t);
-      const m = smooth(3.7 + n1 * 1.4, 2.2 + n1 * .6, d); mud *= 1 - m; rock *= 1 - m; grav *= 1 - m;
-      if (kd === 0) dirt = Math.max(dirt, m); else if (kd === 1) { mud = Math.max(mud, m); dirt = Math.max(dirt, smooth(6, 3, d) * .6 * (1 - m)); } else if (kd === 2) { grav = Math.max(grav, m * .85); dirt = Math.max(dirt, m * .3); } else if (kd === 3) { rock = Math.max(rock, m * (.55 + .45 * n2)); dirt = Math.max(dirt, m * .45); } else { mud = Math.max(mud, smooth(6.5, 3, d)); }
+      const m = smooth(hw + n1 * 1.4, hw - 1.5 + n1 * .6, d); mud *= 1 - m; rock *= 1 - m; grav *= 1 - m;
+      if (kd === 0) dirt = Math.max(dirt, m); else if (kd === 1) { mud = Math.max(mud, m); dirt = Math.max(dirt, smooth(6, 3, d) * .6 * (1 - m)); } else if (kd === 2) { grav = Math.max(grav, m * .85); dirt = Math.max(dirt, m * .3); } else if (kd === 3) { rock = Math.max(rock, m * (.55 + .45 * n2)); dirt = Math.max(dirt, m * .45); } else if (kd === 5) { const q = m * (1 - .55 * smooth(.6, .72, n1)); rock = Math.max(rock, q); dirt = Math.max(dirt, m - q); } else { mud = Math.max(mud, smooth(6.5, 3, d)); }
     }
-    if (dr < 1.5) { // русло
+    if (C) { for (const [cx, cz, cr, cd] of MAP.craters) { const e = Math.hypot(x - cx, z - cz) / cr * (1 + (n2 - .5) * .25); if (e < 1.9) { h += e < 1 ? -cd * (1 - e * e) + .22 * cd * e * e : .22 * cd * smooth(1.9, 1, e); const q = smooth(1.75, 1.05, e); mud = Math.max(mud * (1 - q), q * .9); rock *= 1 - q; dirt = Math.max(dirt * (1 - q), q * .1); grav *= 1 - q; } }
+      let td = 99; const tr = MAP.trench; for (let q = 0; q < tr.length - 1; q++) { const [ax, az] = tr[q], bx_ = tr[q + 1][0] - ax, bz_ = tr[q + 1][1] - az, u = clamp(((x - ax) * bx_ + (z - az) * bz_) / (bx_ * bx_ + bz_ * bz_), 0, 1); td = Math.min(td, Math.hypot(x - ax - bx_ * u, z - az - bz_ * u)); } if (td < 2.6) { h += -1.25 * smooth(1.15, .55, td) + .45 * smooth(.9, 1.4, td) * smooth(2.6, 1.6, td); dirt = Math.max(dirt, smooth(2.6, 1.8, td)); } }
+    if (dr < 1.5 && !C) { // русло
       const fordK = smooth(7, 4, Math.abs(z - FORD.z - (x - FORD.x) * 0)) * (z > 0 ? 1 : 0), depth = lerp(-2.0, -.55 + (n2 - .5) * .16, fordK);
       const bed = lerp(h, depth, smooth(1.5, -5.5, dr)); h = Math.min(h, bed); grav = Math.max(grav, smooth(1.5, -1, dr)); mud *= 1 - grav; dirt *= 1 - grav; rock *= 1 - grav;
     }
@@ -123,10 +148,10 @@ export function buildTerrain() {
   // --- начальная колея (старые следы)
   const D = new Uint8Array(DN * DN * 2); const z0 = Math.round(DZERO / DMAX * 255); for (let i = 0; i < DN * DN; i++) D[i * 2] = z0;
   const T = { H, W, M, RD, RI, D, roads, bridgeIdx: bi, fordIdx: fi, z0 };
-  const dep = [.05, .2, .025, 0, .1];
+  const dep = [.05, .2, .025, 0, .1, 0];
   roads.forEach((R, r) => { for (let off of [-.82, .82]) for (let i = 0; i < R.p.length; i++) {
     const n = R.p.length, a = R.p[R.closed ? (i + n - 2) % n : Math.max(0, i - 2)], b = R.p[R.closed ? (i + 2) % n : Math.min(n - 1, i + 2)], tx = b[0] - a[0], tz = b[1] - a[1], l = Math.hypot(tx, tz) || 1, w = off + (noise(i * .03 + r * 50, off) - .5) * .7;
-    const x = R.p[i][0] - tz / l * w, z = R.p[i][1] + tx / l * w; if (Math.abs(x - bx) < 17 && z < 0) continue;
+    const x = R.p[i][0] - tz / l * w, z = R.p[i][1] + tx / l * w; if (!C && Math.abs(x - bx) < 17 && z < 0) continue;
     stamp(T, x, z, dep[R.k[i]] * (.55 + .9 * noise(i * .05, off * 9 + r)), .19, .9, .5);
   } });
   return T;
@@ -174,7 +199,7 @@ export function surfaceAt(T, x, z, y, out) {
   const w = [0, W[k] / 255, W[k + 1] / 255, W[k + 2] / 255, W[k + 3] / 255]; w[0] = Math.max(0, 1 - w[1] - w[2] - w[3] - w[4]);
   s.mu = s.roll = s.sink = s.soft = s.slipK = 0; let b = -1;
   for (let q = 0; q < 5; q++) { const f = SURF[KEYS[q]]; s.mu += f.mu * w[q]; s.roll += f.roll * w[q]; s.sink += f.sink * w[q]; s.soft += f.soft * w[q]; s.slipK += f.slipK * w[q]; if (w[q] > b) { b = w[q]; s.key = KEYS[q]; } }
-  if (y < WATER - .05 && Math.abs(x - riverX(z)) < 16) { const f = SURF.river; s.mu = Math.min(s.mu, f.mu); s.roll = f.roll; s.key = 'river'; }
+  if (y < WATER - .05 && inRiver(x, z, 16)) { const f = SURF.river; s.mu = Math.min(s.mu, f.mu); s.roll = f.roll; s.key = 'river'; }
   return s;
 }
 // Гать: брёвна поперёк дороги

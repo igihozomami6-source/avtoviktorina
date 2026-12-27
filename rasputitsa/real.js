@@ -1,9 +1,9 @@
 // Машины по фотографиям настоящих: «Соболь» 4×4, Porsche 911 Dakar, «Урал NEXT».
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { kit, driver, makeWheel } from './carmodel.js?v=6';
-import { tools } from './vehicles.js?v=6';
-import { Shell, rp, circ, ring, strip } from './shell.js?v=6';
+import { kit, driver, makeWheel } from './carmodel.js?v=7';
+import { tools } from './vehicles.js?v=7';
+import { Shell, rp, circ, ring, strip } from './shell.js?v=7';
 const PI = Math.PI, H = PI / 2, ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, ga = (x, c, w) => Math.exp(-(((x - c) / w) ** 2)), cl = (x, a, b) => Math.min(b, Math.max(a, x));
 const P = (s, x, y, z) => [s * x, y, z];
 // общая ходовая: ось трубой, рессоры или рычаги, амортизаторы, карданы
