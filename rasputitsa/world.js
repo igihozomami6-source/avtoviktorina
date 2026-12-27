@@ -1,13 +1,13 @@
 // Картинка мира: земля с настоящей колеёй, лес, папоротник, река, мост, дождь.
-import { buildTrees } from './trees.js?v=19';
+import { buildTrees } from './trees.js?v=20';
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { N, CELL, HALF, SIZE, DN, DC, DW, DMAX, DZERO, BRIDGE, FORD, WATER, groundH, riverX, riverW, noise, fbm, hash, smooth, MAP, camp, openAt } from './terrain.js?v=19';
-import { layout, buildVillage } from './village.js?v=19';
-import { cityLayout, buildCity } from './city.js?v=19';
-import { buildLife } from './life.js?v=19';
-import { zoneAt, ZH } from './kili_land.js?v=19';
-import { buildKiliWorld, kiliKinds, kiliTrees } from './kili.js?v=19';
+import { N, CELL, HALF, SIZE, DN, DC, DW, DMAX, DZERO, BRIDGE, FORD, WATER, groundH, riverX, riverW, noise, fbm, hash, smooth, MAP, camp, openAt } from './terrain.js?v=20';
+import { layout, buildVillage } from './village.js?v=20';
+import { cityLayout, buildCity } from './city.js?v=20';
+import { buildLife, loadHerds } from './life.js?v=20';
+import { zoneAt, ZH } from './kili_land.js?v=20';
+import { buildKiliWorld, kiliKinds, kiliTrees } from './kili.js?v=20';
 export { camp };
 export const U = { uT: { value: 0 }, uCar: { value: new THREE.Vector3() }, uRain: { value: 1 }, uFogTop: { value: new THREE.Color() }, uFogK: { value: .05 } };
 // --- туман: гуще в низинах
@@ -240,7 +240,7 @@ export async function buildWorld(T, scene, renderer, Q) {
   out.particles = d => { for (let i = 0; i < PN; i++) { if (life[i] <= 0) continue; life[i] -= d; const q = i * 6, k = i * 4; pv[q + 1] -= pv[q + 3] * d; const dr = pv[q + 3] < 3 ? 1 - 1.6 * d : 1 - .35 * d; pv[q] *= dr; pv[q + 2] *= dr; if (pv[q + 3] < 3) pv[q + 1] *= dr; pp[k] += pv[q] * d; pp[k + 1] += pv[q + 1] * d; pp[k + 2] += pv[q + 2] * d; pp[k + 3] += pv[q + 4] * d; if (pc[k + 3] < 1.5) pc[k + 3] *= 1 - d * 1.5 / Math.max(.2, pv[q + 5]); if (life[i] <= 0) { pp[k + 3] = 0; pc[k + 3] = 0; } } Ap.needsUpdate = Ac.needsUpdate = true; };
   // ================= обновление
   const fr = new THREE.Frustum(), pmx = new THREE.Matrix4(), sph = new THREE.Sphere(); let first = true;
-  out.trees = trees; out.kinds = kinds; out.felling = buildTrees(T, scene, out, woodM, out.colliders, Q.low); out.lay = lay; out.life = buildLife(T, { scene, Q, rnd, RDat, out });
+  out.trees = trees; out.kinds = kinds; out.felling = buildTrees(T, scene, out, woodM, out.colliders, Q.low); out.lay = lay; await loadHerds(); out.life = buildLife(T, { scene, Q, rnd, RDat, out });
   out.update = (cam, car) => {
     if (lamps.length > 1) { let b = lamps[0], bd = 1e9; for (const l of lamps) { const d = (l[0] - car[0]) ** 2 + (l[2] - car[2]) ** 2; if (d < bd) { bd = d; b = l; } } out.lampL.position.set(...b); const far = b === lamps[0] || CITY ? 16 : 26; out.lampL.distance = far; out.lampL.intensity = far * 1.6 * Math.min(1, Math.max(0, (34 - Math.sqrt(bd)) / 8) + (b === lamps[0] ? 1 : 0)); }
     U.uCar.value.set(...car); const s = CELL * 4; PO.value.set(Math.round(car[0] / s) * s, Math.round(car[2] / s) * s);
