@@ -11,12 +11,30 @@ export function noise(x, y) {
   return lerp(lerp(hash(xi, yi), hash(xi + 1, yi), u), lerp(hash(xi, yi + 1), hash(xi + 1, yi + 1), u), v);
 }
 export function fbm(x, y, o = 4) { let a = .5, s = 0, t = 0; for (let i = 0; i < o; i++) { s += a * noise(x, y); t += a; a *= .5; x = x * 2.03 + 17.1; y = y * 2.03 + 9.7; } return s / t; }
-export const riverX = z => 38 * Math.sin(z * .012) + 9 * Math.sin(z * .033 + 1);
+// Трассы. Первая - лесное кольцо, вторая проходит через деревню
+export const MAPS = [
+  { id: 'forest', n: 'Лесное кольцо', o: [0, 0], rx: z => 38 * Math.sin(z * .012) + 9 * Math.sin(z * .033 + 1), camp: { x: -136, z: 28, a: -1.0 }, start: 4,
+    kinds: t => t < .05 ? 0 : t < .12 ? 1 : t < .17 ? 0 : t < .36 ? 2 : t < .43 ? 0 : t < .485 ? 1 : t < .54 ? 0 : t < .575 ? 4 : t < .63 ? 1 : t < .70 ? 3 : t < .80 ? 2 : t < .85 ? 0 : t < .92 ? 1 : 0,
+    kindsT: t => t < .14 ? 0 : t < .4 ? 1 : t < .52 ? 0 : t < .68 ? 3 : t < .9 ? 1 : 0,
+    pts: [['Чёрная топь', .1], ['Деревянный мост', 'bridge'], ['Сосновый поворот', .36], ['Моховое болото', .46], ['Бревенчатая гать', .557], ['Каменный взлёт', .665], ['Брод', 'ford'], ['Кислая низина', .885], ['Сторожка', 0]] },
+  { id: 'village', n: 'Через деревню', o: [310, 170], rx: z => 40 + 20 * Math.sin(z * .013 + .6) + 7 * Math.sin(z * .031), camp: { x: 172, z: 34, a: 1.2 }, start: 4,
+    village: { n: 'Большие Лужи', x: -130, z: -2, hx: 50, hz: 100, y: 5 },
+    kinds: t => t < .03 ? 2 : t < .055 ? 0 : t < .078 ? 1 : t < .115 ? 2 : t < .165 ? 0 : t < .235 ? 1 : t < .30 ? 0 : t < .40 ? 2 : t < .455 ? 3 : t < .49 ? 0 : t < .55 ? 1 : t < .585 ? 4 : t < .625 ? 1 : t < .69 ? 0 : t < .79 ? 2 : t < .87 ? 1 : t < .93 ? 0 : 2,
+    kindsT: t => t < .2 ? 0 : t < .45 ? 1 : t < .6 ? 0 : t < .78 ? 3 : 1,
+    pts: [['Деревенская лужа', .067], ['Околица', .15], ['Тракторная колея', .205], ['Брод', 'ford'], ['Каменный склон', .44], ['Гнилое болото', .52], ['Гать', .568], ['Мост через реку', 'bridge'], ['Глиняный спуск', .83], ['Большие Лужи', 0]] }
+];
+export let MAP = MAPS[0], camp = MAP.camp;
+export function setMap(i) { MAP = MAPS[i] || MAPS[0]; camp = MAP.camp; }
+export const riverX = z => MAP.rx(z);
 export const riverW = z => 10.5 + 2.5 * Math.sin(z * .021 + 2);
+// 1 внутри деревни, плавно до 0 за околицей
+export const openAt = (x, z, w = 14) => { const v = MAP.village; return v ? smooth(w, 0, Math.max(Math.abs(x - v.x) - v.hx, Math.abs(z - v.z) - v.hz)) : 0; };
 
 // Участки: s0..s1 - доля кольца, вид покрытия
-export const LOOP = [[-150, 40], [-176, -10], [-192, -66], [-146, -122], [-78, -142], [-20, -136], [30, -134], [92, -142], [160, -172], [212, -112], [186, -30], [212, 56], [172, 136], [104, 168], [48, 160], [-4, 158], [-62, 150], [-122, 192], [-198, 172], [-216, 100]];
-export const TRAIL = [[-184, -40], [-128, -36], [-100, 10], [-112, 62], [-84, 112], [-62, 150]];
+MAPS[0].loop = [[-150, 40], [-176, -10], [-192, -66], [-146, -122], [-78, -142], [-20, -136], [30, -134], [92, -142], [160, -172], [212, -112], [186, -30], [212, 56], [172, 136], [104, 168], [48, 160], [-4, 158], [-62, 150], [-122, 192], [-198, 172], [-216, 100]];
+MAPS[0].trail = [[-184, -40], [-128, -36], [-100, 10], [-112, 62], [-84, 112], [-62, 150]];
+MAPS[1].loop = [[-130, -92], [-131, -40], [-127, 20], [-130, 88], [-158, 140], [-122, 196], [-60, 206], [-10, 168], [44, 158], [96, 176], [158, 206], [214, 168], [206, 108], [160, 78], [132, 26], [178, -14], [224, -58], [204, -124], [150, -150], [96, -126], [40, -118], [-16, -120], [-52, -160], [-92, -206], [-150, -202], [-168, -152]];
+MAPS[1].trail = [[-128, 8], [-166, 6], [-204, 28], [-230, 74], [-222, 124], [-192, 150], [-157, 142]];
 function spline(p, closed) {
   const out = [], n = p.length, seg = closed ? n : n - 1, g = i => closed ? p[(i + n) % n] : p[clamp(i, 0, n - 1)];
   for (let i = 0; i < seg; i++) { const a = g(i - 1), b = g(i), c = g(i + 1), d = g(i + 2);
@@ -32,13 +50,13 @@ export const FORD = { x: 0, z: 0 };
 
 export function buildTerrain() {
   const H = new Float32Array(N * N), W = new Uint8Array(N * N * 4), M = new Uint8Array(N * N * 4), RD = new Float32Array(N * N).fill(99);
-  const roads = [{ p: spline(LOOP, true), closed: true }, { p: spline(TRAIL, false), closed: false }];
+  const roads = [{ p: spline(MAP.loop, true), closed: true }, { p: spline(MAP.trail, false), closed: false }], [ox, oz] = MAP.o;
   const base = (x, z) => {
     const dr = Math.abs(x - riverX(z)) - riverW(z);
-    let h = 1.5 + smooth(2, 75, dr) * (fbm(x * .0085 + 5, z * .0085 + 3, 4) * 25 - 6) + (fbm(x * .05, z * .05, 3) - .5) * 1.7 * smooth(0, 20, dr);
+    let h = 1.5 + smooth(2, 75, dr) * (fbm(x * .0085 + 5 + ox, z * .0085 + 3 + oz, 4) * 25 - 6) + (fbm(x * .05, z * .05, 3) - .5) * 1.7 * smooth(0, 20, dr);
     h += (fbm(x * .22 + 50, z * .22, 2) - .5) * .42 * smooth(1, 8, dr);
     const e = Math.max(Math.abs(x), Math.abs(z)); h += smooth(HALF - 62, HALF - 8, e) * 30 * (1 - .85 * smooth(26, 8, Math.abs(dr)) * (Math.abs(z) > Math.abs(x) ? 1 : 0));
-    h = Math.max(h, 1.1);
+    h = Math.max(h, 1.1); const v = MAP.village; if (v) h = lerp(h, v.y + (z - v.z) * .008 + (fbm(x * .03, z * .03, 2) - .5) * 1.3, openAt(x, z, 60));
     return h;
   };
   // --- профиль дорог
@@ -51,8 +69,7 @@ export function buildTerrain() {
   L.forEach(p => { if (p[1] < 0) { const k = smooth(48, 20, Math.abs(p[0] - bx)); p[1] = lerp(p[1], bz, k); } });
   // виды покрытия по длине кольца: 0 грунт,1 грязь,2 гравий,3 камень,4 гать
   const kinds = (i, r) => {
-    if (r === 1) { const t = i / roads[1].p.length; return t < .14 ? 0 : t < .4 ? 1 : t < .52 ? 0 : t < .68 ? 3 : t < .9 ? 1 : 0; }
-    const t = i / nL; return t < .05 ? 0 : t < .12 ? 1 : t < .17 ? 0 : t < .245 ? 2 : t < .36 ? 2 : t < .43 ? 0 : t < .485 ? 1 : t < .54 ? 0 : t < .575 ? 4 : t < .63 ? 1 : t < .70 ? 3 : t < .80 ? 2 : t < .85 ? 0 : t < .92 ? 1 : 0;
+    return r === 1 ? MAP.kindsT(i / roads[1].p.length) : MAP.kinds(i / nL);
   };
   for (let r = 0; r < 2; r++) {
     const R = roads[r], n = R.p.length; let y = R.p.map(p => base(p[0], p[1]));
@@ -80,6 +97,7 @@ export function buildTerrain() {
     rock = smooth(.7, .78, fbm(x * .04 + 80, z * .04, 3));
     const e = Math.max(Math.abs(x), Math.abs(z)); rock = Math.max(rock, smooth(HALF - 42, HALF - 22, e) * .8);
     if (dr < 7) { grav = Math.max(grav, smooth(6, 1.5, dr + n1 * 4)); }
+    const op = MAP.village ? openAt(x, z) : 0; if (op) { mud *= 1 - op; rock *= 1 - op; dirt = Math.max(dirt, op * smooth(.5, .62, n1 + .16 * smooth(15, 5, RD[k])) * .85); }
     if (RD[k] < 13) {
       const R = roads[RI[k] / 100000 | 0], ix = RI[k] % 100000, d = RD[k], t = smooth(12.5, 3.1, d), kd = R.k[ix];
       let ry = R.y[ix];
