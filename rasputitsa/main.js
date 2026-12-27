@@ -1,10 +1,10 @@
 import * as THREE from './lib/three.module.js';
-import { buildTerrain, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=7';
-import { Car, CFGS } from './physics.js?v=7';
-import { carU, LOW } from './carmodel.js?v=7';
-import { VEH } from './vehicles.js?v=7';
-import { buildWorld, U, camp } from './world.js?v=7';
-import { Post } from './post.js?v=7';
+import { buildTerrain, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=8';
+import { Car, CFGS } from './physics.js?v=8';
+import { carU, LOW } from './carmodel.js?v=8';
+import { VEH } from './vehicles.js?v=8';
+import { buildWorld, U, camp } from './world.js?v=8';
+import { Post } from './post.js?v=8';
 const $ = i => document.getElementById(i), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('rasputitsa.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('rasputitsa.' + k, JSON.stringify(v)); } catch { } } };
 const touch = matchMedia('(pointer:coarse)').matches && !matchMedia('(pointer:fine)').matches;
@@ -111,8 +111,10 @@ function syncCar(a) { const g = model.group; g.position.set(lerp(car.pp[0], car.
   model.update(car.steer); carU.uT.value = U.uT.value; const br = car.brk > .05 || inp.hand; model.lampR.emissiveIntensity = br ? 4.5 : .9; tail.intensity = br ? 1.3 : .4; model.revL.emissiveIntensity = car.dir < 0 && car.thr > .05 ? 3 : 0;
   if (car.winch) { v1.set(...view.hook).applyQuaternion(g.quaternion).add(g.position); const b = new THREE.Vector3(car.winch.x, car.winch.y, car.winch.z), d = b.clone().sub(v1); winchLine.visible = true; winchLine.position.copy(v1).addScaledVector(d, .5); winchLine.scale.y = d.length(); winchLine.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); } else winchLine.visible = false; }
 let snapCam = true, cy = 0; const cp = new THREE.Vector3(), ct = new THREE.Vector3(); let shake = 0;
-function camera(d) { orbitKeys(d); const g = model.group, yaw = yawOf(), sp = Math.abs(car.speed);
-  if (!playing) { const a = U.uT.value * .05 + yaw + 2.45 + orbX, p = g.position, ds = zoom * view.menu * (innerWidth < innerHeight ? 1.32 : 1); cp.set(p.x + Math.sin(a) * ds, p.y + 1.1 + orbY * 3 + (view.menu - 5.6) * .22, p.z + Math.cos(a) * ds); cp.y = Math.max(cp.y, heightAt(T, cp.x, cp.z) + .7); cam.position.copy(cp); const o = innerWidth > innerHeight * 1.2 ? view.menu * .27 : 0; cam.lookAt(p.x - Math.cos(a) * o, p.y + (innerWidth < innerHeight ? -1.35 * view.menu / 5.6 : view.my), p.z + Math.sin(a) * o); snapCam = true; return; }
+// из кабины стекло почти прозрачное, снаружи тонировка
+function tint() { if (model.tint === undefined) { model.tint = null; model.group.traverse(o => { if (o.material?.name === 'tint') model.tint = o.material; }); } if (model.tint) model.tint.opacity = camMode === 2 && playing ? .12 : .96; }
+function camera(d) { tint(); orbitKeys(d); const g = model.group, yaw = yawOf(), sp = Math.abs(car.speed);
+  if (!playing) { const a = U.uT.value * .05 + yaw + (view.ma ?? 2.45) + orbX, p = g.position, ds = zoom * view.menu * (innerWidth < innerHeight ? 1.32 : 1); cp.set(p.x + Math.sin(a) * ds, p.y + 1.1 + orbY * 3 + (view.menu - 5.6) * .22, p.z + Math.cos(a) * ds); cp.y = Math.max(cp.y, heightAt(T, cp.x, cp.z) + .7); cam.position.copy(cp); const o = innerWidth > innerHeight * 1.2 ? view.menu * .27 : 0; cam.lookAt(p.x - Math.cos(a) * o, p.y + (innerWidth < innerHeight ? -1.35 * view.menu / 5.6 : view.my), p.z + Math.sin(a) * o); snapCam = true; return; }
   if (camMode === 2) { v1.set(...view.cab).applyQuaternion(g.quaternion).add(g.position); cam.position.copy(v1); q1.setFromAxisAngle(v1.set(0, 1, 0), Math.PI + orbX); cam.quaternion.copy(g.quaternion).multiply(q1); return; }
   if ((orbT -= d) < 0 && !drag && sp > 1) { orbX *= 1 - 2 * d; orbY *= 1 - 2 * d; } const bk = car.dir < 0 && car.speed < -1.5 ? 0 : 0; let dy = Math.atan2(Math.sin(yaw + bk - cy), Math.cos(yaw + bk - cy)); if (snapCam) dy = dy, cy = yaw; else cy += dy * Math.min(1, d * 3.1);
   const D = zoom * (camMode ? view.D * 1.46 : view.D), H = camMode ? view.H * 1.63 : view.H, a = cy + Math.PI + orbX, el = orbY; v1.set(g.position.x + Math.sin(a) * D * Math.cos(el), g.position.y + H + Math.sin(el) * D, g.position.z + Math.cos(a) * D * Math.cos(el)); v1.y = Math.max(v1.y, heightAt(T, v1.x, v1.z) + .7, v1.x > BRIDGE.x0 && v1.x < BRIDGE.x1 && Math.abs(v1.z - BRIDGE.z) < 3 ? BRIDGE.y + 1.6 : -9, .5); const k = snapCam ? 1 : 1 - Math.exp(-d * 9); cp.x = lerp(cp.x, v1.x, snapCam ? 1 : 1 - Math.exp(-d * 16)); cp.z = lerp(cp.z, v1.z, snapCam ? 1 : 1 - Math.exp(-d * 16)); cp.y = lerp(cp.y, v1.y, k); v1.set(g.position.x + Math.sin(cy) * 2.2, g.position.y + .75 + (view.H - 2.15) * .4, g.position.z + Math.cos(cy) * 2.2); if (snapCam) ct.copy(v1); else ct.lerp(v1, 1 - Math.exp(-d * 14)); snapCam = false; shake = Math.max(shake * (1 - 5 * d), Math.min(.12, car.impact * .1) + car.scrape * .02); cam.position.copy(cp); cam.position.y += Math.sin(U.uT.value * 61) * shake; cam.lookAt(ct); }

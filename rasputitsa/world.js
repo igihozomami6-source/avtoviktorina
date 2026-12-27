@@ -1,9 +1,9 @@
 // Картинка мира: земля с настоящей колеёй, лес, папоротник, река, мост, дождь.
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { N, CELL, HALF, SIZE, DN, DC, DMAX, DZERO, BRIDGE, FORD, WATER, groundH, riverX, riverW, noise, fbm, hash, smooth, MAP, camp, openAt } from './terrain.js?v=7';
-import { layout, buildVillage } from './village.js?v=7';
-import { cityLayout, buildCity } from './city.js?v=7';
+import { N, CELL, HALF, SIZE, DN, DC, DMAX, DZERO, BRIDGE, FORD, WATER, groundH, riverX, riverW, noise, fbm, hash, smooth, MAP, camp, openAt } from './terrain.js?v=8';
+import { layout, buildVillage } from './village.js?v=8';
+import { cityLayout, buildCity } from './city.js?v=8';
 export { camp };
 export const U = { uT: { value: 0 }, uCar: { value: new THREE.Vector3() }, uRain: { value: 1 }, uFogTop: { value: new THREE.Color() }, uFogK: { value: .05 } };
 // --- туман: гуще в низинах

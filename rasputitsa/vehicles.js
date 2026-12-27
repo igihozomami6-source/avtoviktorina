@@ -1,8 +1,8 @@
 // Список машин и общие приёмы сборки деталей. Сами модели: carmodel.js (внедорожник) и real.js (по фото настоящих машин).
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { buildCar } from './carmodel.js?v=7';
-import { buildSobol, buildPorsche, buildUral } from './real.js?v=7';
+import { buildCar } from './carmodel.js?v=8';
+import { buildSobol, buildPorsche, buildUral } from './real.js?v=8';
 const PI = Math.PI, H = PI / 2;
 // общие приёмы поверх набора деталей
 export function tools(K, mid) {
@@ -36,5 +36,5 @@ export const VEH = {
   suv: { n: 'Внедорожник', d: 'Ровный во всём', col: '#c8371c', build: c => Object.assign(buildCar(c), { view: { D: 5.9, H: 2.15, menu: 5.6, my: .35, cab: [0, .82, .95], lamps: [.6, .16, 1.98], tail: [0, -.25, -3.1], ex: [-.62, -.33, -2.1], hook: [0, -.02, 2.12], beam: 1 } }) },
   truck: { n: 'Урал NEXT 6×6', d: 'Тяжёлый, пройдёт почти везде', col: '#4b5638', build: buildUral },
   sedan: { n: 'Porsche 911 Dakar', d: 'Быстрый, полный привод, цепляет днищем', col: '#9fb0b2', build: buildPorsche },
-  sobol: { n: 'Соболь 4×4', d: 'Военный фургон, высокий и проходимый', col: '#575338', build: buildSobol }
+  sobol: { n: 'Соболь 4×4', d: 'Двойная кабина, борт с тентом', col: '#555b45', build: buildSobol }
 };

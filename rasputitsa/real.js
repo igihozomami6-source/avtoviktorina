@@ -1,38 +1,39 @@
 // Машины по фотографиям настоящих: «Соболь» 4×4, Porsche 911 Dakar, «Урал NEXT».
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { kit, driver, makeWheel } from './carmodel.js?v=7';
-import { tools } from './vehicles.js?v=7';
-import { Shell, rp, circ, ring, strip } from './shell.js?v=7';
+import { kit, driver, makeWheel } from './carmodel.js?v=8';
+import { tools } from './vehicles.js?v=8';
+import { Shell, rp, circ, ring, strip } from './shell.js?v=8';
 const PI = Math.PI, H = PI / 2, ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, ga = (x, c, w) => Math.exp(-(((x - c) / w) ** 2)), cl = (x, a, b) => Math.min(b, Math.max(a, x));
 const P = (s, x, y, z) => [s * x, y, z];
 // общая ходовая: ось трубой, рессоры или рычаги, амортизаторы, карданы
+const badge4 = () => { const c = document.createElement('canvas'); c.width = 256; c.height = 100; const q = c.getContext('2d'); q.fillStyle = '#0d0e0f'; q.fillRect(0, 0, 256, 100); q.font = 'italic 800 76px Arial'; q.textBaseline = 'middle'; q.fillStyle = '#e8eaea'; q.fillText('4', 26, 54); q.fillStyle = '#c3261b'; q.fillText('WD', 78, 54); const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; return x; };
 const label = (K, txt, w, h, col, font, bg = null) => { const cv = document.createElement('canvas'); cv.width = 512; cv.height = Math.round(512 * h / w); const q = cv.getContext('2d'); if (bg) { q.fillStyle = bg; q.fillRect(0, 0, 512, cv.height); } q.fillStyle = col; q.font = font; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(txt, 256, cv.height * .54); const x = new THREE.CanvasTexture(cv); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; return K.dirty(new THREE.MeshStandardMaterial({ map: x, transparent: !bg, roughness: .5, polygonOffset: true, polygonOffsetFactor: -2 }), .7); };
 
-// ================= ГАЗ «Соболь Бизнес» 4×4, армейский: габариты 4,81 × 2,03 × 2,2 м, база 2760
-export function buildSobol(color = '#5b5638') {
-  const K = kit(color, 3, .8), { paint, black, rubber, steel, dark, glass, chrome, strap, leather, plastic, dial, lampW, lampR, lampO, revL, lens, refl, add, box, cyl, both, tube } = K;
+// ================= ГАЗ «Соболь» 4×4, двойная кабина, бортовая платформа 2,4 × 1,9 м с тентом, база 2760 (по фото arhprokat.ru)
+export function buildSobol(color = '#555b45') {
+  const K = kit(color, 3, .8), { paint, black, rubber, steel, dark, glass, chrome, strap, leather, plastic, dial, orange, wood, lampW, lampR, lampO, revL, lens, refl, add, box, cyl, both, tube } = K;
   paint.roughness = .5; paint.clearcoat = .45; paint.clearcoatRoughness = .35; paint.side = THREE.DoubleSide; paint.shadowSide = THREE.BackSide;
   const grey = K.dirty(new THREE.MeshStandardMaterial({ color: '#33363a', roughness: .74 })), trim = K.dirty(new THREE.MeshStandardMaterial({ color: '#0d0f11', roughness: .5 }));
   const t = tools(K, [0, .75, -.5]), { mir, loop, line } = t, g = new THREE.Group(), AF = 1.45, AR = -1.31, AY = -.33;
   const S = new Shell({
-    sil: [[1.95, -.4], [2.3, -.41], [2.42, -.33], [2.475, -.12], [2.46, .08], [2.4, .22], [2.26, .335], [2.1, .435], [1.98, .52], [1.9, .6], [1.72, .8], [1.5, 1.05], [1.29, 1.28], [1.19, 1.39], [1.08, 1.475], [.86, 1.545], [.4, 1.585], [-.6, 1.585], [-1.5, 1.57], [-2.1, 1.53], [-2.27, 1.45], [-2.315, 1.32], [-2.34, .8], [-2.36, .3], [-2.365, -.2], [-2.34, -.33], [-2.2, -.36], [-1.0, -.35], [.5, -.36]],
-    hw: (z, y) => .972 - Math.max(0, y - .42) * .105 - Math.max(0, y - 1.25) ** 2 * .5 - Math.max(0, z - 1.6) ** 2 * .1 - Math.max(0, -z - 1.9) ** 2 * .12 - Math.max(0, .05 - y) ** 2 * .12,
-    r: (z, y) => .075 + .2 * ss(1.95, 2.3, z) + .15 * ss(1.33, 1.5, y) + .05 * ss(1.2, 1.7, z) * ss(1.5, 1.2, y),
-    mid: (z) => [cl(z, -1.7, 1.3), z > .9 ? .16 : .45],
+    sil: [[1.95, -.4], [2.3, -.41], [2.42, -.33], [2.475, -.12], [2.46, .08], [2.4, .22], [2.26, .335], [2.1, .435], [1.98, .52], [1.9, .6], [1.72, .8], [1.5, 1.05], [1.29, 1.28], [1.19, 1.395], [1.09, 1.475], [.93, 1.555], [.72, 1.625], [.45, 1.67], [.15, 1.682], [-.08, 1.665], [-.25, 1.62], [-.375, 1.54], [-.445, 1.42], [-.468, 1.25], [-.47, .8], [-.47, .2], [-.465, -.22], [-.44, -.33], [-.34, -.36], [.1, -.36], [.5, -.36]],
+    hw: (z, y) => .972 - Math.max(0, y - .42) * .105 - Math.max(0, y - 1.38) ** 2 * .9 - Math.max(0, z - 1.6) ** 2 * .1 - Math.max(0, .02 - z) ** 2 * .1 - Math.max(0, .05 - y) ** 2 * .12,
+    r: (z, y) => .075 + .2 * ss(1.95, 2.3, z) + .19 * ss(1.4, 1.62, y) * ss(-.12, .25, z) + .05 * ss(1.5, 1.6, y) + .05 * ss(1.2, 1.7, z) * ss(1.5, 1.2, y),
+    mid: (z) => [cl(z, .12, 1.3), z > .9 ? .16 : .45],
     warp: p => { const a = Math.min(1, Math.abs(p.x)); p.z -= a * a * (.27 * ss(1.0, 1.75, p.z) + .1 * ss(2.0, 2.4, p.z)); p.y -= a * a * (.1 * ss(1.35, 1.5, p.y) + .06 * ss(1.7, 2.2, p.z) * ss(.1, .4, p.y)); return p; },
     n: 230, flat: 14, arc: 9, rings: 22
   });
   const front = (p, n) => n.z > .3 && p.z > 1, top = (p, n) => n.y > .3, sd = (p, n) => n.x > .4, put = (m, s, o) => add(m, s.geo(o));
   // арки колёс
-  for (const z of [AF, AR]) { S.take('x', circ(z, AY, .5, 40)); S.take('x', [[z - .5, AY], [z + .5, AY], [z + .5, -.6], [z - .5, -.6]]); }
+  for (const z of [AF]) { S.take('x', circ(z, AY, .5, 40)); S.take('x', [[z - .5, AY], [z + .5, AY], [z + .5, -.6], [z - .5, -.6]]); }
   // стёкла
   const ws = S.take('z', rp([[-.02, .535, 0], [.93, .55, .03], [.79, 1.385, .12], [-.02, 1.42, 0]]), (p, n) => n.z > .25 && p.z > .9 && p.y > .5), wg = ws.take('z', rp([[-.02, .625, 0], [.775, .655, .07], [.695, 1.335, .1], [-.02, 1.368, 0]])); put(trim, ws, { off: .002 }); put(glass, wg, { off: -.004 });
   // чёрный угол стойки, как на фото: переход от лобового к форточке двери
   put(trim, S.take('x', [[1.38, .56], [2.05, .545], [2.05, .62], [1.0, 1.4], [.93, 1.385], [1.36, .7]], (p, n) => p.x > .6 && p.y > .5), { off: .002 });
-  const W = [[[.42, .665], [1.31, .62, .05], [1.3, .74, .06], [.93, 1.29, .08], [.42, 1.31]], [[-.89, .685], [.17, .685], [.17, 1.31], [-.89, 1.31]], [[-2.17, .685], [-1.12, .685], [-1.12, 1.31], [-2.12, 1.31]]];
+  const W = [[[.52, .665], [1.31, .62, .05], [1.3, .74, .06], [.93, 1.29, .08], [.52, 1.31]], [[-.3, .685], [.31, .685], [.31, 1.31], [-.29, 1.31]]];
   W.forEach((q, i) => { const a = S.take('x', rp(q, .07), sd), c = [q.reduce((s, v) => s + v[0], 0) / q.length, q.reduce((s, v) => s + v[1], 0) / q.length], b = a.take('x', rp(q.map(v => { const d = Math.hypot(v[0] - c[0], v[1] - c[1]); return [v[0] - (v[0] - c[0]) / d * .032, v[1] - (v[1] - c[1]) / d * .032, v[2]]; }), .06)); put(rubber, a, { off: .006, skirt: .02 });
-    if (i < 2) put(rubber, b.take('x', strip(i ? [[-.36, .6], [-.36, 1.4]] : [[1.02, .55], [.985, 1.35]], .024)), { off: .004, skirt: .012 }); put(glass, b, { off: -.006 }); });
+    if (!i) put(rubber, b.take('x', strip([[1.02, .55], [.985, 1.35]], .024)), { off: .004, skirt: .012 }); put(glass, b, { off: -.006 }); });
   // бампер, единый с облицовкой решётки
   const LD = p => [p.x * .8 - p.z * .6, p.y], q0 = [[.47, .03, .03], [.86, .0, .06], [.93, .05, .06], [.945, .3, .05], [.9, .37, .04], [.8, .355, .04], [.67, .295, .05], [.55, .19, .04]].map(([x, y, r]) => { const q = S.at('z', x, y); return [...LD(q.p), r]; });
   const lamp = S.take(LD, rp(q0), (p, n) => p.z > 1.6 && n.z > -.2);
@@ -41,66 +42,88 @@ export function buildSobol(color = '#5b5638') {
   const zf = (x, y) => { const q = grl.at('z', x, y); return q ? q.p.z : 2.4; };
   for (let i = 0; i < 11; i++) { const y = .175 - i * .042, w = .425 - (.19 - y) * .3; if (y < .02 && y > -.115) continue; mir(s => tube(black, [0, y, zf(0, y) + .012], [s * w, y, zf(w, y) + .012], .0095)); }
   mir(s => { tube(grey, [s * .435, .19, zf(.42, .18) + .02], [s * .3, -.27, zf(.28, -.25) + .02], .016); for (const x of [.14, .28]) tube(black, [s * x, .18, zf(x, .16) - .01], [s * x * .85, -.25, zf(x * .8, -.24) - .01], .006); });
-  add(grey, box(.62, .045, .05, .015), 0, .012, zf(0, 0) + .012); add(grey, box(.6, .04, .05, .014), 0, -.118, zf(0, -.1) + .012); t.plate('ГРЯЗЬ 44', 0, -.052, zf(0, -.05) + .042, .5, false);
-  { const z = zf(0, .12) + .022; add(chrome, new THREE.CylinderGeometry(.043, .05, .02, 5).rotateX(H).rotateZ(PI), 0, .115, z); add(dark, new THREE.CylinderGeometry(.034, .04, .022, 5).rotateX(H).rotateZ(PI), 0, .115, z + .001); add(chrome, new THREE.SphereGeometry(.018, 12, 8), 0, .115, z + .008); }
+  add(grey, box(.62, .045, .05, .015), 0, .012, zf(0, 0) + .012); add(grey, box(.6, .04, .05, .014), 0, -.118, zf(0, -.1) + .012); add(black, box(.5, .125, .014, .005), 0, -.052, zf(0, -.05) + .036); add(label(K, 'ГРЯЗЬ 44', .46, .1, '#e6e8e8', '700 84px Arial,sans-serif'), new THREE.PlaneGeometry(.46, .1), 0, -.052, zf(0, -.05) + .0445);
+  { // щит с оленем
+    const z = zf(0, .12) + .016, sh = k => { const q = new THREE.Shape(); q.moveTo(-.04 * k, .055 * k); q.lineTo(-.022 * k, .055 * k); q.lineTo(-.014 * k, .068 * k); q.lineTo(.014 * k, .068 * k); q.lineTo(.022 * k, .055 * k); q.lineTo(.04 * k, .055 * k); q.lineTo(.038 * k, -.025 * k); q.quadraticCurveTo(.03 * k, -.052 * k, 0, -.068 * k); q.quadraticCurveTo(-.03 * k, -.052 * k, -.038 * k, -.025 * k); q.closePath(); return new THREE.ExtrudeGeometry(q, { depth: .012, bevelEnabled: true, bevelSize: .002, bevelThickness: .003, bevelSegments: 2 }); };
+    add(chrome, sh(1.1), 0, .112, z); add(black, sh(.9), 0, .112, z + .004); const L2 = (p, w = .003) => mir(s => line(chrome, p.map(([x, y]) => [s * x, .112 + y, z + .021]), w)); L2([[.0, -.045], [.012, -.03], [.013, -.005], [.004, .008]], .0045); L2([[.006, .008], [.014, .022], [.026, .028], [.028, .042]]); L2([[.012, .02], [.01, .044]]); L2([[.02, .026], [.019, .046]]); }
   // фары: общий корпус, два отражателя, поворотник сверху
   put(steel, lamp, { off: -.085 });  put(lens, lamp, { off: .003 }); { const e = rp(q0); put(dark, lamp.take(LD, strip([...e, e[0]], .014)), { off: .001, skirt: .075 }); }
   mir(s => { for (const [x, y, r] of [[.61, .085, .058], [.755, .085, .062]]) { const q = lamp.at('z', x, y) || { p: new THREE.Vector3(x, y, 2.2) }, z = q.p.z - .018, k = r / .113; add(chrome, new THREE.TorusGeometry(r, .006, 8, 32), s * x, y, z, 0, s * .22); add(refl, new THREE.LatheGeometry([[.012, 0], [.05, .012], [.085, .035], [.113, .075]].map(v => new THREE.Vector2(...v)), 28).rotateX(H).scale(k, k, k), s * x, y, z - .014, 0, s * .22); add(lampW, new THREE.SphereGeometry(r * .36, 14, 10), s * x, y, z + .004); }
-    for (let i = 0; i < 5; i++) { const x = .67 + i * .055, y = .2 + i * .024, q = lamp.at('z', x, y); if (q) add(i > 2 ? lampO : chrome, new THREE.SphereGeometry(.02, 10, 8), s * x, y, q.p.z - .025); }
+    for (let i = 0; i < 5; i++) { const x = .67 + i * .055, y = .2 + i * .024, q = lamp.at('z', x, y); if (q) add(refl, box(.036, .034, .01, .004), s * x, y, q.p.z - .03, -.3, s * .5); }
     // противотуманки, заглушки, буксирные крышки
     for (const [x, y, r, m] of [[.74, -.2, .05, lampW], [.6, -.045, .024, null]]) { const q = plast.at('z', x, y); if (!q) continue; const z = q.p.z, ry = s * Math.atan2(q.n.x, q.n.z); add(black, new THREE.TorusGeometry(r * 1.15, r * .22, 10, 28), s * (x + q.n.x * .02), y, z + q.n.z * .02, 0, ry); if (m) { add(refl, new THREE.CircleGeometry(r, 24), s * (x + q.n.x * .018), y, z + q.n.z * .018, 0, ry); add(m, new THREE.SphereGeometry(r * .4, 12, 8), s * (x + q.n.x * .02), y, z + q.n.z * .02); } } });
   put(dark, plast.take('z', rp([[.4, -.27], [.52, -.27], [.52, -.17], [.41, -.17]], .02).map((q, i, a) => q), front).take('z', strip(rp([[.41, -.26], [.51, -.26], [.51, -.18], [.42, -.18]], .02).concat([[.41, -.26]]), .006)), { off: .024 });
   // накладки: пороги, арки, задние углы
   const low = (a, b, y1, y0 = -.6) => put(grey, S.take('x', [[a, y0], [b, y0], [b, y1], [a, y1]], sd), { off: .014, skirt: .03 });
-  put(grey, S.take('x', ring(AF, AY, .49, .575, -.04, PI + .04, 30), (p, n) => n.x > .2), { off: .03, skirt: .07 }); put(grey, S.take('x', ring(AR, AY, .49, .545, -.04, PI + .04, 30), (p, n) => n.x > .2), { off: .02, skirt: .05 });
-  put(grey, S.take('x', [[.32, -.6], [.98, -.6], [.98, -.06], [.86, -.1], [.62, -.2], [.32, -.23]], sd), { off: .014, skirt: .03 }); low(-.82, .32, -.235); put(grey, S.take('x', [[-2.6, -.6], [-1.78, -.6], [-1.78, .0], [-2.6, .0]], p => p.x > .72), { off: .022, skirt: .05 });
+  put(grey, S.take('x', ring(AF, AY, .49, .575, -.04, PI + .04, 30), (p, n) => n.x > .2), { off: .03, skirt: .07 });
+  put(grey, S.take('x', [[.32, -.6], [.98, -.6], [.98, -.06], [.86, -.1], [.62, -.2], [.32, -.23]], sd), { off: .014, skirt: .03 }); 
   // швы: дверь, сдвижная дверь, капот, крыша, корма
   const gap = (ax, l, w = .011, when = sd) => put(dark, S.take(ax, strip(l, w), when), { off: -.003 });
-  gap('x', [[1.46, .54], [1.47, .1], [1.44, .02]]); gap('x', [[.34, 1.37], [.34, -.05], [.4, -.2], [.62, -.2]]); gap('x', [[.23, 1.36], [.23, -.24], [-.8, -.24]]);
+  gap('x', [[1.46, .54], [1.47, .1], [1.44, .02]]); gap('x', [[.44, 1.37], [.44, -.05], [.47, -.2], [.62, -.2]]); gap('x', [[.385, 1.37], [.385, -.34]]);
   gap('z', [[-.01, .262], [.5, .247], [.72, .35], [.92, .4]], .012, (p, n) => p.z > 1.8); gap('y', [[.93, 1.98], [.86, 1.66]], .011, (p, n) => p.y < .6 && p.y > .3 && n.y > .2);
-  put(dark, S.take('x', strip([[-.98, 1.36], [-.98, .06], [-.9, -.02]], .011), sd), { off: -.003, sides: [-1] });
-  put(rubber, S.take('x', strip([[1.05, 1.392], [.9, 1.4], [-2.3, 1.4]], .018), (p, n) => p.x > .6), { off: .008, skirt: .02 });
-  for (const z of [.52, -.85, -1.75]) put(z > 0 ? dark : paint, S.take('y', strip([[-.02, z], [.95, z]], z > 0 ? .012 : .03), (p, n) => p.y > 1.38 && n.y > .1), { off: z > 0 ? -.003 : .008, skirt: .01 });
+  put(rubber, S.take('x', strip([[.96, 1.398], [.9, 1.4], [-.44, 1.4]], .022), (p, n) => p.x > .6), { off: .008, skirt: .02 });
+  for (const [z, w, o] of [[.44, .05, .012], [.5, .012, -.004], [.38, .012, -.004]]) put(o > 0 ? paint : dark, S.take('y', strip([[-.02, z], [.99, z]], w), (p, n) => p.y > 1.42), { off: o, skirt: .01 });
   // подштамповки по бортам
-  const crease = (l, w = .02) => put(paint, S.take('x', strip(l, w), sd), { off: .008, skirt: .012 }); crease([[1.7, .4], [.36, .43]]); crease([[.21, .43], [-.96, .43]]); crease([[-1.0, .43], [-2.2, .42]]); crease([[.93, .02], [.42, .02]]); crease([[.21, .02], [-.74, .02]]);
-  // окна задних дверей, корма
-  const back = (p, n) => n.z < -.3; { const q = [[.07, .69], [.74, .69], [.71, 1.25], [.07, 1.25]], a = S.take('z', rp(q, .07), back), b = a.take('z', rp([[.095, .715], [.712, .715], [.685, 1.225], [.095, 1.225]], .055)); put(rubber, a, { off: .006, skirt: .02 }); put(glass, b, { off: -.006 }); }
-  gap('z', [[0, -.24], [0, 1.4]], .02, back); gap('z', [[.02, -.235], [.845, -.235], [.86, .5], [.8, 1.36], [.02, 1.38]], .011, back); put(paint, S.take('z', strip([[.1, .12], [.76, .12], [.76, .5], [.1, .5], [.1, .12]], .018), back), { off: .007, skirt: .01 });
-  add(black, box(1.72, .15, .14, .03), 0, -.31, -2.4); both(steel, () => box(.1, .008, .07, .002), .3, -.232, -2.42); both(dark, () => cyl(.045, .02, 18), .3, -.31, -2.472, H);
-  mir(s => { const z = -2.352; add(black, box(.115, .42, .05, .016), s * .905, .23, z); add(lampR, box(.095, .13, .03, .01), s * .905, .355, z - .018); add(revL, box(.095, .1, .03, .01), s * .905, .235, z - .018); add(lampO, box(.095, .11, .03, .01), s * .905, .115, z - .018); for (const y of [.98, -.02]) { add(paint, box(.13, .07, .02, .006), s * .82, y, -2.375); add(steel, cyl(.011, .08, 10), s * .862, y, -2.385); for (const q of [-.03, .03]) add(steel, cyl(.007, .01, 6), s * (.8 + q), y, -2.387, H); } add(lampR, box(.1, .035, .012, .004), s * .7, -.31, -2.474); });
-  add(black, box(.045, .13, .03, .01), -.07, .42, -2.375); t.plate('ГРЯЗЬ 44', .45, .0, -2.392, .46); both(black, () => box(.04, .03, .03, .008), .1, .075, -2.39);
-  // запаска на задней двери и крюк
-  add(black, cyl(.05, .14, 16), -.44, .28, -2.42, H); add(steel, cyl(.028, .16, 14), 0, -.37, -2.5, H); add(strap, new THREE.TorusGeometry(.04, .012, 10, 20, 5), 0, -.37, -2.58, 0, H);
+  const crease = (l, w = .018) => put(paint, S.take('x', strip(l, w), sd), { off: .008, skirt: .012 }); crease([[1.42, .405], [.46, .43]]); crease([[.37, .43], [-.45, .43]]); crease([[.93, .02], [.46, .02]]); crease([[.37, .02], [-.45, .02]]);
+  // задняя стенка кабины с окном
+  { const back = (p, n) => n.z < -.3, a = S.take('z', rp([[-.02, .72, 0], [.6, .72], [.58, 1.24], [-.02, 1.24, 0]], .07), back), b = a.take('z', rp([[-.02, .745, 0], [.575, .745], [.555, 1.215], [-.02, 1.215, 0]], .055)); put(rubber, a, { off: .006, skirt: .02 }); put(glass, b, { off: -.006 }); }
+  // ---------- рама, бак, запаска, задний мост прикрыт крыльями
+  const Z0 = -.53, Z1 = -2.95, ZM = (Z0 + Z1) / 2, BL = Z0 - Z1, FL = .34, BT = .77, HW = .985, sat = K.dirty(new THREE.MeshStandardMaterial({ color: '#17191b', roughness: .55 }));
+  both(sat, () => box(.07, .17, 4.1, .012), .4, -.03, -.75); for (const z of [-.35, -.95, -1.7, -2.3, -2.78]) add(sat, box(.8, .12, .07, .012), 0, -.03, z); for (const z of [-.62, -1.0, -1.5, -2.05, -2.6]) add(sat, box(1.86, .09, .06, .01), 0, .2, z); both(sat, () => box(.07, .13, BL, .01), .4, .12, ZM);
+  add(sat, box(.36, .26, .5, .05), .72, -.2, -.52); both(steel, () => box(.37, .27, .02, .004).translate(.72, 0, 0), 0, -.2, -.42); add(black, cyl(.045, .1, 18), .82, -.02, -.4, .5, 0, -.5); add(steel, cyl(.03, .16, 14), .8, -.08, -.44, .5, 0, -.4); add(sat, box(.3, .24, .34, .03), -.72, -.19, -.52);
+  add(rubber, new THREE.TorusGeometry(.28, .1, 12, 30).rotateX(H), 0, -.17, -2.35); add(steel, cyl(.2, .06, 24), 0, -.17, -2.35);
+  mir(s => { // круглые крылья, брызговики, кронштейны
+    const arc = (r0, r1, w, x, m) => { const sh = new THREE.Shape(); sh.absarc(0, 0, r1, -.12, PI + .12, false); sh.absarc(0, 0, r0, PI + .12, -.12, true); const e = new THREE.ExtrudeGeometry(sh, { depth: w, bevelEnabled: false, curveSegments: 30 }).translate(0, 0, -w / 2).rotateY(H); add(m, e, x, AY, AR); };
+    arc(.485, .497, .3, s * .82, sat); arc(.485, .53, .025, s * .975, sat); add(rubber, box(.29, .32, .014, .004), s * .82, -.5, AR - .505, .06); tube(sat, [s * .42, -.02, AR + .12], [s * .82, .16, AR + .1], .016); tube(sat, [s * .42, -.02, AR - .12], [s * .82, .16, AR - .1], .016);
+    // брус с фонарями
+    add(sat, box(.05, .32, .3, .012), s * .42, -.13, -2.68, .25); for (const [x, m, w] of [[.86, lampR, .16], [.69, lampR, .13], [.55, revL, .1]]) { add(black, box(w + .02, .105, .03, .01), s * x, -.23, -2.86); add(m, box(w, .085, .02, .008), s * x, -.23, -2.876); } add(orange, box(.03, .13, .15, .012), s * .985, -.23, -2.79); add(lampO, box(.014, .07, .08, .008), s * 1.004, -.23, -2.79); });
+  add(sat, box(1.96, .12, .1, .014), 0, -.23, -2.79); t.plate('ГРЯЗЬ 44', 0, -.23, -2.848, .42); add(sat, box(.12, .1, .3, .015), 0, -.32, -2.72); add(sat, box(.05, .05, .3, .01), 0, -.36, -2.9); add(chrome, new THREE.SphereGeometry(.027, 16, 12), 0, -.29, -3.02); add(steel, cyl(.016, .06, 12), 0, -.33, -3.02);
+  // ---------- бортовая платформа
+  add(black, box(1.94, .03, BL - .06, .006), 0, FL - .03, ZM); for (let i = 0; i < 9; i++) add(wood, box(.2, .02, BL - .06, .004), -.84 + i * .21, FL, ZM);
+  const board = (L, inner) => { // борт с двумя продольными полками: профиль, вытянутый вдоль
+    const e0 = FL - .02, pr = [[0, e0], [.03, e0], [.03, e0 + .05], [.016, e0 + .065], [.016, e0 + .16], [.03, e0 + .175], [.03, e0 + .2], [.016, e0 + .215], [.016, e0 + .315], [.03, e0 + .33], [.034, BT], [0, BT]], sh = new THREE.Shape(pr.map(a => new THREE.Vector2(...a))); return new THREE.ExtrudeGeometry(sh, { depth: L, bevelEnabled: false }).translate(0, 0, -L / 2); };
+  add(paint, board(BL), HW - .03, 0, ZM); { const g2 = board(BL); g2.rotateY(PI); add(paint, g2, -(HW - .03), 0, ZM); } add(paint, board(1.94).rotateY(H), 0, 0, Z1 + .03); add(paint, board(1.94).rotateY(-H), 0, 0, Z0 - .03);
+  mir(s => { for (const z of [Z0 - .025, Z1 + .025]) add(paint, box(.05, .47, .05, .008), s * (HW - .012), FL + .2, z);
+    add(paint, box(.035, .085, BL, .008), s * (HW - .012), FL - .065, ZM); for (let i = 0; i < 12; i++) add(dark, cyl(i % 4 === 1 ? .013 : .006, .003, 12).rotateZ(H), s * (HW + .007), FL - .065, Z0 - .12 - i * .2); for (const z of [-.75, -1.45, -2.15, -2.78]) { add(sat, box(.026, .06, .055, .006), s * (HW + .01), FL - .035, z); add(steel, cyl(.009, .07, 10).rotateX(H), s * (HW + .02), FL - .02, z); }
+    add(black, box(.03, .2, .035, .008), s * (HW + .015), FL + .25, Z0 + .005); add(steel, box(.02, .09, .02, .004), s * (HW + .032), FL + .29, Z0 + .005); add(black, box(.035, .13, .03, .008), s * (HW + .008), FL + .3, Z1 - .012); tube(sat, [s * (HW + .005), FL + .36, Z1 - .03], [s * (HW + .012), FL + .1, Z1 - .045], .012); });
+  add(K.dirty(new THREE.MeshStandardMaterial({ color: '#1f9d6b', roughness: .5 })), box(.004, .055, .045, .001), HW + .006, FL + .36, Z0 - .07);
+  // ---------- тент: мягкие складки, люверсы, трос
+  { const cv = K.dirty(new THREE.MeshStandardMaterial({ color: '#5b614e', roughness: .86, side: THREE.DoubleSide, shadowSide: THREE.BackSide })), TT = 1.93, y0 = BT - .09, NU = 64, NZ = 70, prof = u => { // u 0..1: левый низ, верх, правый низ
+      const hs = TT - y0, w = .96, L = hs * 2 + w * 2, d = u * L, r = .09; let x, y; if (d < hs) { x = w; y = y0 + d; } else if (d < hs + 2 * w) { x = w - (d - hs); y = TT; } else { x = -w; y = TT - (d - hs - 2 * w); } const ex = w - Math.abs(x), ey = TT - y; if (ex < r && ey < r) { const a = r - ex, b = r - ey, k = Math.hypot(a, b) || 1, m = Math.max(a, b); x = Math.sign(x) * (w - r + a / k * m); y = TT - r + b / k * m; } return [x, y]; };
+    const RL = [[.12, .22, .03, .02], [.3, .5, .045, .026], [.46, .34, .03, -.016], [.66, .62, .05, .028], [.84, .4, .035, .02], [1.05, .75, .05, .022], [1.0, .15, .04, -.014]], RR = [[.2, -.3, .035, .022], [.1, .3, .04, .02], [.42, .55, .05, .026], [.62, .3, .03, -.015], [.8, .6, .045, .026], [.95, .2, .035, .02]], pos = [], idx = []; for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NU; i++) { const v = j / NZ, [x, y] = prof(i / NU), sg = Math.sign(x) || 1, h = (y - y0) / (TT - y0), zz = Z0 - .02 - v * (BL - .04), sideK = ss(.0, .12, h) * ss(1.0, .86, h) * ss(.0, .1, v) * ss(1, .9, v);
+        let fold = .006 * Math.sin(v * 17 + h * 5 + sg); for (const [v0, k, w, d] of sg > 0 ? RL : RR) fold += d * ga(v + k * (1 - h), v0, w) * ss(-.1, .5, sg > 0 ? h : 1 - Math.abs(h - .6)); const sag = -.03 * Math.sin(v * PI * 3) ** 2; const top = ss(.985, 1, h) * (1 - Math.abs(x) / .96) ** .5; pos.push(x + sg * sideK * (fold + sag * .5), y + top * (.03 * Math.sin((v * 3 % 1) * PI) * -1 + .02), zz + sg * 0); }
+    const n = NU + 1; for (let j = 0; j < NZ; j++) for (let i = 0; i < NU; i++) { const a = j * n + i; idx.push(a, a + n, a + 1, a + 1, a + n, a + n + 1); }
+    const mk = (p, ix) => { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(p.length / 3 * 2).fill(0), 2)); q.setIndex(ix); q.computeVertexNormals(); return q; }; add(cv, mk(pos, idx));
+    for (const e of [0, 1]) { const M = 26, p = [], ix = []; for (let b = 0; b <= M; b++) for (let a = 0; a <= M; a++) { const u = a / M * 2 - 1, h = b / M, ed = ss(1, .9, Math.abs(u)) * ss(1, .93, h); const y = (e ? BT - .004 : y0) + h * (TT - (e ? BT - .004 : y0)), c = Math.max(0, y - TT + .09), xw = .87 + Math.sqrt(Math.max(0, .0081 - c * c)); p.push(u * xw, y + ss(.97, 1, h) * .02 * (1 - Math.abs(u * xw) / .96) ** .5, (e ? Z1 + .02 : Z0 - .02) + (e ? -1 : 1) * (ed * (.012 * Math.sin(u * 9 + h * 4) + .016 * (1 - Math.abs(Math.sin(u * 4 + h * 2.2))) ** 4) + (e ? .012 * ss(1, .97, h) * ss(1, .97, Math.abs(u)) : 0))); } for (let b = 0; b < M; b++) for (let a = 0; a < M; a++) { const k = b * (M + 1) + a, q = [k, k + 1, k + M + 1, k + 1, k + M + 2, k + M + 1]; ix.push(...(e ? q.reverse() : q)); } add(cv, mk(p, ix)); }
+    // закатанный край сзади, ремни
+    for (const x of [-.5, .5]) { add(sat, box(.035, 1.1, .006, .001), x, 1.3, Z1 - .035); add(steel, box(.05, .03, .012, .003), x, .86, Z1 - .04); } add(cv, cyl(.035, 1.86, 14), 0, TT - .03, Z1 - .005, 0, 0, H);
+    const rope = K.dirty(new THREE.MeshStandardMaterial({ color: '#a9aba4', roughness: .5 })); mir(s => { const zs = [-.68, -1.2, -1.75, -2.3, -2.82]; for (const z of zs) { add(steel, new THREE.TorusGeometry(.024, .007, 8, 22).rotateY(H).scale(1, 1.25, 1), s * .966, BT + .035, z); add(dark, cyl(.018, .004, 16).rotateZ(H), s * .965, BT + .035, z); } const pt = [[Z0 - .03, BT + .045], ...zs.map(z => [z, BT + .03]), [Z1 - .02, BT + .035]]; for (let i = 0; i < pt.length - 1; i++) { const m = [(pt[i][0] + pt[i + 1][0]) / 2, (pt[i][1] + pt[i + 1][1]) / 2 - .012]; line(rope, [P(s, .973, pt[i][1], pt[i][0]), P(s, .974, m[1], m[0]), P(s, .973, pt[i + 1][1], pt[i + 1][0])], .0055); } }); }
   mir(s => {
     // ручки, рельс сдвижной двери, лючок, повторители, надпись
-    const X = (z, y) => (S.at('x', z, y) || { p: { x: .96 } }).p.x; add(black, box(.03, .13, .035, .012), s * (X(.44, .33) + .008), .33, .42); if (s < 0) { add(black, box(.03, .13, .035, .012), s * (X(.14, .33) + .008), .33, .14); add(black, box(.018, .03, 1.2, .006), s * (X(-1.6, .5) + .004), .5, -1.62); add(steel, box(.01, .01, 1.18, .002), s * (X(-1.6, .5) + .014), .5, -1.62); }
-    add(lampO, box(.012, .03, .07, .005), s * (X(1.62, .27) + .006), .27, 1.62); add(label(K, 'Соболь', .26, .06, '#0c0d0c', 'italic 700 92px Georgia,serif'), new THREE.PlaneGeometry(.26, .06), s * (X(.72, .5) + .009), .5, .72, 0, s * H); add(label(K, '4×4', .2, .1, '#0c0d0c', 'italic 800 230px Arial,sans-serif'), new THREE.PlaneGeometry(.18, .09), s * (X(-1.98, .2) + .012), .2, -2.0, 0, s * H);
+    const X = (z, y) => (S.at('x', z, y) || { p: { x: .96 } }).p.x; add(black, box(.026, .16, .036, .012), s * (X(.41, .52) + .006), .54, .412);
+    { const q = S.at('x', 1.33, .345), ry = Math.atan2(q.n.z, q.n.x); add(chrome, box(.012, .05, .09, .005), s * (q.p.x + .004), .345, 1.33, 0, -s * ry); add(revL, box(.012, .03, .05, .005), s * (q.p.x + .01), .345, 1.332, 0, -s * ry); } add(label(K, 'Соболь', .27, .075, '#e4e7e6', 'italic 600 112px "Segoe Script","Brush Script MT",Georgia,serif'), new THREE.PlaneGeometry(.27, .075), s * (X(.72, .48) + .012), .475, .7, 0, s * H); add(chrome, cyl(.013, .008, 16).rotateZ(H), s * (X(.53, .47) + .003), .475, .525); { const q = S.at('x', 1.27, .24), ry = s * Math.atan2(q.n.x, q.n.z), b4 = K.dirty(new THREE.MeshStandardMaterial({ map: badge4(), roughness: .4 }), .5); add(b4, new THREE.PlaneGeometry(.15, .058), s * (q.p.x + .008), .24, 1.27, 0, ry); }
     // зеркала
-    const zx = X(1.2, .66); line(black, [P(s, zx - .02, .66, 1.24), P(s, 1.1, .7, 1.3)], .026); add(black, box(.2, .1, .1, .035), s * 1.05, .69, 1.3); add(black, box(.2, .4, .15, .06), s * 1.17, .88, 1.32, 0, s * .12); add(steel, box(.155, .33, .01, .004), s * 1.165, .88, 1.243, 0, s * .12); add(lampO, box(.02, .12, .05, .01), s * 1.268, .82, 1.335);
-    for (const z of [AF, AR]) { add(dark, new THREE.CylinderGeometry(.5, .5, .36, 28, 1, true, H, PI).rotateX(H), s * .76, AY, z, 0, H); add(rubber, box(.27, .26, .014, .004), s * .84, -.49, z - .53, .08); }
-    // подножка
-    tube(black, P(s, .97, -.42, .72), P(s, .97, -.42, -.66), .03); add(steel, box(.12, .012, 1.3, .004), s * .94, -.388, .03); for (const z of [.55, 0, -.5]) tube(black, P(s, .96, -.42, z), P(s, .66, -.3, z), .018);
+    const zx = X(1.2, .66); line(black, [P(s, zx - .02, .66, 1.24), P(s, 1.1, .7, 1.3)], .026); add(black, box(.2, .1, .1, .035), s * 1.05, .69, 1.3); add(black, box(.2, .4, .15, .06), s * 1.17, .88, 1.32, 0, s * .12); add(steel, box(.155, .33, .01, .004), s * 1.165, .88, 1.243, 0, s * .12);
+    for (const z of [AF]) { add(dark, new THREE.CylinderGeometry(.5, .5, .36, 28, 1, true, H, PI).rotateX(H), s * .76, AY, z, 0, H); add(rubber, box(.27, .26, .014, .004), s * .84, -.49, z - .53, .08); }
     // дворники
     const wz = (x, y) => (wg.at('z', x, y) || ws.at('z', x, y) || { p: { z: 1.8 } }).p.z + .016;
   });
   { const wz = (x, y) => (wg.at('z', Math.abs(x), y) || ws.at('z', Math.abs(x), y) || { p: { z: 1.75 } }).p.z + .016; for (const x of [.44, -.2]) { line(black, [[x, .6, wz(x, .6) + .01], [x - .2, .67, wz(x - .2, .67) + .014], [x - .42, .74, wz(x - .42, .74) + .008]], .009); line(black, [0, .25, .5, .75, 1].map(q => { const a = x - .02 - q * .52, b = .645 + q * .1; return [a, b, wz(a, b)]; }), .007); } }
   // пол, днище
-  add(dark, box(1.62, .04, 3.9, .01), 0, .1, -.3); add(dark, box(1.5, .3, 3.9), 0, -.16, -.2); add(dark, box(1.4, .4, .3), 0, .1, 1.62); add(steel, box(.9, .02, .7, .005), 0, -.42, 1.95, -.1);
+  add(dark, box(1.62, .04, 1.9, .01), 0, .1, .55); add(dark, box(1.5, .3, 1.8), 0, -.16, .55); add(dark, box(1.4, .4, .3), 0, .1, 1.62); add(steel, box(.9, .02, .7, .005), 0, -.42, 1.95, -.1);
   // салон
   add(plastic, box(1.6, .05, .6, .02), 0, .55, 1.32); add(dark, box(.9, .03, .3, .01), 0, .5, 1.68); add(plastic, box(1.66, .22, .42, .06), 0, .5, 1.14); add(plastic, box(.44, .1, .24, .04), .46, .64, 1.08); for (const x of [.38, .54]) { add(dial, new THREE.CircleGeometry(.046, 24), x, .65, .958, 0, PI); add(chrome, new THREE.TorusGeometry(.046, .004, 6, 24), x, .65, .956); } add(plastic, box(.3, .22, .1, .03), 0, .5, .94); add(dial, box(.16, .07, .01, .003), 0, .55, .886);
-  for (const [z, xs] of [[.42, [.46, -.18, -.58]], [-.6, [.55, 0, -.55]], [-1.5, [.55, 0, -.55]]]) for (const x of xs) { add(leather, box(.42, .13, .44, .05), x, .4, z); add(leather, box(.41, .54, .12, .05), x, .67, z - .26, -.12); add(leather, box(.23, .13, .08, .035), x, .99, z - .31); }
-  driver(K, .1, .06, .66, .96); const sw = t.steerW(g, .46, .66, .87, .185, .7); add(plastic, box(.22, .06, .03, .012), 0, 1.24, 1.12);
-  tube(steel, [-.45, -.38, .9], [-.45, -.38, -1.7], .03); add(steel, cyl(.09, .6, 16), -.45, -.38, -.5, H); tube(steel, [-.45, -.38, -1.7], [-.7, -.36, -2.45], .028);
-  // антенна и маячок, как у служебных машин
-  tube(plastic, [.72, 1.42, .7], [.75, 2.3, .45], .0045); add(black, cyl(.02, .05, 12), .72, 1.43, .7);
+  for (const [z, xs] of [[.56, [.46, -.18, -.58]], [-.08, [.55, 0, -.55]]]) for (const x of xs) { add(leather, box(.42, .13, .44, .05), x, .4, z); add(leather, box(.41, .54, .12, .05), x, .67, z - .26, -.12); add(leather, box(.23, .13, .08, .035), x, .99, z - .31); }
+  driver(K, .1, .06, .8, .96); const sw = t.steerW(g, .46, .66, .87, .185, .7); add(plastic, box(.22, .06, .03, .012), 0, 1.24, 1.12);
+  tube(steel, [-.3, -.3, .9], [-.3, -.3, -.7], .028); add(steel, cyl(.08, .5, 16), -.3, -.3, -.3, H); tube(steel, [-.3, -.3, -.7], [-.6, -.34, -.86], .026);
   put(paint, S);
   t.finish(g);
-  const mk = makeWheel(K, { sc: .4 / .43, wd: .92, txt: '225/75 R16  M/T', rimC: '#c9ccc9', style: 'steel' }), sp = mk(); sp.position.set(-.44, .28, -2.52); sp.rotation.y = H; g.add(sp);
-  const wh = t.wheels(g, mk, 4, cyl(.15, .016, 30).rotateZ(H).translate(-.03, 0, 0)), axles = [0, 1].map(() => { const a = new THREE.Mesh(mergeGeometries([cyl(.045, 1.46, 14).rotateZ(H), new THREE.SphereGeometry(.135, 18, 12).scale(1, 1, .85)].map(q => q.toNonIndexed())), black); a.castShadow = true; g.add(a); return a; });
+  const mk = makeWheel(K, { sc: .4 / .43, wd: .92, txt: '225/75 R16  A/T', rimC: '#d3d6d4', style: 'steel' }), cap = () => { const w = mk(), m = new THREE.Mesh(mergeGeometries([cyl(.088, .05, 26, .07).rotateZ(-H).translate(.092, 0, 0), cyl(.012, .012, 8).rotateZ(H).translate(.122, 0, 0)]), grey); w.add(m); return w; };
+  const wh = t.wheels(g, cap, 4, cyl(.15, .016, 30).rotateZ(H).translate(-.03, 0, 0)), axles = [0, 1].map(() => { const a = new THREE.Mesh(mergeGeometries([cyl(.045, 1.46, 14).rotateZ(H), new THREE.SphereGeometry(.135, 18, 12).scale(1, 1, .85)].map(q => q.toNonIndexed())), black); a.castShadow = true; g.add(a); return a; });
   const leaf = [0, 1, 2, 3].map(() => [0, 1, 2, 3].map(k => t.rod(g, .022 - (k > 1 ? .006 : 0), steel, .065))), shocks = [0, 1, 2, 3].map(() => [t.rod(g, .028, black), t.rod(g, .013, chrome)]), sh = [t.rod(g, .03, steel), t.rod(g, .03, steel)], tie = t.rod(g, .016, steel);
   const update = steer => { sw.rotation.z = -steer * 7; for (let i = 0; i < 4; i++) { const w = wh[i].position, q = i % 2 ? -1 : 1, f = i < 2 ? 1 : -1, x = q * .5, lo = [q * .56, w.y - .02, w.z - f * .11], hi = [q * .5, .05, w.z - f * .18], mi = lo.map((a, k) => a + (hi[k] - a) * .45); [[1, 0, .55], [-1, 0, .55], [1, -.03, .32], [-1, -.03, .32]].forEach(([d, e, l], k) => t.span(leaf[i][k], [x, w.y + .08 + e, w.z], [x, w.y + .08 + (-.26 - w.y - .08) * l / .55 + e * .6, w.z + d * l])); t.span(shocks[i][0], mi, hi); t.span(shocks[i][1], lo, mi); }
     for (let i = 0; i < 2; i++) { const a = (wh[i * 2].position.y + wh[i * 2 + 1].position.y) / 2, z = wh[i * 2].position.z, f = i ? -1 : 1; t.span(sh[i], [0, a, z - f * .12], [0, -.36, f * .25]); } t.span(tie, [.64, wh[0].position.y - .03, wh[0].position.z + .17], [-.64, wh[1].position.y - .03, wh[1].position.z + .17]); };
-  return { update, group: g, wheels: wh, axles, springs: [], paint, lampR, lampW, revL, view: { D: 7.1, H: 2.75, menu: 6.8, my: .5, cab: [0, 1.06, 1.05], lamps: [.7, .085, 2.3], tail: [0, -.1, -3.5], ex: [-.7, -.36, -2.5], hook: [0, -.2, 2.5], beam: 1 } };
+  return { update, group: g, wheels: wh, axles, springs: [], paint, lampR, lampW, revL, view: { D: 7.9, H: 3.05, menu: 7.4, ma: .62, my: .5, cab: [0, 1.06, 1.1], lamps: [.7, .085, 2.3], tail: [0, -.1, -3.7], ex: [-.7, -.36, -.9], hook: [0, -.2, 2.5], beam: 1 } };
 }
 
 // ================= Porsche 911 Dakar (992): 4530 × 1864 × 1338 мм, база 2450, шины 245/45 ZR19 и 295/40 ZR20
