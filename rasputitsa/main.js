@@ -1,22 +1,22 @@
 import * as THREE from './lib/three.module.js';
-import { buildTerrain, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=52';
-import { ZH } from './kili_land.js?v=52';
-import { Car, CFGS } from './physics.js?v=52';
-import { buildTrail } from './logs.js?v=52';
-import { buildWinter } from './winter.js?v=52';
-import { buildRepair, createWheels, dent, undent } from './damage.js?v=52';
-import { makeFire } from './fire.js?v=52';
-import { makeWinch } from './winch.js?v=52';
-import { makeWipers } from './wipers.js?v=52';
-import { createBreaks } from './breakoff.js?v=52';
-import { carU, LOW, setWinter } from './carmodel.js?v=52';
-import { VEH } from './vehicles.js?v=52';
-import { buildWorld, U, camp } from './world.js?v=52';
-import { Post } from './post.js?v=52';
-import { createAudio } from './sound.js?v=52';
-import { createGarage } from './garage.js?v=52';
-import { createCoop, roomMap } from './coop.js?v=52';
-import { createGhost } from './ghost.js?v=52';
+import { buildTerrain, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=53';
+import { ZH } from './kili_land.js?v=53';
+import { Car, CFGS } from './physics.js?v=53';
+import { buildTrail } from './logs.js?v=53';
+import { buildWinter } from './winter.js?v=53';
+import { buildRepair, createWheels, dent, undent } from './damage.js?v=53';
+import { makeFire } from './fire.js?v=53';
+import { makeWinch } from './winch.js?v=53';
+import { makeWipers } from './wipers.js?v=53';
+import { createBreaks } from './breakoff.js?v=53';
+import { carU, LOW, setWinter } from './carmodel.js?v=53';
+import { VEH } from './vehicles.js?v=53';
+import { buildWorld, U, camp } from './world.js?v=53';
+import { Post } from './post.js?v=53';
+import { createAudio } from './sound.js?v=53';
+import { createGarage } from './garage.js?v=53';
+import { createCoop, roomMap } from './coop.js?v=53';
+import { createGhost } from './ghost.js?v=53';
 const $ = i => document.getElementById(i), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('rasputitsa.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('rasputitsa.' + k, JSON.stringify(v)); } catch { } } };
 const touch = matchMedia('(pointer:coarse)').matches && !matchMedia('(pointer:fine)').matches;
@@ -59,7 +59,7 @@ async function init() {
   spot = new THREE.SpotLight('#ffdfb0', 500, 80, .66, .95, 1.5); spot.castShadow = !Q.low; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -.002; spot.shadow.camera.near = .6; tail = new THREE.PointLight('#ff2a14', 1.2, 8, 1.8);
   cone = new THREE.Group(); const cm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: .1 } }, vertexShader: 'varying float t;varying vec3 n,v;void main(){t=uv.y;vec4 m=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-m.xyz;gl_Position=projectionMatrix*m;}', fragmentShader: 'varying float t;varying vec3 n,v;uniform float k;void main(){float f=pow(abs(dot(normalize(n),normalize(v))),1.6);gl_FragColor=vec4(vec3(1.,.82,.56)*k*f*t*t*t*smoothstep(1.,.93,t),1.);}' }); cone.material = cm; for (const x of [.6, -.6]) { const g = new THREE.ConeGeometry(2.3, 11, 28, 1, true).translate(0, -5.5, 0).rotateX(-Math.PI / 2), m = new THREE.Mesh(g, cm); m.rotation.x = .06; m.renderOrder = 7; cone.add(m); }
   if (T.keep) buildTrail(T, scene, world.colliders); tyres = MAP.kili && !MAP.ring ? buildWinter(T, scene, world.colliders) : null; repair = MAP.kili ? buildRepair(T, scene, world.colliders, [...(T.keep || []), ...(tyres ? [tyres.i] : [])]) : null; sweepLanes(); loose = createWheels(T, scene); bits = createBreaks(T, scene); blaze = makeFire(T, scene, world.emit); setVehicle(veh); mission.init(); spawn(MAP.lap ? T.marks[0].i - 44 : MAP.start); resume();
-  post = new Post(renderer, Q); setTime(store.get('time', 'day')); resize(); addEventListener('resize', () => resize());
+  post = new Post(renderer, Q); setTime(store.get('time', 'day')); resize(); addEventListener('resize', () => { sizeUp = true; });
   winchLine = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, 1, 6), new THREE.MeshStandardMaterial({ color: '#cfd2d4', metalness: .6, roughness: .4 })); winchLine.visible = false; winchLine.frustumCulled = false; scene.add(winchLine);
   beam = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, 26, 20, 1, true).translate(0, 13, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uT: U.uT }, vertexShader: 'varying float t;varying vec3 n,v;void main(){t=uv.y;vec4 m=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-m.xyz;gl_Position=projectionMatrix*m;}', fragmentShader: 'varying float t;varying vec3 n,v;uniform float uT;void main(){float f=pow(abs(dot(normalize(n),normalize(v))),2.);gl_FragColor=vec4(vec3(1.,.55,.12)*.4*f*(1.-t)*(.85+.15*sin(uT*3.)),1.);}' })); beam.renderOrder = 4; scene.add(beam);
   await say('Прогреваю двигатель', 88); audio.prep(veh);
@@ -188,7 +188,7 @@ $('go').addEventListener('click', () => { if (!car) return; if (touch && fsCan &
 const D = document, fsOn = () => D.fullscreenElement || D.webkitFullscreenElement, root = D.documentElement, fsCan = !!(root.requestFullscreen || root.webkitRequestFullscreen) && (D.fullscreenEnabled ?? D.webkitFullscreenEnabled ?? true), alone = matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches || navigator.standalone;
 async function full(want = !fsOn()) { try { if (want && !fsOn()) await (root.requestFullscreen ? root.requestFullscreen({ navigationUI: 'hide' }) : root.webkitRequestFullscreen()); else if (!want && fsOn()) await (D.exitFullscreen || D.webkitExitFullscreen).call(D); } catch { } }
 $('full').hidden = $('tz').hidden = !fsCan || alone; $('ios').hidden = fsCan || alone || !/iPhone|iPod/.test(navigator.userAgent); $('full').addEventListener('click', () => full()); $('tz').addEventListener('click', () => full()); for (const e of ['fullscreenchange', 'webkitfullscreenchange']) D.addEventListener(e, () => { $('full').textContent = fsOn() ? 'Свернуть экран' : 'На весь экран'; later(); });
-const later = () => { if (!post) return; resize(); setTimeout(resize, 350); }; addEventListener('orientationchange', later); globalThis.visualViewport?.addEventListener('resize', later); D.addEventListener('gesturestart', e => e.preventDefault());
+const later = () => { if (!post) return; sizeUp = true; setTimeout(() => { sizeUp = true; }, 350); }; addEventListener('orientationchange', later); globalThis.visualViewport?.addEventListener('resize', later); D.addEventListener('gesturestart', e => e.preventDefault());
 $('c').addEventListener('webglcontextlost', e => { e.preventDefault(); $('load').classList.remove('off'); $('ltext').textContent = 'Браузер остановил графику. Обновите страницу.'; store.set('low', true); });
 function ghostNote() { const g = ghost?.best; $('gnote').textContent = !ghost?.on ? '' : g ? `Полупрозрачная машина повторит ваш лучший заезд: ${MAP.lap ? lapF(g.t) : fmt(g.t)}, ${VEH[g.veh].n}` : `Призрак появится, когда вы ${MAP.lap ? 'проедете полный круг' : 'доедете до вершины'} на этой трассе`; }
 function ghostBtn() { $('bghost').textContent = ghost?.on ? 'Включён' : 'Выключен'; ghostNote(); } $('bghost').addEventListener('click', () => { ghost?.toggle(); ghostBtn(); });
@@ -253,7 +253,8 @@ let stk = 0, hinted = 0, over = 0; function flipHint(d) { over = car.rot()[4] < 
 function frame(d, still) { U.uT.value += d; readInput(); let a = 1; if (!still) { a = car.update(d, inp); world.uploadRuts(car.dirty); if (playing) mission.tick(d); }
   syncCar(a); if (!still) { coop?.frame(a, d); ghost?.frame(d, playing, !!coop?.mate); } if (!still) { effects(d); world.particles(d); } camera(d); cam.updateMatrixWorld(); const p = model.group.position; sky.position.copy(cam.position); const fx = Math.sin(cy) * 8, fz = Math.cos(cy) * 8, st = 60 / sun.shadow.mapSize.x, sx = Math.round((p.x + fx) / st) * st, sz = Math.round((p.z + fz) / st) * st, sy = Math.round(p.y / st) * st; sun.target.position.set(sx, sy, sz); { const o = MAP.elb ? [46, 37, -12] : MAP.kili ? [32, 50, -16] : [22, 58, -16]; sun.position.set(sx + o[0], sy + o[1], sz + o[2]); } world.rain.material.uniforms.uV.value.set(...car.v); if (car.broke.length && world.fences) world.fences(car.broke); if (!still) world.villageTick?.(d, car.p); if (!still) { live(d); tyreTick(d); harm(d); inferno(d); } world.kiliTick?.(U.uT.value, still ? 0 : d, car, cam); if (world.atmo && preset) world.atmo(cam.position.y, U, sky, sun, hemi, scene, preset, preset.si, preset.hi); if (MAP.kili && preset) post.fin.uniforms.uE.value = preset.exp * (1 - .16 * clamp((cam.position.y - ZH[3] + (MAP.ring ? 2 : 12)) / (MAP.ring ? 14 : 37), 0, 1)); world.cityTick?.(U.uT.value, preset ? { day: 0, dusk: .16, night: .3 }[store.get('time', 'day')] || 0 : 0); const mp = mission.pts[mission.i]; beam.visible = mission.on && !!mp; if (beam.visible) beam.position.set(mp.x, heightAt(T, mp.x, mp.z), mp.z);
   world.update(cam, [p.x, p.y, p.z]); renderer.info.reset(); post.render(scene, cam, U.uT.value); if (playing) { hud(d); audio.tick(Math.min(.1, d)); } }
-let last = 0, acc = 0, cnt = 0, good = 0; function loop(t) { requestAnimationFrame(loop); const raw = (t - last) / 1000; last = t; if (document.hidden) return; frame(Math.min(raw, .05));
-  if (raw < .2) { acc += raw; if (++cnt >= 45) { const m = acc / cnt * 1000; acc = cnt = 0; if (m > 21 && pr > .5) { pr = Math.max(.5, pr * (m > 32 ? .8 : .9)); good = 0; resize(); } else if (m < 17.2 && pr < 1) { if (++good > 8 && grow-- > 0) { good = 0; pr = Math.min(1, pr * 1.08); resize(); } } else good = 0; } } }
+// размер холста меняем только перед отрисовкой: смена размера стирает кадр, и экран мигал чёрным
+let sizeUp = false, last = 0, acc = 0, cnt = 0, good = 0; function loop(t) { requestAnimationFrame(loop); const raw = (t - last) / 1000; last = t; if (document.hidden) return; if (sizeUp) { sizeUp = false; resize(); } frame(Math.min(raw, .05));
+  if (raw < .2) { acc += raw; if (++cnt >= 45) { const m = acc / cnt * 1000; acc = cnt = 0; if (m > 21 && pr > .5) { pr = Math.max(.5, pr * (m > 32 ? .8 : .9)); good = 0; sizeUp = true; } else if (m < 17.2 && pr < 1) { if (++good > 8 && grow-- > 0) { good = 0; pr = Math.min(1, pr * 1.08); sizeUp = true; } } else good = 0; } } }
 window.__g = { get coop() { return coop; }, get ghost() { return ghost; }, hud, harm, lampLight, get bits() { return bits; }, fixCar, get repair() { return repair; }, get tyres() { return tyres; }, get blaze() { return blaze; }, get wip() { return wip; }, get loose() { return loose; }, garage, tyreTick, audio, orb: () => [orbX, orbY, zoom], setVehicle, view: () => view, get post() { return post; }, get scene() { return scene; }, drive(sec, v = 26, cb) { const L = T.roads[0].p, n = L.length; for (let t = 0; t < sec; t += 1 / 60) { let i = this.i ?? 4, bd = 1e9, bi = i; for (let k = 0; k < 40; k++) { const q = (i + k) % n, d = Math.hypot(L[q][0] - car.p[0], L[q][1] - car.p[2]); if (d < bd) { bd = d; bi = q; } } this.i = i = bi; const a = L[(i + 14) % n], e0 = Math.atan2(a[0] - car.p[0], a[1] - car.p[2]) - yawOf(), e = Math.atan2(Math.sin(e0), Math.cos(e0)); car.update(1 / 60, { gas: Math.abs(car.speed) * 3.6 < v ? 1 : .1, steer: clamp(e * 2.2, -1, 1) }); world.uploadRuts(car.dirty); world.fences?.(car.broke); syncCar(1); effects(1 / 60); live(1 / 60); harm(1 / 60); world.particles(1 / 60); U.uT.value += 1 / 60; } cy = yawOf(); snapCam = true; for (let k = 0; k < 9; k++) hud(.05); }, get car() { return car; }, get T() { return T; }, get world() { return world; }, get renderer() { return renderer; }, get cam() { return cam; }, model: () => model, live, sync: () => syncCar(1), frame, start, setTime, spawn, mission, inp, K, carU, cam3: (p, t) => { cam.position.set(...p); cam.lookAt(...t); cam.updateMatrixWorld(); sky.position.copy(cam.position); world.kiliTick?.(U.uT.value += .05, .05, car, cam); world.life.tick(U.uT.value, 0, car, cam); world.atmo?.(cam.position.y, U, sky, sun, hemi, scene, preset, preset.si, preset.hi); if (MAP.kili && preset) post.fin.uniforms.uE.value = preset.exp * (1 - .16 * clamp((cam.position.y - ZH[3] + (MAP.ring ? 2 : 12)) / (MAP.ring ? 14 : 37), 0, 1)); world.update(cam, model.group.position.toArray()); post.render(scene, cam, 1); }, camMode: v => { camMode = v; snapCam = true; } };
 init().catch(e => { console.error(e); $('ltext').textContent = 'Не получилось запустить 3D: ' + e.message + '. Попробуйте открыть в Chrome на компьютере.'; });

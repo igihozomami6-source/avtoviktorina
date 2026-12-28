@@ -1,9 +1,9 @@
 // Призрак: полупрозрачная машина, которая повторяет ваш лучший заезд на этой трассе. Ни с чем не сталкивается.
 // Записи лежат в IndexedDB этого браузера: 't.<трасса>.<машина>' лучший заезд, 'run.<трасса>' начатый подъём.
 import * as THREE from './lib/three.module.js';
-import { MAP } from './terrain.js?v=52';
-import { CFGS } from './physics.js?v=52';
-import { VEH } from './vehicles.js?v=52';
+import { MAP } from './terrain.js?v=53';
+import { CFGS } from './physics.js?v=53';
+import { VEH } from './vehicles.js?v=53';
 const N = 8, STEP = .2, MAX = 40000 * N; // точка записи: время, место, поворот
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 
@@ -16,7 +16,7 @@ const good = g => g && Object.hasOwn(VEH, g.veh) && Number.isFinite(g.t) && g.d 
 
 // ---------- вид: вся машина одной сеткой и одним материалом
 const VS = 'varying vec3 vN,vP;void main(){vec4 m=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vP=m.xyz;gl_Position=projectionMatrix*m;}';
-const uA = { value: 1 }, skinM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uA }, vertexShader: VS, fragmentShader: 'varying vec3 vN,vP;uniform float uA;void main(){vec3 n=normalize(vN),v=normalize(-vP);float d=abs(dot(n,v)),f=pow(1.-d,2.),l=.5+.5*n.y;gl_FragColor=vec4(mix(vec3(.0,.13,.4),vec3(.1,.62,1.),f)*(.5+.7*l),(.56+.36*f)*uA);}' });
+const uA = { value: 1 }, skinM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uA }, vertexShader: VS, fragmentShader: 'varying vec3 vN,vP;uniform float uA;void main(){vec3 n=normalize(vN+1e-5),v=normalize(-vP);float d=min(1.,abs(dot(n,v))),f=pow(1.-d,2.),l=.5+.5*n.y;gl_FragColor=vec4(mix(vec3(.0,.13,.4),vec3(.1,.62,1.),f)*(.5+.7*l),(.56+.36*f)*uA);}' });
 const depthM = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true, side: THREE.DoubleSide }); // сначала глубина, чтобы сквозь кузов не просвечивали внутренности
 function merge(root, skip) {
   root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert(), list = []; let nv = 0, ni = 0;
