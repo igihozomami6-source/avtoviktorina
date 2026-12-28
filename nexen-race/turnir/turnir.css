@@ -1,0 +1,43 @@
+.tn-dialog{--tn-a:var(--a,#ffb02e);--tn-ink:var(--ink,#f1efe8);position:fixed;inset:0;margin:auto;border:0;border-radius:10px;padding:0;background:#161b14;color:var(--tn-ink);font:18px/1.4 "PT Sans Narrow",Arial Narrow,Arial,sans-serif;width:min(440px,calc(100vw - 20px));max-width:none;max-height:calc(100dvh - 20px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-user-select:text;user-select:text}
+.tn-dialog::backdrop{background:#080b08b8}
+.tn-dialog *{box-sizing:border-box}
+.tn-dialog h2{font:700 34px/1.05 Oswald,Impact,sans-serif;margin:0;text-wrap:balance}
+.tn-dialog p{margin:0;max-width:none}
+.tn-dialog a{color:var(--tn-a)}
+.tn-dialog button{font:700 18px "PT Sans Narrow",Arial Narrow,Arial,sans-serif;color:var(--tn-ink);background:#2b3427;border:0;border-radius:6px;min-height:44px;padding:0 14px;cursor:pointer}
+.tn-dialog button:hover{background:#3a4635}
+.tn-dialog :focus-visible{outline:3px solid #fff;outline-offset:2px}
+.tn-dialog input:not([type=checkbox]){font:20px "PT Sans Narrow",Arial Narrow,Arial,sans-serif;color:var(--tn-ink);background:#0d110c;border:2px solid #56634e;border-radius:6px;height:48px;width:100%;padding:0 12px;-webkit-user-select:text;user-select:text}
+.tn-dialog input::placeholder{color:#8f9a88}
+.tn-dialog input[aria-invalid=true]{border-color:#ff8a5c}
+.tn-dialog .tn-main{background:var(--tn-a);color:#1a1204;font-size:22px;min-height:54px;width:100%;margin-top:14px}
+.tn-dialog .tn-main:hover{background:#ffc357}.tn-dialog .tn-main:disabled{opacity:.6;cursor:default}
+.tn-dialog .tn-text{background:none;color:var(--tn-a);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
+.tn-dialog [hidden]{display:none!important}
+.tn-enter form,.tn-hello{display:grid;padding:22px}
+.tn-enter label{margin:14px 0 4px;font-weight:700}.tn-enter label small{font-size:16px;font-weight:400;opacity:.85}
+.tn-pass{display:grid;grid-template-columns:1fr auto;gap:8px}.tn-dialog .tn-eye{min-height:48px;min-width:92px}
+.tn-hint{font-size:16px;color:#c3cabb;margin-top:6px!important}
+.tn-dialog .tn-check{display:grid;grid-template-columns:28px 1fr;gap:10px;margin-top:16px;align-items:start}.tn-check input{width:26px;height:26px;margin:0;accent-color:var(--tn-a)}.tn-check label{margin:0;font-weight:400}
+.tn-err{color:#ffab87;font-weight:700}.tn-err:not(:empty){margin-top:12px!important}
+.tn-swap{margin-top:8px!important}
+.tn-demo{background:#2b3427;border-radius:6px;padding:8px 12px;margin-top:12px!important;font-size:16px}
+.tn-nick{font:700 40px/1.15 Oswald,Impact,sans-serif;color:var(--tn-a);overflow-wrap:anywhere;margin-top:10px!important}
+.tn-dialog.tn-table{width:min(620px,calc(100vw - 20px));height:min(760px,calc(100dvh - 20px));overflow:hidden}
+.tn-table[open]{display:flex;flex-direction:column}
+.tn-table header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px 0}
+.tn-table .tn-demo{margin:10px 18px 0!important}
+.tn-picks{display:grid;gap:8px;padding:12px 18px}.tn-pick{display:flex;flex-wrap:wrap;gap:6px}
+.tn-dialog .tn-pick button{padding:0 11px}.tn-dialog .tn-pick button[aria-pressed=true]{background:var(--tn-ink);color:#14180f}
+.tn-list{flex:1;min-height:90px;overflow:auto;padding:0 18px;touch-action:pan-y;transition:opacity .15s}.tn-list[aria-busy=true]{opacity:.5}
+.tn-list table{width:100%;border-collapse:collapse}.tn-list th{position:sticky;top:0;background:#161b14;text-align:left;font-size:15px;font-weight:400;color:#c3cabb;padding:4px 8px}
+.tn-list td{padding:7px 8px;border-top:1px solid #2b3427}
+.tn-list .p{width:58px;font:700 20px Oswald,Impact,sans-serif}.tn-list .top .p{color:var(--tn-a)}
+.tn-list .nk{font-weight:700;overflow-wrap:anywhere;margin-right:10px}.tn-list .cr{font-size:16px;color:#c3cabb;white-space:nowrap}
+.tn-list .t{text-align:right;white-space:nowrap}.tn-list td.t{font:500 20px Oswald,Impact,sans-serif;font-variant-numeric:tabular-nums}
+.tn-list .me td{background:#3b331b}.tn-list tfoot td{position:sticky;bottom:0}
+.tn-empty{padding:26px 0}
+.tn-foot{border-top:1px solid #2b3427;padding:12px 18px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.tn-foot span{margin-right:auto;overflow-wrap:anywhere}
+.tn-foot form{display:flex;flex-wrap:wrap;gap:8px;width:100%}.tn-dialog .tn-foot form input{flex:1 1 180px;width:auto;height:44px}.tn-foot .tn-err{flex-basis:100%}
+@media(max-height:500px){.tn-dialog.tn-table{overflow:auto}.tn-table[open]{display:block}.tn-list{overflow:visible}}
+@media(prefers-reduced-motion:reduce){.tn-list{transition:none}}
