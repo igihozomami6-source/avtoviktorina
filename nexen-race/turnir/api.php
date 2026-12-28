@@ -16,6 +16,9 @@ const COINS_MARK = 20;      // за отметку принятого заезд
 const COINS_END = ['elbrus' => 400]; // за финиш, на круговых трассах COINS_LAP
 const COINS_LAP = 120;
 const COINS_RECORD = 100;   // за личный рекорд
+const DRIFT_SEC = 3;        // за занос не больше монеты на столько секунд заезда,
+const DRIFT_RUN = 150;      // столько за заезд
+const DRIFT_DAY = 500;      // и столько за сутки
 
 function data_dir(): string {
     return rtrim((string)(getenv('TURNIR_DATA') ?: dirname(__DIR__, 2) . '/turnir-data'), '/');
@@ -81,6 +84,14 @@ function db(): PDO {
         $d->exec('ALTER TABLE runs ADD COLUMN fit TEXT');
         $d->exec('ALTER TABLE runs ADD COLUMN coins INTEGER'); // NULL: награда ещё не выдана
         $d->exec('PRAGMA user_version=1');
+    });
+    if ((int)$d->query('PRAGMA user_version')->fetchColumn() < 2) atomic($d, function () use ($d) {
+        if ((int)$d->query('PRAGMA user_version')->fetchColumn() >= 2) return;
+        $d->exec('ALTER TABLE runs ADD COLUMN drift INTEGER NOT NULL DEFAULT 0');
+        // счёт за сутки хранится у игрока: незаконченные заезды удаляются при новом старте
+        $d->exec('ALTER TABLE users ADD COLUMN drift INTEGER NOT NULL DEFAULT 0');
+        $d->exec('ALTER TABLE users ADD COLUMN drift_day INTEGER NOT NULL DEFAULT 0');
+        $d->exec('PRAGMA user_version=2');
     });
     return $d;
 }
@@ -352,6 +363,26 @@ function handle(string $a, array $in, string $ip): array {
             if (!is_int($n) || $n < 1 || $n > 100000) throw new Fail('Сумма не передана');
             if (!q('UPDATE users SET coins=coins-? WHERE id=? AND coins>=?', [$n, $uid, $n])->rowCount()) throw new Fail('Не хватает монет', 'coins');
             return ['paid' => $n, 'shop' => shop($uid)];
+
+        case 'drift':
+            $uid = (int)user()['id'];
+            $n = $in['n'] ?? null;
+            if (!is_int($n) || $n < 1 || $n > 50) throw new Fail('Монеты не переданы');
+            $got = atomic(db(), function () use ($in, $uid, $n) {
+                $r = run_of($in, $uid);
+                if ($r['status'] !== 'run') return 0;
+                $day = intdiv(time(), DAY);
+                $u = q('SELECT drift, drift_day FROM users WHERE id=?', [$uid])->fetch();
+                $today = (int)$u['drift_day'] === $day ? (int)$u['drift'] : 0;
+                $time = intdiv(now_ms() - (int)$r['started'], DRIFT_SEC * 1000);
+                $got = max(0, min($n, min($time, DRIFT_RUN) - (int)$r['drift'], DRIFT_DAY - $today));
+                if ($got > 0) {
+                    q('UPDATE runs SET drift=drift+? WHERE id=?', [$got, $r['id']]);
+                    q('UPDATE users SET coins=coins+?, drift=?, drift_day=? WHERE id=?', [$got, $today + $got, $day, $uid]);
+                }
+                return $got;
+            });
+            return ['got' => $got, 'shop' => shop($uid)];
 
         case 'start':
             $u = user();

@@ -1,11 +1,11 @@
 // «Кольцо стихий»: город у моря, набережная с колесом обозрения, поле, лес, скалы, снежный перевал, пляж и погода вдоль круга.
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { N, CELL, HALF, SIZE, groundH, noise, fbm, smooth, rimAt } from './terrain.js?v=61';
-import { ringZone, inTown, wheat, coast } from './ring_land.js?v=61';
-import { builder } from './elbrus.js?v=61';
-import { alpKit, farRange } from './alp.js?v=61';
-import { carU } from './carmodel.js?v=61';
+import { N, CELL, HALF, SIZE, groundH, noise, fbm, smooth, rimAt } from './terrain.js?v=62';
+import { ringZone, inTown, wheat, coast } from './ring_land.js?v=62';
+import { builder } from './elbrus.js?v=62';
+import { alpKit, farRange } from './alp.js?v=62';
+import { carU } from './carmodel.js?v=62';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, V = THREE.Vector3, M4 = THREE.Matrix4;
 const RDof = (T, x, z) => { const i = Math.round((x + HALF) / CELL), j = Math.round((z + HALF) / CELL); return i < 0 || j < 0 || i >= N || j >= N ? 0 : T.RD[j * N + i]; };
 // место у дороги по номеру точки: плюс слева по ходу, минус справа; дорога замкнута
@@ -88,7 +88,7 @@ export function buildRing(T, X, { S, P, board, post, addS, wallI }) {
       for (let s = 0; s < prof.length - 1; s++) { let u0 = 0; for (let k = 0; k < s; k++) u0 += Math.hypot(prof[k + 1][0] - prof[k][0], prof[k + 1][1] - prof[k][1]); const u1 = u0 + Math.hypot(prof[s + 1][0] - prof[s][0], prof[s + 1][1] - prof[s][1]), z0 = p.length / 3; R.forEach(({ g, i }, j) => { for (const [k, uu] of [[s, u0], [s + 1, u1]]) { p.push(...g[k]); u.push(uu * us, i * .5 * vs); C.set(col ? col(i, s) : '#fff'); cc.push(C.r, C.g, C.b); } if (j < rows) { const w = z0 + j * 2; ix.push(w, w + 2, w + 1, w + 1, w + 2, w + 3); } }); }
       if (hard) { const P2 = [], U2 = [], C2 = []; for (let e = 0; e < ix.length; e += 6) { const c = ix[e]; for (const o of ix.slice(e, e + 6)) { P2.push(p[o * 3], p[o * 3 + 1], p[o * 3 + 2]); U2.push(u[o * 2], u[o * 2 + 1]); C2.push(cc[c * 3], cc[c * 3 + 1], cc[c * 3 + 2]); } } p.splice(0, 1e9, ...P2); u.splice(0, 1e9, ...U2); cc.splice(0, 1e9, ...C2); ix.splice(0, 1e9, ...P2.map((_, i) => i).filter(i => i < P2.length / 3)); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3)); g.setIndex(ix); g.computeVertexNormals(); const o = addS(new THREE.Mesh(g, m), far); o.castShadow = cast; } };
-  const tex = (f, srgb) => { const t = new THREE.TextureLoader().load(new URL('tex/' + f + '?v=61', document.baseURI).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const tex = (f, srgb) => { const t = new THREE.TextureLoader().load(new URL('tex/' + f + '?v=62', document.baseURI).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
   const paveM = new THREE.MeshStandardMaterial({ map: tex('paving_c.jpg', 1), normalMap: tex('paving_n.jpg'), normalScale: new THREE.Vector2(.55, .55), roughness: .8, vertexColors: true, side: THREE.DoubleSide }), kerbM = grime({ roughness: .8 }, .7), lineM = grime({ roughness: .62, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }, 1.6);
   const c0 = pos(56.06), c1 = pos(7.9) + n, turn = i => { const a = A(i - 26, 0), c = A(i + 26, 0); return Math.atan2(Math.sin(c.yaw - a.yaw), Math.cos(c.yaw - a.yaw)); }; // плюс: поворот налево
   // ================= улица: бордюры, тротуары, разметка

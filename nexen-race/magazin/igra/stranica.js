@@ -19,6 +19,7 @@ const can = {
   cancel: () => turnir.cancel(),
   buy: k => typeof k === 'string' && k.length < 60 ? turnir.buy(k) : BAD,
   fit: (c, set) => CAR.includes(c) && set && typeof set === 'object' ? turnir.fit(c, set) : BAD,
+  drift: n => Number.isInteger(n) && n >= 1 && n <= 50 ? turnir.drift(n) : BAD,
   pay: n => Number.isFinite(n) && n >= 1 ? turnir.pay(n) : BAD,
   store: (k, v) => {
     if (typeof k !== 'string' || k.length > 100 || (v !== null && typeof v !== 'string')) return;
@@ -47,9 +48,15 @@ function open() {
   win.src = 'game/index.html'; win.addEventListener('load', () => { if (!win) return; turnir.cancel(); say(now()); win.focus(); });
   document.body.append(win); document.body.classList.add('igra');
 }
-function shut() { if (!win) return; turnir.cancel(); win.remove(); win = null; document.body.classList.remove('igra'); $('igrat').focus(); }
-// кнопка «Назад» возвращает из игры на страницу
-addEventListener('popstate', shut);
+function shut() { if (!win) return; turnir.cancel(); win.remove(); win = null; $('nazad').hidden = true; document.body.classList.remove('igra'); $('igrat').focus(); }
+// «Назад» закрывает игру только со второго раза: одно смахивание вправо часто бывает случайным
+let backT = -1e9, hintT = 0;
+addEventListener('popstate', () => {
+  if (!win) return;
+  if (performance.now() - backT < 4000) return shut();
+  backT = performance.now(); history.pushState({ igra: 1 }, ''); win.focus();
+  $('nazad').hidden = false; clearTimeout(hintT); hintT = setTimeout(() => { $('nazad').hidden = true; }, 3500);
+});
 $('igrat').addEventListener('click', async () => { await turnir.me(); if (!turnir.user) await turnir.enter(); if (win) return; history.pushState({ igra: 1 }, ''); open(); });
 $('tabl').addEventListener('click', () => turnir.table());
 turnir.me().then(who);

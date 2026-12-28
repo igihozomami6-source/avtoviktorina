@@ -113,6 +113,8 @@ const turnir = {
   // кошелёк. Покупка повторно деньги не снимает, поэтому её можно пробовать ещё раз; оплату ремонта нельзя
   buy(key) { return call('buy', { key }, { tries: 3 }); },
   fit(car, set) { return call('fit', { car, set }, { tries: 3 }); },
+  // монеты за занос: сколько из них дать, решает сервер
+  drift(n) { const my = run; if (!my || !user) return Promise.resolve({ ok: false, kind: 'auth', text: 'Нет заезда', got: 0 }); return later(() => my.id && !my.off ? call('drift', { run: my.id, n: Math.round(n) }, { limit: 5000 }) : { ok: false, kind: 'net', text: 'Нет заезда', got: 0 }); },
   pay(n) { return call('pay', { n: Math.round(n) }); },
   async logout() { this.cancel(); const r = await call('logout'); if (r.ok) setUser(null); return r.ok; },
   start({ track, car }) { this.cancel(); const my = run = { track, car, id: null, err: null, off: false }; if (!user) return; later(async () => { if (my.off) return; const r = await call('start', { track, car }, { tries: 3, limit: 5000 }); if (r.ok) my.id = r.run; else my.err = r; }); },

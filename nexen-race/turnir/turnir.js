@@ -20,7 +20,7 @@ function bridge() {
     onUser(f) { subs.add(f); return () => subs.delete(f); },
     onShop(f) { shopSubs.add(f); return () => shopSubs.delete(f); },
     // без кошелька у хозяина спрашивать некого: старая страница таких просьб не знает
-    buy: key => shop ? ask('buy', key) : no(), fit: (car, set) => shop ? ask('fit', car, set) : no(), pay: n => shop ? ask('pay', n) : no(),
+    buy: key => shop ? ask('buy', key) : no(), fit: (car, set) => shop ? ask('fit', car, set) : no(), pay: n => shop ? ask('pay', n) : no(), drift: n => shop ? ask('drift', n) : no(),
     me: () => ask('me'), enter: () => ask('enter'), logout: () => ask('logout'), table: track => ask('table', track), finish: ms => ask('finish', ms),
     start: o => send('start', [{ track: o.track, car: o.car }]), mark: i => send('mark', [i]), cancel: () => send('cancel', []),
   };

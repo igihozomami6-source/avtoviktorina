@@ -1,6 +1,12 @@
 // Подключается первым обычным скриптом. В изолированном окне localStorage запрещён,
 // поэтому здесь его замена: начальные значения приходят в window.name, записи хранит страница-хозяин.
 (() => {
+  // смахивание вправо браузер понимает как «Назад» и уходит из игры, поэтому забираем жест себе
+  document.documentElement.style.overscrollBehavior = 'none';
+  addEventListener('wheel', e => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) e.preventDefault(); }, { passive: false, capture: true });
+  // то же для пальца от края экрана; кнопки и поля не трогаем, иначе они перестанут нажиматься
+  addEventListener('touchstart', e => { const x = e.touches[0]?.clientX; if (e.touches.length === 1 && (x < 30 || x > innerWidth - 30) && !e.target.closest?.('button,a,input,label,select,dialog')) e.preventDefault(); }, { passive: false, capture: true });
+
   if (window.parent === window || !window.name.startsWith('igra:')) return;
   let all = {}; try { all = JSON.parse(window.name.slice(5)); } catch { /* пусто */ }
   const m = new Map(Object.entries(all.store || {}));
