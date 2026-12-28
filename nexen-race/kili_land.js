@@ -1,11 +1,12 @@
 // Рельеф горных трасс («Килиманджаро», «Эльбрус»): длинный подъём по серпантину. Сначала считается профиль дороги, потом склон натягивается на неё.
-import { groundH, N, CELL, HALF, SIZE, DN, DC, DW, DMAX, DZERO, FORD, BRIDGE, MAP, noise, fbm, smooth, stamp, spline, TRAIL, brookBend, rimAt } from './terrain.js?v=56';
-import { ringZone, buildRingLand } from './ring_land.js?v=56';
+import { groundH, N, CELL, HALF, SIZE, DN, DC, DW, DMAX, DZERO, FORD, BRIDGE, MAP, noise, fbm, smooth, stamp, spline, TRAIL, brookBend, rimAt } from './terrain.js?v=57';
+import { ringZone, buildRingLand } from './ring_land.js?v=57';
+import { arhZone, buildArhLand } from './arh_land.js?v=57';
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t;
 export let CLOUD = 176;                                   // высота моря облаков
 // границы поясов по высоте: саванна | дождевой лес | вереск | каменная пустыня | снег
 export let ZH = [26, 104, 190, 346], ZW = [7, 9, 12, 12];
-export function zoneAt(x, z, h) { if (MAP.ring) return ringZone(x, z); const q = (fbm(x * .018 + 11, z * .018 + 5, 2) - .5) * 22; let s = 0; for (let i = 0; i < 4; i++) s += smooth(ZH[i] - ZW[i], ZH[i] + ZW[i], h + q * (i ? 1 : .35)); return s; }
+export function zoneAt(x, z, h) { if (MAP.dvina) return arhZone(x, z); if (MAP.ring) return ringZone(x, z); const q = (fbm(x * .018 + 11, z * .018 + 5, 2) - .5) * 22; let s = 0; for (let i = 0; i < 4; i++) s += smooth(ZH[i] - ZW[i], ZH[i] + ZW[i], h + q * (i ? 1 : .35)); return s; }
 // для каждой горы: уклон дороги по доле пути, покрытие, брод, край карты, выемка за вершиной
 // покрытие: 0 грунт, 1 грязь, 2 гравий, 3 камни, 5 лёд, 6 снег
 const ASC = {
@@ -57,7 +58,7 @@ const ASC = {
 // Кызылкол: мелкая река рукавами поперёк поляны
 export const elbRiver = x => FORD.z + 13 * Math.sin((x - FORD.x) * .021) + 9 * Math.sin((x - FORD.x) * .009);
 export function buildKili() {
-  if (MAP.ring) { ZH = [3, 14, 44, 92]; ZW = [2, 5, 8, 8]; CLOUD = -400; return buildRingLand(); }
+  if (MAP.ring) { ZH = [3, 14, 44, 92]; ZW = [2, 5, 8, 8]; CLOUD = -400; return MAP.dvina ? buildArhLand() : buildRingLand(); }
   const NN = N * N, H = new Float32Array(NN), W = new Uint8Array(NN * 4), M = new Uint8Array(NN * 4), RD = new Float32Array(NN).fill(99), RI = new Int32Array(NN).fill(-1);
   const ELB = !!MAP.elb, K = ASC[MAP.id], L = spline(MAP.loop, false), n = L.length, k = L.map((_, i) => K.kind(i / n)), GR = K.gr;
   // --- профиль дороги

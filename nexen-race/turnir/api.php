@@ -28,7 +28,7 @@ function config(): array {
             'key_phone' => bin2hex(random_bytes(32)),
             'key_hash' => bin2hex(random_bytes(32)),
             // marks: сколько отметок на трассе без финиша; min_ms: быстрее этого проехать нельзя
-            'tracks' => ['elbrus' => ['marks' => 15, 'min_ms' => 330000], 'ring' => ['marks' => 11, 'min_ms' => 270000], 'arh' => ['marks' => 0, 'min_ms' => 60000]],
+            'tracks' => ['elbrus' => ['marks' => 15, 'min_ms' => 330000], 'ring' => ['marks' => 11, 'min_ms' => 270000], 'arh' => ['marks' => 13, 'min_ms' => 240000]],
         ];
         $tmp = $f . '.' . bin2hex(random_bytes(4));
         file_put_contents($tmp, "<?php\nreturn " . var_export($new, true) . ";\n");

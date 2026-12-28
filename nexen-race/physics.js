@@ -1,6 +1,6 @@
 // Физика внедорожника: твёрдое тело с 6 степенями свободы, 4 независимых колеса,
 // раздатка и блокировки, скольжение шин, продавливание грунта, вода, лебёдка, столкновения.
-import { HALF, WATER, BRIDGE, heightAt, deformAt, surfaceAt, stamp, inRiver, onBridge, brookAt } from './terrain.js?v=56';
+import { HALF, WATER, BRIDGE, heightAt, deformAt, surfaceAt, stamp, inRiver, onBridge, brookAt } from './terrain.js?v=57';
 const G = 9.81, DT = 1 / 240;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 // Машины: размеры, масса, подвеска, мотор. Колёса: x + влево, z + вперёд, сначала передняя ось
@@ -184,7 +184,7 @@ export class Car {
         const dn = w.f[0] * n[0] + w.f[1] * n[1] + w.f[2] * n[2]; let f = [w.f[0] - n[0] * dn, w.f[1] - n[1] * dn, w.f[2] - n[2] * dn]; const fl = 1 / Math.hypot(...f); f = f.map(a => a * fl);
         const l = [n[1] * f[2] - n[2] * f[1], n[2] * f[0] - n[0] * f[2], n[0] * f[1] - n[1] * f[0]], vc = this.velAt(w.r);
         vx = vc[0] * f[0] + vc[1] * f[1] + vc[2] * f[2]; const vy = vc[0] * l[0] + vc[1] * l[1] + vc[2] * l[2];
-        const dep = clamp(deformAt(T, x, z), 0, .5); w.depth = dep; const tk = s.key === 'snow' ? this.winter ? 1.36 : .7 : s.key === 'ice' ? this.winter ? 2.1 : .72 : this.winter ? .95 : 1, mu = (this.tyre?.[s.key] ?? this.tyre?._ ?? 1) * s.mu * tk * (1 - .25 * inW) * (this.wob && s.key === 'wood' ? 1 - .55 * this.wob : 1) * clamp(1.1 - .1 * w.N / w.N0, .72, 1.08), d0 = 1.1 + s.slipK * .07;
+        const dep = clamp(deformAt(T, x, z), 0, .5); w.depth = dep; const tk = s.key === 'snow' ? this.winter ? 1.36 : this.mudT ? 1.08 : .7 : s.key === 'ice' ? this.winter ? 2.1 : this.mudT ? .8 : .72 : this.winter ? .93 : this.mudT ? s.key === 'mud' ? 1.22 : s.key === 'asphalt' ? .96 : 1.05 : 1, mu = (this.tyre?.[s.key] ?? this.tyre?._ ?? 1) * s.mu * tk * (1 - .25 * inW) * (this.wob && s.key === 'wood' ? 1 - .55 * this.wob : 1) * clamp(1.1 - .1 * w.N / w.N0, .72, 1.08), d0 = 1.1 + s.slipK * .07;
         const solve = om => { const sx = om * C.R - vx, d = Math.max(Math.abs(vx), Math.abs(om * C.R), d0), m = Math.hypot(sx, vy) / d, q = m * s.slipK * .55;
           let c = q < 1 ? q * (2 - q) : 1 - (s.slipK > 6 ? .2 : .04) * Math.min(1, (q - 1) * .28); if (s.key === 'mud') { const a = Math.abs(sx); c = c * (1.12 - .42 * clamp((a - 2.2) / 7, 0, 1)); }
           const Fm = mu * w.N * c; w.slip = m; return m > 1e-5 ? Fm / (m * d) : mu * w.N * 1.1 * s.slipK / d; };

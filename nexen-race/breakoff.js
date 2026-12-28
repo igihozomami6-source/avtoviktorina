@@ -1,6 +1,7 @@
 // Что отлетает от ударов: фары, фонари, зеркала, двери, стёкла, запаска. Деталь вырезается из готовой модели в момент удара, до этого лишней работы нет.
+import { shove } from './bump.js?v=57';
 import * as THREE from './lib/three.module.js';
-import { groundH } from './terrain.js?v=56';
+import { groundH } from './terrain.js?v=57';
 const V3 = THREE.Vector3, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), rnd = Math.random, rs = () => rnd() * 2 - 1;
 // Двери по швам кузова [z, y]; x0: где кончается салон; mir: зеркало [x, y0, y1, z0, z1]; lamp: половина размера фары [x, y]
 const arc = (z, y, r, a0, a1, n = 7) => Array.from({ length: n }, (_, i) => { const a = (a0 + (a1 - a0) * i / (n - 1)) * Math.PI / 180; return [z + Math.cos(a) * r, y + Math.sin(a) * r]; });
@@ -102,8 +103,8 @@ export function createBreaks(T, scene) {
         else if (p.t === 'ws') { const pw = big < .05 ? (fr || az > .3 ? .12 : 0) : fr ? big * 1.9 : big * .8; if (!st(m).has('c')) { if (rnd() < pw) { take(m, k, 'c', true, vel, { at: ax * 1.2 }); out.push('c'); if (big > .42 && rnd() < .6) go(p); } } else if (rnd() < pw * .9) go(p); continue; }
         if (up) c *= .55; c *= tiny; if (rnd() < c) go(p, { z: fr ? .5 : h.dir[2] > .5 ? -.5 : 0 }); }
       return out; },
-    tick(d) { let kn = 0; { const q = queue.shift(); if (q) take(...q); } const h = Math.min(d, .04) / 2;
-      for (let i = fly.length - 1; i >= 0; i--) { const o = fly[i], g = o.g; o.t += d; if (o.still > .5) { if (o.t > 240) drop(i); continue; }
+    tick(d, car) { let kn = 0; { const q = queue.shift(); if (q) take(...q); } const h = Math.min(d, .04) / 2;
+      for (let i = fly.length - 1; i >= 0; i--) { const o = fly[i], g = o.g; o.t += d; if (car && o.t > .45 && shove(car, g.position, o.v, () => .14)) o.still = 0; if (o.still > .5) { if (o.t > 240) drop(i); continue; }
         for (let k = 0; k < 2; k++) { o.v.y -= 9.81 * h; g.position.addScaledVector(o.v, h); const wl = o.w.length(); if (wl > 1e-3) { if (wl > 16) o.w.multiplyScalar(16 / wl); q1.setFromAxisAngle(a.copy(o.w).normalize(), Math.min(wl, 16) * h); g.quaternion.premultiply(q1); }
           let deep = 0, c = 0; for (const p of o.pt) { r.copy(p).applyQuaternion(g.quaternion); const x = g.position.x + r.x, z = g.position.z + r.z, y = groundH(T, x, z), pen = y - g.position.y - r.y; if (pen <= 0) continue; c++; deep = Math.max(deep, pen); n.set((groundH(T, x - .15, z) - groundH(T, x + .15, z)) / .3, 1, (groundH(T, x, z - .15) - groundH(T, x, z + .15)) / .3).normalize(); a.copy(o.w).cross(r).add(o.v); const vn = a.dot(n); if (vn < 0) { b.copy(r).cross(n); const j = -(1 + (vn < -1.2 ? o.e : 0)) * vn / (1 + b.lengthSq() / o.k2); if (vn < -2) kn = Math.max(kn, -vn); o.v.addScaledVector(n, j); o.w.addScaledVector(b, j / o.k2); a.addScaledVector(n, -vn); const vt = a.length(); if (vt > 1e-3) { a.multiplyScalar(1 / vt); b.copy(r).cross(a); const f = Math.min(.55 * j, vt / (1 + b.lengthSq() / o.k2)); o.v.addScaledVector(a, -f); o.w.addScaledVector(b, -f / o.k2); } } }
           if (deep > 0) { g.position.y += deep * .5; o.w.multiplyScalar(1 - 1.6 * h * Math.min(3, c)); o.v.multiplyScalar(1 - .6 * h); } }

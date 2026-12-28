@@ -1,23 +1,24 @@
 // «Килиманджаро»: деревья поясов, ворота парка, хижины, указатели, ледники, море облаков, знак на вершине и погода по высоте.
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { N, CELL, HALF, SIZE, FORD, MAP, groundH, noise, fbm, smooth, rimAt } from './terrain.js?v=56';
-import { CLOUD, ZH } from './kili_land.js?v=56';
-import { kosPlan, buildKos, kosTrees, gumKinds, KOS_KEY } from './kosciuszko.js?v=56';
-import { vinPlan, buildVin, VIN_KEY } from './vinson.js?v=56';
-import { evePlan, buildEve, eveTrees, EVE_KEY } from './everest.js?v=56';
-import { denPlan, buildDen, denTrees, DEN_KEY } from './denali.js?v=56';
-import { ringPlan, buildRing, ringTrees } from './ring.js?v=56';
-import { createFences } from './fences.js?v=56';
-import { summitFlags } from './flags.js?v=56';
-import { elbPlan, buildElb } from './elbrus.js?v=56';
-import { acoPlan, buildAco, ACO_KEY } from './aconcagua.js?v=56';
+import { N, CELL, HALF, SIZE, FORD, MAP, groundH, noise, fbm, smooth, rimAt } from './terrain.js?v=57';
+import { CLOUD, ZH } from './kili_land.js?v=57';
+import { kosPlan, buildKos, kosTrees, gumKinds, KOS_KEY } from './kosciuszko.js?v=57';
+import { vinPlan, buildVin, VIN_KEY } from './vinson.js?v=57';
+import { evePlan, buildEve, eveTrees, EVE_KEY } from './everest.js?v=57';
+import { denPlan, buildDen, denTrees, DEN_KEY } from './denali.js?v=57';
+import { ringPlan, buildRing, ringTrees } from './ring.js?v=57';
+import { arhPlan, buildArh, arhTrees } from './arh.js?v=57';
+import { createFences } from './fences.js?v=57';
+import { summitFlags } from './flags.js?v=57';
+import { elbPlan, buildElb } from './elbrus.js?v=57';
+import { acoPlan, buildAco, ACO_KEY } from './aconcagua.js?v=57';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
 let plan;
 // место у дороги: доля пути, отступ вбок (плюс - слева), разворот лицом к дороге
 const spot = (T, t, off) => { const R = T.roads[0], n = R.p.length, i = Math.min(n - 5, Math.round(t * n)), a = R.p[Math.max(0, i - 4)], b = R.p[Math.min(n - 1, i + 4)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l, x = R.p[i][0] + dz * off, z = R.p[i][1] - dx * off; return { x, z, y: groundH(T, x, z), yaw: Math.atan2(dx, dz), i, dx, dz, off }; };
 function makePlan(T) {
-  if (MAP.ring) return ringPlan(T);
+  if (MAP.dvina) return arhPlan(T); if (MAP.ring) return ringPlan(T);
   const S = (t, o) => spot(T, t, o), at = n => MAP.pts.find(p => p[0] === n)[1];
   if (MAP.vin) return vinPlan(T, S, at);
   if (MAP.den) return denPlan(T, S, at); if (MAP.eve) return evePlan(T, S, at);
@@ -38,7 +39,7 @@ function rimTrees(T, trees, rnd, RDat) {
 }
 // ================= деревья: 0 акация, 1 молодая акация, 2 баобаб, 3 и 4 дождевой лес, 5 куст, 6 древовидный крестовник, 7 вереск, 8 лобелия
 export function kiliTrees(T, trees, rnd, RDat, Zat) {
-  plan = makePlan(T); if (MAP.ring) { ringTrees(T, trees, rnd, RDat, Zat, plan); return plan.keep; } if (MAP.vin) return plan.keep; if (MAP.eve) { eveTrees(T, trees, rnd, RDat, Zat, plan); rimTrees(T, trees, rnd, RDat); return plan.keep; } if (MAP.den) { denTrees(T, trees, rnd, RDat, Zat, plan); rimTrees(T, trees, rnd, RDat); return plan.keep; } if (MAP.kos) { kosTrees(T, trees, rnd, RDat, Zat, plan); rimTrees(T, trees, rnd, RDat); return plan.keep; } if (MAP.aco) { // кусты только на дне долины
+  plan = makePlan(T); if (MAP.ring) { (MAP.dvina ? arhTrees : ringTrees)(T, trees, rnd, RDat, Zat, plan); return plan.keep; } if (MAP.vin) return plan.keep; if (MAP.eve) { eveTrees(T, trees, rnd, RDat, Zat, plan); rimTrees(T, trees, rnd, RDat); return plan.keep; } if (MAP.den) { denTrees(T, trees, rnd, RDat, Zat, plan); rimTrees(T, trees, rnd, RDat); return plan.keep; } if (MAP.kos) { kosTrees(T, trees, rnd, RDat, Zat, plan); rimTrees(T, trees, rnd, RDat); return plan.keep; } if (MAP.aco) { // кусты только на дне долины
     for (let a = 0; a < 5200; a++) { const x = (rnd() - .5) * (SIZE - 24), z = (rnd() - .5) * (SIZE - 24), r2 = rnd(), rd = RDat(x, z); if (rd < 6 || plan.keep(x, z) || fbm(x * .02 + 8, z * .02 + 3, 3) < .5) continue; const h = groundH(T, x, z); if (h < .9 || Zat(x, z) > .7) continue; trees.push({ x, z, y: h - .15, v: 5, s: .28 + r2 * .4, a: rnd() * 40 }); } return plan.keep; }
   if (MAP.elb) { // на высокогорье деревьев нет: только куртины можжевельника и рододендрона
     for (let a = 0; a < 5200; a++) { const x = (rnd() - .5) * (SIZE - 24), z = (rnd() - .5) * (SIZE - 24), r2 = rnd(), rd = RDat(x, z); if (rd < 6 || plan.keep(x, z) || fbm(x * .02 + 8, z * .02 + 3, 3) < .52) continue; const h = groundH(T, x, z); if (h < .9 || Zat(x, z) > 1.5) continue; trees.push({ x, z, y: h - .15, v: 5, s: .35 + r2 * .5, a: rnd() * 40 }); } return plan.keep; }
@@ -153,7 +154,7 @@ export function buildKiliWorld(T, X) {
   const KEY = MAP.eve ? EVE_KEY(ZH) : MAP.den ? DEN_KEY(ZH) : MAP.vin ? VIN_KEY : MAP.kos ? KOS_KEY(ZH) : MAP.aco ? ACO_KEY(ZH) : MAP.elb ? [[0, .00026, '#a3c8ec', '#1f5fb4', '#7db4ea', 1.08, 1], [58, .0004, '#a9cbea', '#1f5fb4', '#84b8ea', 1.08, 1], [80, .006, '#bccddb', '#7aa3cc', '#b6d0e6', .85, 1.1], [96, .0065, '#c4d6e4', '#7aa3cc', '#c0d6ea', .85, 1.12], [118, .0005, '#a9cdf2', '#1853ae', '#7ab2ea', 1.1, 1], [ZH[3], .00045, '#a4caf2', '#114aa4', '#6ca8e8', 1.14, .95], [330, .0006, '#a8cdf4', '#0c3f9a', '#649fe6', 1.16, .92], [460, .0007, '#acd0f6', '#08348c', '#5a96e2', 1.18, .92]] : [[0, .00042, '#b9cbd8', '#2f6cb4', '#9fc3e0', 1, 1], [24, .0006, '#b3c7d2', '#3570b4', '#a3c4dc', 1, 1], [52, .006, '#a9b9ba', '#8fa9b8', '#b9c8cc', .62, 1.05], [100, .017, '#b4bfc2', '#a7b6be', '#c0cbd0', .4, 1.2], [150, .013, '#c3ced4', '#9db6c8', '#cbd6dc', .55, 1.2], [186, .004, '#c5d4de', '#4f86c0', '#b6cede', .9, 1.05], [215, .0008, '#c6dcf0', '#2768ba', '#a4ccee', 1.05, 1], [330, .0006, '#c6def4', '#1a56ac', '#92c0ec', 1.12, 1], [480, .0006, '#cbe2f8', '#1247a0', '#86b8ec', 1.18, 1.05]];
   out.atmo = (y, U, sky, sun, hemi, scene, p, si, hi) => { if (out.halo) out.halo.value = Math.min(1, si / 5.6) * (1 - .8 * smooth(372, 384, y) * smooth(420, 404, y)); const [a, b, t] = mixK(KEY, y), k = p.lit, tint = p.fogK || [1.4, 1.4, 1.42], set = (c, i) => { c1.set(a[i]).lerp(c2.set(b[i]), t); c1.r *= tint[0]; c1.g *= tint[1]; c1.b *= tint[2]; c.copy(c1); }; scene.fog.density = lerp(a[1], b[1], t); set(scene.fog.color, 2); scene.background.copy(scene.fog.color); const s = sky.material.uniforms; set(s.a.value, 3); set(s.b.value, 4); s.c.value.copy(scene.fog.color); sun.intensity = si * lerp(a[5], b[5], t); hemi.intensity = hi * lerp(a[6], b[6], t); set(cu.uFog.value, 2); cu.uTop.value.setRGB(1.15 * tint[0], 1.14 * tint[1], 1.12 * tint[2]); cu.uBot.value.setRGB(.42 * tint[0], .5 * tint[1], .64 * tint[2]); out.snow.uK.value = MAP.vin ? .22 + 1.1 * smooth(362, 384, y) * smooth(424, 404, y) + .3 * smooth(480, 520, y) : smooth(ZH[3] - 11, ZH[3] + 34, y) * (MAP.aco && y > 428 && y < 482 ? 1.15 : MAP.eve ? .5 + .7 * smooth(735, 760, y) : MAP.den ? .5 + .75 * smooth(528, 546, y) * smooth(574, 558, y) : .75); out.snowM.visible = y > ZH[3] - 16; cu.uK.value = MAP.elb ? smooth(CLOUD - 26, CLOUD + 14, y) : 1; out.snow.uC.value.setRGB(.8 * tint[0], .82 * tint[1], .85 * tint[2]); };
   out.kiliTick = (t, d, car, cam) => { cu.uT.value = t; if (out.massif) out.massif.visible = cam.position.y < CLOUD + 2; if (out.lakeN) out.lakeN.offset.set(t * .006, t * .004); out.acoTick?.(t, d, cam);  };
-  if (MAP.ring) { out.snowT = cu.uT; buildRing(T, X, { S, P, board, post, addS, wallI }); }
+  if (MAP.ring) { out.snowT = cu.uT; (MAP.dvina ? buildArh : buildRing)(T, X, { S, P, board, post, addS, wallI }); }
   // деревянные заборы в долинах: [от, до, отступ, вид, краски]
   const GREY = ['#8d8377', '#a3988a', '#978c7e', '#857b6f'], RAW = ['#8a6a48', '#a98558', '#9a774e', '#b08f63'], DARK = ['#5f4c39', '#75604a', '#6a5541', '#806a52'];
   for (const [t0, t1, o, k, c] of MAP.ring || MAP.vin ? [] : MAP.eve ? [[.052, .0605, 8.2, 'poles', DARK], [.0705, .078, -8.2, 'poles', DARK], [.246, .253, 8.2, 'boards', DARK]] : MAP.den ? [[.011, .0185, 8.4, 'poles', GREY], [.0225, .031, -8.4, 'poles', GREY], [.052, .06, 8.4, 'poles', GREY]] : MAP.kos ? [[.019, .04, 7.8, 'boards', GREY], [.026, .047, -7.8, 'boards', GREY], [.1, .125, 7.8, 'boards', GREY]] : MAP.aco ? [[.0135, .023, 8, 'poles', RAW], [.018, .029, -8, 'poles', RAW], [.043, .052, 8, 'poles', RAW]] : MAP.elb ? [[.013, .027, 8, 'poles', RAW], [.021, .036, -8, 'boards', RAW], [.06, .074, 8, 'poles', RAW]] : [[.022, .034, 8.2, 'poles', DARK], [.027, .04, -8.2, 'poles', DARK], [.284, .2965, 7.6, 'picket', GREY], [.3035, .315, -7.6, 'picket', GREY]]) FN.run(S, RDat, t0, t1, o, k, c);
