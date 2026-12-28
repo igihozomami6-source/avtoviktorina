@@ -1,12 +1,12 @@
 // Игра вдвоём по ссылке: машина друга на той же трассе, столкновения машин, общие колеи и поваленные деревья.
 // Каждый считает свою машину сам, машина друга досчитывается вперёд на время задержки, удар делится между обеими по массам.
 import * as THREE from './lib/three.module.js';
-import { connect } from './net.js?v=41';
-import { MAPS, MAP, heightAt, deformAt, surfaceAt, stamp } from './terrain.js?v=41';
-import { CFGS } from './physics.js?v=41';
-import { VEH } from './vehicles.js?v=41';
-import { carU } from './carmodel.js?v=41';
-import { dent, undent, createWheels } from './damage.js?v=41';
+import { connect } from './net.js?v=42';
+import { MAPS, MAP, heightAt, deformAt, surfaceAt, stamp } from './terrain.js?v=42';
+import { CFGS } from './physics.js?v=42';
+import { VEH } from './vehicles.js?v=42';
+import { carU } from './carmodel.js?v=42';
+import { dent, undent, createWheels } from './damage.js?v=42';
 const HOME = 'https://igihozomami6-source.github.io/avtoviktorina/rasputitsa/', DT = 1 / 240, $ = i => document.getElementById(i);
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mad = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const num = (x, m = 1e4) => Number.isFinite(x) ? clamp(x, -m, m) : 0, vec = (a, n, m) => Array.from({ length: n }, (_, i) => num(a?.[i], m)), rd = (x, k = 1000) => Math.round(x * k) / k;
@@ -134,7 +134,7 @@ export function createCoop(X) {
     // точка на карте
     map(g, S, ox, oy, W) { if (!F?.live || !F.on) return; const x = clamp(S(F.p[0]) - ox, 10, W - 10), y = clamp(S(F.p[2]) - oy, 10, W - 10); g.fillStyle = '#49c6ff'; g.strokeStyle = '#000'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); g.stroke(); },
     // строка в плашке задания: кто впереди
-    line() { if (!F?.live || !F.on) return ''; const L = T.roads[0].p, d = Math.round((F.i - X.along()) * Math.hypot(L[9][0] - L[8][0], L[9][1] - L[8][1]) / 10) * 10; return F.away ? `${nm()} отошёл` : Math.abs(d) < 20 ? `${nm()} рядом` : `${nm()} ${d > 0 ? 'впереди' : 'позади'} ${Math.abs(d)} м`; },
+    line() { if (!F?.live || !F.on) return ''; const L = T.roads[0].p, n = L.length, e = F.i - X.along(), d = Math.round((MAP.lap ? ((e + n * 1.5) % n) - n / 2 : e) * Math.hypot(L[9][0] - L[8][0], L[9][1] - L[8][1]) / 10) * 10; return F.away ? `${nm()} отошёл` : Math.abs(d) < 20 ? `${nm()} рядом` : `${nm()} ${d > 0 ? 'впереди' : 'позади'} ${Math.abs(d)} м`; },
     // место на дороге, где не окажешься внутри чужой машины
     free(i) { if (!F?.live || !F.on) return i; const L = T.roads[0].p, r = (F.C.half[2] + ctx().car.C.half[2]) + 2.5, ok = k => L[k] && Math.hypot(L[k][0] - F.p[0], L[k][1] - F.p[2]) > r; if (ok(i)) return i; for (let k = 1; k < 60; k++) { if (i - k > 1 && ok(i - k)) return i - k; if (ok(i + k)) return i + k; } return i; },
     // первый выезд: гость встаёт рядом с другом; если стартуют одновременно, один чуть позади другого

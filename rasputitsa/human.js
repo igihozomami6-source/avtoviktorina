@@ -1,12 +1,12 @@
 // Прохожие: лицо, кисти, одежда по месту. Материал (кожа, ткань, кожаная обувь, мех) закодирован в дробной части кости.
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { part, deco, C, strip0, unpack } from './animals.js?v=41';
+import { part, deco, C, strip0, unpack } from './animals.js?v=42';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), dim = (c, k) => c.map(v => v * k), bell = (x, w) => Math.exp(-x * x / (w * w));
 const SKIN = 0, CLOTH = .1, LEATHER = .2, FUR = .3, PV = [0, 1.46, 0], HY = 1.632; // HY - середина головы
 const rnd = i => { const s = Math.sin(i * 91.7) * 43758.5; return s - Math.floor(s); };
 // вылепленные головы (tools/heads.mjs): маски яркости, румянца и волос красятся под каждого
-const HEAD = {}; export const loadHeads = l => Promise.all([...new Set(l.map(k => HUMANS[k].head))].filter(k => !HEAD[k]).map(async k => { try { const m = await import(`./beasts/head_${k}.js?v=41`); HEAD[k] = [unpack(m, false), unpack(m, true)]; } catch { } }));
+const HEAD = {}; export const loadHeads = l => Promise.all([...new Set(l.map(k => HUMANS[k].head))].filter(k => !HEAD[k]).map(async k => { try { const m = await import(`./beasts/head_${k}.js?v=42`); HEAD[k] = [unpack(m, false), unpack(m, true)]; } catch { } }));
 export function human(o, lite) {
   const G = [], K = lite ? .5 : 1, sg = n => Math.max(6, Math.round(n * K)), mu = (h, k = o.gloves && o.pack ? .72 : .6) => { const a = C(h), g = (a[0] + a[1] + a[2]) / 3; return a.map(v => (v * .78 + g * .22) * k); }, c = mu(o.coat), pn = mu(o.pants, .8), sk = dim(C(o.skin || '#c08e70'), .82), bt = C(o.boots || '#1c1815'), hr = C(o.hair || '#3a2a1c'), hc = mu(o.hatC || '#4a3a2c', .66), fem = !!o.fem, hem = o.hem ?? .82;
   const add = (p, op = {}) => G.push(part(p, { sub: lite ? 2 : 4, ...op, seg: sg(op.seg || 16), bone: (op.bone || 0) + (op.m ?? CLOTH) })), head = (p, op = {}) => add(p, { bone: 2, py: PV[1], pz: 0, w: 1, ...op }), hdec = (g, col, m = SKIN) => G.push(deco(g, col, 2 + m, PV, 1)), bdec = (g, col, m = CLOTH) => G.push(deco(g, col, m, [0, 0, 0], 0)), mirr = f => { f(1); f(-1); };
@@ -71,6 +71,11 @@ export function human(o, lite) {
   return mergeGeometries(G.map(g => g.index ? g : strip0(g))); }
 // ---------- кто где ходит
 export const HUMANS = {
+  // отдыхающие: город у моря и пляж
+  tour0: { head: 'm1', coat: '#e9e4d6', pants: '#b7a27a', hat: 'brim', hatC: '#efe6cc', collar: 1, btn: '#c8bfa8', skin: '#d8a88a', boots: '#8a6a48', hair: '#7a5636', eyes: '#4a7088', camera: 1, hem: .88 },
+  tour1: { head: 'f1', coat: '#d8433a', pants: '#d8a88a', hat: 'brim', hatC: '#f2e6c4', skirt: 1, skirtC: '#d8433a', hem: .5, fem: 1, skin: '#dcae92', boots: '#c79a62', hair: '#8a5a2c', eyes: '#3f6a4a' },
+  tour2: { head: 'am', coat: '#1d7ab8', pants: '#2f3e55', hat: 'none', boots: '#e8e6e0', hair: '#1c1512', hem: .88 },
+  tour3: { head: 'f2', coat: '#f0c83c', pants: '#3f6a9a', hat: 'none', fem: 1, skin: '#e0b496', boots: '#f2f0ea', hair: '#5a3318', hem: .84, bag: '#c8262a' },
   hiker0: { head: 'mb', coat: '#c8321f', pants: '#2a2e34', hatC: '#2b3a55', dot: '#e8c23c', pack: '#39424c', packC: '#c8321f', boots: '#5a4028', puff: 1, zip: 1, gloves: '#1a1c20', poles: 1, beard: 1, hair: '#6a4526' },
   hiker1: { head: 'f1', coat: '#1f6fb8', pants: '#3b3f46', hatC: '#e07a2c', pack: '#5a2f28', packC: '#e0a21c', boots: '#3a3430', puff: 1, zip: 1, gloves: '#23262b', poles: 1, fem: 1, hair: '#8a5a2c', eyes: '#3f6a4a' },
   hiker2: { head: 'am', coat: '#e0a21c', pants: '#30343a', hatC: '#8c2438', pack: '#2b4a3a', packC: '#3f8f5a', boots: '#4a3524', zip: 1, pocket: 1, gloves: '#33261c', poles: 1, skin: '#5a3a28', hair: '#120d0a', eyes: '#2a1a10' },
