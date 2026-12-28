@@ -1,21 +1,21 @@
 import * as THREE from './lib/three.module.js';
-import { buildTerrain, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=39';
-import { ZH } from './kili_land.js?v=39';
-import { Car, CFGS } from './physics.js?v=39';
-import { buildTrail } from './logs.js?v=39';
-import { buildWinter } from './winter.js?v=39';
-import { buildRepair, createWheels, dent, undent } from './damage.js?v=39';
-import { makeFire } from './fire.js?v=39';
-import { makeWinch } from './winch.js?v=39';
-import { makeWipers } from './wipers.js?v=39';
-import { createBreaks } from './breakoff.js?v=39';
-import { carU, LOW, setWinter } from './carmodel.js?v=39';
-import { VEH } from './vehicles.js?v=39';
-import { buildWorld, U, camp } from './world.js?v=39';
-import { Post } from './post.js?v=39';
-import { createAudio } from './sound.js?v=39';
-import { createGarage } from './garage.js?v=39';
-import { createCoop, roomMap } from './coop.js?v=39';
+import { buildTerrain, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=40';
+import { ZH } from './kili_land.js?v=40';
+import { Car, CFGS } from './physics.js?v=40';
+import { buildTrail } from './logs.js?v=40';
+import { buildWinter } from './winter.js?v=40';
+import { buildRepair, createWheels, dent, undent } from './damage.js?v=40';
+import { makeFire } from './fire.js?v=40';
+import { makeWinch } from './winch.js?v=40';
+import { makeWipers } from './wipers.js?v=40';
+import { createBreaks } from './breakoff.js?v=40';
+import { carU, LOW, setWinter } from './carmodel.js?v=40';
+import { VEH } from './vehicles.js?v=40';
+import { buildWorld, U, camp } from './world.js?v=40';
+import { Post } from './post.js?v=40';
+import { createAudio } from './sound.js?v=40';
+import { createGarage } from './garage.js?v=40';
+import { createCoop, roomMap } from './coop.js?v=40';
 const $ = i => document.getElementById(i), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('rasputitsa.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('rasputitsa.' + k, JSON.stringify(v)); } catch { } } };
 const touch = matchMedia('(pointer:coarse)').matches && !matchMedia('(pointer:fine)').matches;
@@ -62,7 +62,7 @@ async function init() {
   winchLine = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, 1, 6), new THREE.MeshStandardMaterial({ color: '#cfd2d4', metalness: .6, roughness: .4 })); winchLine.visible = false; winchLine.frustumCulled = false; scene.add(winchLine);
   beam = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, 26, 20, 1, true).translate(0, 13, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uT: U.uT }, vertexShader: 'varying float t;varying vec3 n,v;void main(){t=uv.y;vec4 m=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-m.xyz;gl_Position=projectionMatrix*m;}', fragmentShader: 'varying float t;varying vec3 n,v;uniform float uT;void main(){float f=pow(abs(dot(normalize(n),normalize(v))),2.);gl_FragColor=vec4(vec3(1.,.55,.12)*.4*f*(1.-t)*(.85+.15*sin(uT*3.)),1.);}' })); beam.renderOrder = 4; scene.add(beam);
   await say('Прогреваю двигатель', 88); audio.prep(veh);
-  coop = createCoop({ store, scene, T, garage, toast, audio, mission, world, spawn, touch, ctx: () => ({ car, veh, winter, cam, low: Q.low }), begin: () => start(), started: () => went, hand: () => inp.hand, lamps: () => spot.visible, fire: () => blaze?.st || 0, along: () => mission.at ?? 0, dark: () => preset === TIMES.day ? .12 : preset === TIMES.dusk ? .6 : 1,
+  coop = createCoop({ bits, store, scene, T, garage, toast, audio, mission, world, spawn, touch, ctx: () => ({ car, model, veh, winter, cam, low: Q.low }), begin: () => start(), started: () => went, hand: () => inp.hand, lamps: () => spot.visible, fire: () => blaze?.st || 0, along: () => mission.at ?? 0, dark: () => preset === TIMES.day ? .12 : preset === TIMES.dusk ? .6 : 1,
     hopped: o => { mission.on = true; mission.hop = true; mission.i = o.i; mission.t = o.t; if (tyres) setTyres(o.win); } }); syncCar(1); frame(1 / 60, true); await say('Готово', 100); $('load').classList.add('off'); $('menu').classList.add('on'); document.body.classList.add('ready'); window.__ready = true;
   const h = window.claude?.hot; h?.snapshot?.(() => ({ p: car.p, yaw: yawOf(), i: mission.i, t: mission.t, on: mission.on, play: playing, mud: carU.uMud.value })); const st = d => { if (d?.play) { car.reset(d.p[0], d.p[2], d.yaw); mission.i = d.i; mission.t = d.t; mission.on = d.on; carU.uMud.value = d.mud; start(); } }; h?.ready ? h.ready(st) : st(h?.data);
   if (!window.__test) requestAnimationFrame(loop);

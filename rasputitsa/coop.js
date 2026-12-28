@@ -1,12 +1,12 @@
 // Игра вдвоём по ссылке: машина друга на той же трассе, столкновения машин, общие колеи и поваленные деревья.
 // Каждый считает свою машину сам, машина друга досчитывается вперёд на время задержки, удар делится между обеими по массам.
 import * as THREE from './lib/three.module.js';
-import { connect } from './net.js?v=39';
-import { MAPS, MAP, heightAt, deformAt, surfaceAt, stamp } from './terrain.js?v=39';
-import { CFGS } from './physics.js?v=39';
-import { VEH } from './vehicles.js?v=39';
-import { carU } from './carmodel.js?v=39';
-import { dent, undent, createWheels } from './damage.js?v=39';
+import { connect } from './net.js?v=40';
+import { MAPS, MAP, heightAt, deformAt, surfaceAt, stamp } from './terrain.js?v=40';
+import { CFGS } from './physics.js?v=40';
+import { VEH } from './vehicles.js?v=40';
+import { carU } from './carmodel.js?v=40';
+import { dent, undent, createWheels } from './damage.js?v=40';
 const HOME = 'https://igihozomami6-source.github.io/avtoviktorina/rasputitsa/', DT = 1 / 240, $ = i => document.getElementById(i);
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mad = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const num = (x, m = 1e4) => Number.isFinite(x) ? clamp(x, -m, m) : 0, vec = (a, n, m) => Array.from({ length: n }, (_, i) => num(a?.[i], m)), rd = (x, k = 1000) => Math.round(x * k) / k;
@@ -34,29 +34,32 @@ export function touch(A, B) {
 
 export function createCoop(X) {
   const { store, scene, T, ctx, garage, toast, audio, mission, world, spawn, begin } = X, me = ses.get('id') || (() => { const v = Math.random().toString(36).slice(2, 12); ses.set('id', v); return v; })();
-  let room = parse(), net = null, F = null, joined = false, seen = false, busy = false, slowT = 0; const LOG = [];
+  let room = parse(), net = null, F = null, joined = false, seen = false, busy = false; const LOG = [];
   const chose = () => ses.get('mapAt.' + room.code) || 0, idx = MAPS.indexOf(MAP), link = () => `${/github\.io$|^localhost$|^127\./.test(location.hostname) ? location.origin + location.pathname : HOME}#igra=${room.code}.${idx}`;
-  const info = () => { const { veh, car, winter } = ctx(), f = garage.state.fit[veh] || {}; return { map: idx, at: chose(), veh, fit: { paint: f.paint, tyre: f.tyre, rim: f.rim }, L: rd(car?.C.L ?? 0), win: !!winter, name: garage.state.name || '', on: joined && X.started(), low: ctx().low }; };
+  const info = () => { const { veh, car, winter } = ctx(), f = garage.state.fit[veh] || {}; return { map: idx, at: chose(), veh, fit: { paint: f.paint, tyre: f.tyre, rim: f.rim }, L: rd(car?.C.L ?? 0), win: !!winter, name: garage.state.name || '', on: joined && X.started(), bits: lost() }; };
+  // отлетевшие детали: список приходит от друга, новые отрываются на глазах, после ремонта всё возвращается
+  const lost = () => { const { model } = ctx(); return model && X.bits ? X.bits.ids(model) : []; }, okIds = a => Array.isArray(a) ? a.filter(x => typeof x === 'string' && /^[a-z]-?\d{0,2}$/.test(x)).slice(0, 60) : [];
+  function strip() { const m = F?.model, B = X.bits; if (!m || !B || !F.bits) return; const st = B.st(m); if ([...st].some(x => !F.bits.includes(x) && x !== 'c')) { B.sync(m, F.veh, F.bits); return; } if (!F.live) return; const id = F.bits.find(x => !st.has(x) && !F.skip.has(x)); if (id && !B.take(m, F.veh, id, m.group.visible && far() < 120, F.v)) F.skip.add(id); }
   const nm = () => F?.name || 'Друг';
 
   // ---------- машина друга
   const O3 = new THREE.Vector3(), Q3 = new THREE.Quaternion(), Q4 = new THREE.Quaternion(); const wheels = createWheels(T, scene), label = document.createElement('div'); label.id = 'mate'; label.className = 'h'; label.hidden = true; document.body.append(label);
   // свои грязь, снег и копоть: у машин одной модели общий только рисунок шейдера
   function own(m) { const map = m.own ??= new Map(), U = m.U ??= Object.fromEntries(['uMud', 'uBlood', 'uSnow', 'uWin', 'uChar', 'uLamp'].map(k => [k, { value: k === 'uWin' ? 1 : k === 'uMud' ? .12 : 0 }])), mine = m.mine ??= new Set();
-    const cp = o => { if (mine.has(o)) return o; let c = map.get(o); if (c) return c; c = o.clone(); const f = o.onBeforeCompile, key = o.customProgramCacheKey(); c.onBeforeCompile = (s, r) => { f.call(c, s, r); for (const k in U) if (s.uniforms[k] === carU[k]) s.uniforms[k] = U[k]; }; c.customProgramCacheKey = () => key; map.set(o, c); mine.add(c); return c; };
+    const cp = o => { if (mine.has(o)) return o; let c = map.get(o); if (c) return c; c = o.clone(); c.userData = { ...o.userData }; /* трещина и дворники остаются общими с исходным материалом этой машины */ const f = o.onBeforeCompile, key = o.customProgramCacheKey(); c.onBeforeCompile = (s, r) => { f.call(c, s, r); for (const k in U) if (s.uniforms[k] === carU[k]) s.uniforms[k] = U[k]; }; c.customProgramCacheKey = () => key; map.set(o, c); mine.add(c); return c; };
     m.group.traverse(o => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(cp) : cp(o.material); }); for (const k in m) if (m[k]?.isMaterial) m[k] = cp(m[k]); }
   const cars = {};
   function dress() { const m = F.model; garage.dress(m, F.veh, F.fit); own(m); for (const c of m.mine) { if (c.name === 'tint') c.opacity = .96; if (c.emissive?.getHex() === 0x5a6a74) c.visible = F.win; } }
   const glowM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { k: { value: 1 } }, vertexShader: 'varying vec2 u;void main(){u=uv-.5;vec4 c=modelViewMatrix*vec4(0.,0.,0.,1.);float s=length(modelMatrix[0].xyz);c.xy+=position.xy*s;c.z+=.25;gl_Position=projectionMatrix*c;}', fragmentShader: 'varying vec2 u;uniform float k;void main(){float r=length(u)*2.,g=pow(max(0.,1.-r),3.);gl_FragColor=vec4(vec3(1.,.84,.6)*g*k,1.);}' });
   const glow = [0, 1].map(() => { const g = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), glowM); g.renderOrder = 8; g.frustumCulled = false; return g; });
   function setInfo(i) {
-    if (!F || !i) return; const veh = VEH[i.veh] ? i.veh : 'suv', id = q => typeof q === 'string' ? q.slice(0, 20) : 'stock', fit = { paint: id(i.fit?.paint), tyre: id(i.fit?.tyre), rim: id(i.fit?.rim) }; F.name = typeof i.name === 'string' ? i.name.replace(/[<>&]/g, '').trim().slice(0, 16) : ''; F.on = !!i.on; F.L = clamp(num(i.L) || CFGS[veh].L, .2, 1.6);
+    if (!F || !i) return; const veh = VEH[i.veh] ? i.veh : 'suv', id = q => typeof q === 'string' ? q.slice(0, 20) : 'stock', fit = { paint: id(i.fit?.paint), tyre: id(i.fit?.tyre), rim: id(i.fit?.rim) }; F.name = typeof i.name === 'string' ? i.name.replace(/[<>&]/g, '').trim().slice(0, 16) : ''; F.on = !!i.on; F.L = clamp(num(i.L) || CFGS[veh].L, .2, 1.6); F.bits = okIds(i.bits); F.skip.clear();
     if (i.map !== idx && MAPS[i.map] && i.map >= 3) { const a = num(i.at, 1e15), b = chose(); if (a > b || (a === b && net.peer < me)) { go(i.map, a, `${nm()} на другой трассе: ${MAPS[i.map].n}. Переезжаю`); return; } }
     const key = JSON.stringify([veh, fit, !!i.win]); if (key === F.key) return; F.key = key; F.fit = fit; F.win = !!i.win; F.C = CFGS[veh];
     if (veh !== F.veh || !F.model) { if (F.model) scene.remove(F.model.group); F.veh = veh; F.wh = F.C.wheels.map((w, k) => ({ i: k, x: w[0], z: w[1], off: false, comp: .1, vy: .1, om: 0, ang: 0, surf: { key: 'dirt' } })); F.model = null; }
     if (F.live) build(); }
-  function build() { if (!F?.veh || F.model) { if (F?.model) dress(); return; } const m = F.model = cars[F.veh] ??= VEH[F.veh].build(VEH[F.veh].col); dress(); m.group.visible = false; scene.add(m.group); const [x, y, z] = m.view.lamps; glow.forEach((g, i) => { g.position.set(i ? -x : x, y, z + .12); m.group.add(g); }); if (F.dents) { F.dents.forEach(h => dent(m, h, F.C)); m.dented = true; } else if (m.dented) { undent(m); m.dented = false; } }
-  const fresh = i => { F = { p: [0, 0, 0], q: [0, 0, 0, 1], v: [0, 0, 0], w: [0, 0, 0], pp: [0, 0, 0], pq: [0, 0, 0, 1], e: [0, 0, 0], er: [0, 0, 0], n: 0, live: false, on: false, last: -1e9, hitAt: -1e9, st: 0, rpm: 800, thr: 0, f: 0, i: 0, mi: 0, mt: 0, dmg: 0, dents: null, tick: 0 }; setInfo(i); };
+  function build() { if (!F?.veh || F.model) { if (F?.model) dress(); return; } const m = F.model = cars[F.veh] ??= VEH[F.veh].build(VEH[F.veh].col); dress(); m.group.visible = false; scene.add(m.group); const [x, y, z] = m.view.lamps; glow.forEach((g, i) => { g.position.set(i ? -x : x, y, z + .12); m.group.add(g); }); X.bits?.sync(m, F.veh, F.bits); if (F.dents) { F.dents.forEach(h => dent(m, h, F.C)); m.dented = true; } else if (m.dented) { undent(m); m.dented = false; } }
+  const fresh = i => { F = { p: [0, 0, 0], q: [0, 0, 0, 1], v: [0, 0, 0], w: [0, 0, 0], pp: [0, 0, 0], pq: [0, 0, 0, 1], e: [0, 0, 0], er: [0, 0, 0], n: 0, live: false, on: false, last: -1e9, hitAt: -1e9, st: 0, rpm: 800, thr: 0, f: 0, i: 0, mi: 0, mt: 0, dmg: 0, dents: null, tick: 0, bits: [], skip: new Set() }; setInfo(i); };
   function gone() { if (F?.model) scene.remove(F.model.group); wheels.clear(); F = null; label.hidden = true; }
 
   // ---------- связь
@@ -79,6 +82,7 @@ export function createCoop(X) {
         if (snap) { F.p = tp; F.q = qt; F.e = [0, 0, 0]; F.er = [0, 0, 0]; F.pp = [...tp]; F.pq = [...qt]; F.live = true; if (!F.model) build(); } else { F.e = e; const [x, y, z, s] = F.q, [X1, Y1, Z1, W1] = qt, k = (W1 * s + X1 * x + Y1 * y + Z1 * z) < 0 ? -2 : 2; F.er = [k * (-W1 * x + X1 * s - Y1 * z + Z1 * y), k * (-W1 * y + X1 * z + Y1 * s - Z1 * x), k * (-W1 * z - X1 * y + Y1 * x + Z1 * s)]; } }
       else if (o.t === 'hit') { const { car } = ctx(), t = performance.now(); if (!solid() || t - F.hitAt < 400) return; const j = vec(o.j, 3, 40 * car.C.mass), r = vec(o.r, 3, 6), wj = toL(car.rot(), j), cr = cross(r, wj), I = car.C.I; const dv = Math.hypot(...j) / car.C.mass; if (dv > 30) return; for (let i = 0; i < 3; i++) car.v[i] += j[i] / car.C.mass; const dw = toW(car.R, cr.map((x, i) => x / I[i])); for (let i = 0; i < 3; i++) car.w[i] = clamp(car.w[i] + dw[i], -9, 9); F.hitAt = t; F.v = vec(o.v, 3, 90); F.w = vec(o.w, 3, 9); bang(car, num(o.eq, 60), r, wj.map(x => x / (Math.hypot(...wj) || 1))); }
       else if (o.t === 'dent') { const h = { sev: clamp(num(o.sev), 0, 1), at: vec(o.at, 3, 6), dir: vec(o.dir, 3, 1) }; (F.dents ??= []).push(h); if (F.dents.length > 40) F.dents.shift(); if (F.model) { dent(F.model, h, F.C); F.model.dented = true; } if (F.live) { const d = far(); if (d < 60) audio.crash(clamp((.2 + h.sev) * 10 / (10 + d), .05, .7), false); } }
+      else if (o.t === 'bits') { F.bits = okIds(o.ids); F.skip.clear(); }
       else if (o.t === 'tree') { const x = num(o.x), z = num(o.z), c = ctx().car.grid.get(Math.floor(x / 8) * 1000 + Math.floor(z / 8))?.find(c => c.tree && !c.off && Math.hypot(c.x - x, c.z - z) < .4); if (!c) return; if (!o.crack) c.off = true; else if (c.tree.hits) return; else { c.tree.hits = 1; c.tree.ht = performance.now() / 1000; } ctx().car.felled.push({ c, dir: vec(o.dir, 2, 1), v: num(o.v, 40), y: num(o.y), heavy: !!o.heavy, crack: !!o.crack, mate: true }); if (LOG.length < 80) LOG.push(o); }
       else if (o.t === 'map' && MAPS[o.map] && o.map >= 3 && o.map !== idx) go(o.map | 0, num(o.at, 1e15), `${nm()} выбрал трассу: ${MAPS[o.map | 0].n}. Переезжаем`); } };
   const turn = ([x, y, z, w], o, t) => { const [a, b, c] = o.map(k => k * t * .5), q = [x + a * w + b * z - c * y, y + b * w + c * x - a * z, z + c * w + a * y - b * x, w - a * x - b * y - c * z], l = 1 / Math.hypot(...q); return q.map(k => k * l); };
@@ -115,13 +119,13 @@ export function createCoop(X) {
     // до отрисовки: поставить машину друга, разослать своё
     frame(a, d) {
       const { car } = ctx(); if (net && F) { net.state(state); for (const h of car.felled) if (!h.mate && !h.told) { h.told = true; const o = { t: 'tree', x: rd(h.c.x), z: rd(h.c.z), dir: h.dir.map(x => rd(x)), v: rd(h.v, 10), y: rd(h.y), heavy: !!h.heavy, crack: !!h.crack }; if (LOG.length < 80) LOG.push(o); net.send(o); } for (const h of car.hurts) net.send({ t: 'dent', sev: rd(h.sev), at: h.at.map(x => rd(x)), dir: h.dir.map(x => rd(x)) }); }
-      if ((slowT += d) > 1) { slowT = 0; if (F && net) { const k = JSON.stringify(info()); if (k !== O.sent || O.k++ > 4) { O.sent = k; O.k = 0; net.hi(); } } draw(); }
+      if (net && F) { const k = lost().join(); if (k !== O.bits) { O.bits = k; net.send({ t: 'bits', ids: lost() }); } } strip();
       audio.mate?.(solid() ? { veh: F.veh, rpm: F.rpm, thr: F.thr, p: F.p } : null);
       const m = F?.model; if (!m) { label.hidden = true; return; } const g = m.group, vis = F.live && F.on; g.visible = vis; if (!vis) { label.hidden = true; return; }
       g.position.set(...F.pp).lerp(O3.set(...F.p), a); g.quaternion.copy(Q3.set(...F.pq).slerp(Q4.set(...F.q), a)); const C = F.C; F.body = { C, wh: F.wh, v: F.v, rot: () => rotOf(F.q) };
       F.wh.forEach((w, i) => { const s = m.wheels[i]; if (!s) return; w.ang += w.om * d; w.vy += ((w.off ? C.R * .62 : Math.min(w.comp, .7)) - w.vy) * Math.min(1, d * 18); s.position.set(w.x, C.attachY - F.L + w.vy, w.z); s.rotation.y = w.i < 2 ? F.st : 0; s.userData.spin.rotation.x = w.ang * s.userData.side; const q = m.springs[i]; if (q) { const y = s.position.y; q.position.set(w.x * .68, (.02 + y) / 2, w.z); q.scale.y = Math.max(.1, .02 - y); } });
       for (let i = 0; i < m.axles.length; i++) { const l = m.wheels[i * 2], r = m.wheels[i * 2 + 1], x = m.axles[i]; x.position.set(0, (l.position.y + r.position.y) / 2, l.position.z); x.rotation.z = Math.atan2(l.position.y - r.position.y, C.wheels[0][0] * 2); }
-      m.update(F.st); wheels.sync(m, F.body); wheels.tick(d); const lit = !!(F.f & 4); m.lampR.emissiveIntensity = F.f & 1 ? 4.5 : .9; m.revL.emissiveIntensity = F.f & 2 ? 3 : 0; m.lampW.emissiveIntensity = lit ? 5 : .1; glow.forEach(q => { q.visible = lit; }); glowM.uniforms.k.value = .9 * (1 - .8 * m.U.uLamp.value) * X.dark() * clamp((ahead() + .1) * 1.4, 0, 1);
+      m.update(F.st); wheels.sync(m, F.body); wheels.tick(d); const lit = !!(F.f & 4); m.lampR.emissiveIntensity = F.f & 1 ? 4.5 : .9; m.revL.emissiveIntensity = F.f & 2 ? 3 : 0; m.lampW.emissiveIntensity = lit ? 5 : .1; { const on = X.bits ? X.bits.lamps(m) : [true, true]; glow.forEach((q, i) => { q.visible = lit && on[i]; }); } glowM.uniforms.k.value = .9 * (1 - .8 * m.U.uLamp.value) * X.dark() * clamp((ahead() + .1) * 1.4, 0, 1);
       // пожар и взрыв
       const fire = F.f & 48; m.U.uChar.value = fire & 32 ? 1 : fire ? Math.min(.55, m.U.uChar.value + d * .14) : 0; if (fire & 32 && !F.boom) { F.boom = true; if (far() < 160) audio.boom(); for (let i = 0; i < 90; i++) { const q = rn() * 6.28, u = 2 + rn() * 9; world.emit(...F.p, Math.cos(q) * u, 1 + rn() * 9, Math.sin(q) * u, .4 + rn() * .7, 5 + rn() * 3, 1.3 + rn() * 1.3, .2, .62, .45 + rn() * .65, -1, 3); } } if (!fire) F.boom = false; else for (let i = 0; i < 2; i++) world.emit(F.p[0] + (rn() - .5) * C.half[0], F.p[1] + rn() * .8, F.p[2] + (rn() - .5) * C.half[2], F.v[0] * .8, 1 + rn() * 2, F.v[2] * .8, .2 + rn() * .25, 4, 1.2, .12, .5, .5, -2.4, .5);
       // подпись над машиной
@@ -147,6 +151,7 @@ export function createCoop(X) {
     $('cost').textContent = !r ? 'Пришлите ссылку, и вы окажетесь на одной трассе. Машины сталкиваются по-настоящему' : F ? `${nm()} на связи: ${VEH[F.veh]?.n || ''}${net.via ? `, ${net.via}, задержка ${Math.round(net.rtt)} мс` : ''}` : busy ? 'По этой ссылке уже играют двое' : !net || !net.online() ? 'Соединяюсь' : seen ? 'Друг отключился. Жду его по той же ссылке' : X.started() || ses.get('mapAt.' + room.code) ? 'Жду друга. Отправьте ему ссылку' : 'Ищу друга. Его игра должна быть открыта'; }
   $('cobtn').addEventListener('click', () => O.invite()); $('coquit').addEventListener('click', () => O.quit()); $('cohop').addEventListener('click', () => { begin(); O.hop(); }); $('colink').addEventListener('focus', e => e.target.select());
   addEventListener('pagehide', () => net?.send({ t: 'bye' })); document.addEventListener('visibilitychange', () => { if (F && net) { net.state(state); net.hi(); } });
-  setInterval(() => { if (document.hidden && F && net) net.state(state); }, 1000);
+  // раз в секунду, даже если кадры идут редко
+  setInterval(() => { if (F && net) { if (document.hidden) net.state(state); const k = JSON.stringify(info()); if (k !== O.sent || O.k++ > 4) { O.sent = k; O.k = 0; net.hi(); } } draw(); }, 1000);
   draw(); if (room) open(); return O;
 }
