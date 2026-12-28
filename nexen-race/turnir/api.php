@@ -10,6 +10,12 @@ const SLACK_MS = 2000;      // на столько время игры може�
 const LATE_MS = 5000;       // настолько мог опоздать старт из-за плохой связи
 const CONSENT = '2026-12-28';
 const CARS = ['sobol', 'gazel', 'niva', 'vesta'];
+const PARTS = ['paint', 'tyre', 'rim', 'eng', 'susp'];
+const COINS_NEW = 1200;     // новому игроку
+const COINS_MARK = 20;      // за отметку принятого заезда
+const COINS_END = ['elbrus' => 400]; // за финиш, на круговых трассах COINS_LAP
+const COINS_LAP = 120;
+const COINS_RECORD = 100;   // за личный рекорд
 
 function data_dir(): string {
     return rtrim((string)(getenv('TURNIR_DATA') ?: dirname(__DIR__, 2) . '/turnir-data'), '/');
@@ -66,8 +72,30 @@ function db(): PDO {
       CREATE INDEX IF NOT EXISTS runs_user ON runs(user_id, status);
       CREATE TABLE IF NOT EXISTS hits(k TEXT NOT NULL, at INTEGER NOT NULL);
       CREATE INDEX IF NOT EXISTS hits_k ON hits(k, at);
+      CREATE TABLE IF NOT EXISTS own(user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, k TEXT NOT NULL, price INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(user_id, k));
     ");
+    if ((int)$d->query('PRAGMA user_version')->fetchColumn() < 1) atomic($d, function () use ($d) {
+        if ((int)$d->query('PRAGMA user_version')->fetchColumn() >= 1) return; // успел соседний запрос
+        $d->exec('ALTER TABLE users ADD COLUMN coins INTEGER NOT NULL DEFAULT ' . COINS_NEW);
+        $d->exec("ALTER TABLE users ADD COLUMN fit TEXT NOT NULL DEFAULT '{}'");
+        $d->exec('ALTER TABLE runs ADD COLUMN fit TEXT');
+        $d->exec('ALTER TABLE runs ADD COLUMN coins INTEGER'); // NULL: награда ещё не выдана
+        $d->exec('PRAGMA user_version=1');
+    });
     return $d;
+}
+
+// всё или ничего; пишущие запросы встают в очередь сразу, а не на середине
+function atomic(PDO $d, callable $f) {
+    $d->exec('BEGIN IMMEDIATE');
+    try {
+        $r = $f();
+        $d->exec('COMMIT');
+        return $r;
+    } catch (Throwable $e) {
+        $d->exec('ROLLBACK');
+        throw $e;
+    }
 }
 
 function q(string $sql, array $a = []): PDOStatement {
@@ -183,6 +211,33 @@ function place(string $track, int $ms, ?string $car = null): int {
     return 1 + (int)q("SELECT COUNT(DISTINCT user_id) FROM runs WHERE track=? AND status='ok'$c AND ms<?", $a)->fetchColumn();
 }
 
+// ---------- кошелёк и детали
+// цены лежат в папке игры, чтобы игра и сервер читали один файл
+function prices(): array {
+    static $p = null;
+    if ($p !== null) return $p;
+    foreach ([dirname(__DIR__) . '/game/ceny.json', dirname(__DIR__) . '/ceny.json'] as $f) {
+        if (!is_file($f)) continue;
+        $j = json_decode((string)file_get_contents($f), true);
+        $p = array_filter(is_array($j['prices'] ?? null) ? $j['prices'] : [], fn($v) => is_int($v) && $v >= 0);
+        return $p;
+    }
+    return $p = [];
+}
+function shop(int $uid): array {
+    $u = q('SELECT coins, fit FROM users WHERE id=?', [$uid])->fetch();
+    return ['coins' => (int)$u['coins'], 'own' => q('SELECT k FROM own WHERE user_id=? ORDER BY at, k', [$uid])->fetchAll(PDO::FETCH_COLUMN), 'fit' => json_decode($u['fit'])];
+}
+// награда выдаётся один раз: и сразу на финише, и когда заезд принял организатор
+function award(string $run, bool $record): int {
+    $r = q("SELECT * FROM runs WHERE id=? AND status='ok' AND coins IS NULL", [$run])->fetch();
+    if (!$r) return 0;
+    $n = COINS_MARK * min(count(json_decode($r['marks'], true)), config()['tracks'][$r['track']]['marks']) + (COINS_END[$r['track']] ?? COINS_LAP) + ($record ? COINS_RECORD : 0);
+    if (!q('UPDATE runs SET coins=? WHERE id=? AND coins IS NULL', [$n, $run])->rowCount()) return 0;
+    q('UPDATE users SET coins=coins+? WHERE id=?', [$n, $r['user_id']]);
+    return $n;
+}
+
 function track_of(array $in): string {
     $t = $in['track'] ?? '';
     if (!is_string($t) || !isset(config()['tracks'][$t])) throw new Fail('Нет такой трассы');
@@ -207,7 +262,7 @@ function handle(string $a, array $in, string $ip): array {
     switch ($a) {
         case 'me':
             $u = user(false);
-            return ['user' => $u ? ['nick' => $u['nick']] : null];
+            return ['user' => $u ? ['nick' => $u['nick']] : null, 'shop' => $u ? shop((int)$u['id']) : null];
 
         case 'register':
             limit('reg', $ip, 60, 3600); // за одним адресом мобильного оператора сидит много людей
@@ -227,8 +282,9 @@ function handle(string $a, array $in, string $ip): array {
                 if ((string)$e->getCode() === '23000') throw new Fail('Номер или ник только что заняли. Попробуйте ещё раз', 'nick');
                 throw $e;
             }
-            session_new((int)db()->lastInsertId());
-            return ['user' => ['nick' => $nick]];
+            $id = (int)db()->lastInsertId();
+            session_new($id);
+            return ['user' => ['nick' => $nick], 'shop' => shop($id)];
 
         case 'login':
             $phone = phone_norm(str($in, 'phone'));
@@ -243,12 +299,12 @@ function handle(string $a, array $in, string $ip): array {
                 throw new Fail('Телефон или пароль не подходят', 'login', 401);
             }
             session_new((int)$u['id']);
-            return ['user' => ['nick' => $u['nick']]];
+            return ['user' => ['nick' => $u['nick']], 'shop' => shop((int)$u['id'])];
 
         case 'logout':
             if (isset($_COOKIE['turnir'])) q('DELETE FROM sessions WHERE token=?', [hash('sha256', (string)$_COOKIE['turnir'])]);
             set_cookie('', 1);
-            return ['user' => null];
+            return ['user' => null, 'shop' => null];
 
         case 'nick':
             $u = user();
@@ -259,13 +315,56 @@ function handle(string $a, array $in, string $ip): array {
             hit('nick', (string)$u['id']);
             return ['user' => ['nick' => $nick]];
 
+        case 'buy':
+            $uid = (int)user()['id'];
+            $k = str($in, 'key');
+            $p = prices()[$k] ?? null;
+            if ($p === null) throw new Fail('Такой детали нет в магазине', 'shop');
+            if ($p > 0) atomic(db(), function () use ($uid, $k, $p) {
+                if (q('SELECT 1 FROM own WHERE user_id=? AND k=?', [$uid, $k])->fetch()) return;
+                if (!q('UPDATE users SET coins=coins-? WHERE id=? AND coins>=?', [$p, $uid, $p])->rowCount()) throw new Fail('Не хватает монет', 'coins');
+                q('INSERT INTO own VALUES(?,?,?,?)', [$uid, $k, $p, time()]);
+            });
+            return ['shop' => shop($uid)];
+
+        case 'fit':
+            $uid = (int)user()['id'];
+            $c = car_of($in);
+            $set = $in['set'] ?? null;
+            if (!is_array($set) || !$set || count($set) > count(PARTS)) throw new Fail('Детали не переданы');
+            foreach ($set as $part => $id) {
+                if (!in_array($part, PARTS, true) || !is_string($id)) throw new Fail('Нет такой детали', 'shop');
+                $k = $part === 'paint' ? "paint:$id" : "$c:$part:$id";
+                $p = prices()[$k] ?? null;
+                if ($p === null) throw new Fail('Нет такой детали', 'shop');
+                if ($p > 0 && !q('SELECT 1 FROM own WHERE user_id=? AND k=?', [$uid, $k])->fetch()) throw new Fail('Эту деталь сначала нужно купить', 'shop');
+            }
+            atomic(db(), function () use ($uid, $c, $set) {
+                $f = json_decode(q('SELECT fit FROM users WHERE id=?', [$uid])->fetchColumn(), true);
+                $f[$c] = array_merge($f[$c] ?? [], $set);
+                q('UPDATE users SET fit=? WHERE id=?', [json_encode($f), $uid]);
+            });
+            return ['shop' => shop($uid)];
+
+        case 'pay':
+            $uid = (int)user()['id'];
+            $n = $in['n'] ?? null;
+            if (!is_int($n) || $n < 1 || $n > 100000) throw new Fail('Сумма не передана');
+            $paid = atomic(db(), function () use ($uid, $n) {
+                $n = min($n, (int)q('SELECT coins FROM users WHERE id=?', [$uid])->fetchColumn());
+                q('UPDATE users SET coins=coins-? WHERE id=?', [$n, $uid]);
+                return $n;
+            });
+            return ['paid' => $paid, 'shop' => shop($uid)];
+
         case 'start':
             $u = user();
             $t = track_of($in);
             $c = car_of($in);
             q("DELETE FROM runs WHERE user_id=? AND status='run'", [$u['id']]); // у человека один заезд за раз
             $id = bin2hex(random_bytes(16));
-            q('INSERT INTO runs(id,user_id,track,car,started) VALUES(?,?,?,?,?)', [$id, $u['id'], $t, $c, now_ms()]);
+            $fit = json_decode($u['fit'], true)[$c] ?? null; // с какими деталями ехал
+            q('INSERT INTO runs(id,user_id,track,car,started,fit) VALUES(?,?,?,?,?,?)', [$id, $u['id'], $t, $c, now_ms(), $fit ? json_encode($fit) : null]);
             return ['run' => $id];
 
         case 'mark':
@@ -284,6 +383,7 @@ function handle(string $a, array $in, string $ip): array {
             $uid = (int)$u['id'];
             $r = run_of($in, $uid);
             $was = best($uid, $r['track']);
+            $got = 0;
             if ($r['status'] === 'run') {
                 $game = $in['ms'] ?? null;
                 if (!is_int($game) && !is_float($game) || $game <= 0 || $game > DAY * 1000) throw new Fail('Время заезда не передано');
@@ -296,13 +396,16 @@ function handle(string $a, array $in, string $ip): array {
                 if ($ms < $cfg['min_ms'] || $el < $cfg['min_ms'] - LATE_MS) $why[] = 'слишком быстро';
                 $r['status'] = $why ? 'review' : 'ok';
                 $r['ms'] = $ms;
-                q("UPDATE runs SET finished=?, game_ms=?, server_ms=?, ms=?, status=?, why=? WHERE id=? AND status='run'",
-                    [$at, $game, $el, $ms, $r['status'], implode(', ', $why) ?: null, $r['id']]);
+                $got = atomic(db(), function () use ($at, $game, $el, $ms, $r, $why, $was) {
+                    $n = q("UPDATE runs SET finished=?, game_ms=?, server_ms=?, ms=?, status=?, why=? WHERE id=? AND status='run'",
+                        [$at, $game, $el, $ms, $r['status'], implode(', ', $why) ?: null, $r['id']])->rowCount();
+                    return $n ? award($r['id'], $was === null || $ms < $was) : 0;
+                });
             }
             $ms = (int)$r['ms'];
-            if ($r['status'] !== 'ok') return ['ms' => $ms, 'review' => true, 'best' => $was, 'place' => $was ? place($r['track'], $was) : null, 'record' => false];
+            if ($r['status'] !== 'ok') return ['ms' => $ms, 'review' => true, 'best' => $was, 'place' => $was ? place($r['track'], $was) : null, 'record' => false, 'coins' => 0, 'shop' => shop($uid)];
             $b = best($uid, $r['track']);
-            return ['ms' => $ms, 'review' => false, 'best' => $b, 'place' => place($r['track'], $b), 'record' => $was === null || $ms < $was];
+            return ['ms' => $ms, 'review' => false, 'best' => $b, 'place' => place($r['track'], $b), 'record' => $was === null || $ms < $was, 'coins' => $got ?: (int)q('SELECT coins FROM runs WHERE id=?', [$r['id']])->fetchColumn(), 'shop' => shop($uid)];
 
         case 'table':
             $t = track_of($in);

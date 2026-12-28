@@ -22,16 +22,21 @@ function who(string $p): array {
 try {
     switch ($cmd) {
         case 'top':
-            $rows = q("SELECT u.nick, u.phone_enc, r.car, r.id, MIN(r.ms) ms, r.game_ms, r.server_ms FROM runs r JOIN users u ON u.id=r.user_id WHERE r.track=? AND r.status='ok' GROUP BY u.id ORDER BY ms, r.finished LIMIT 20", [$a])->fetchAll();
-            foreach ($rows as $i => $r) echo $i + 1, "  {$r['nick']}  +", phone_open($r['phone_enc']), "  {$r['car']}  ", t((int)$r['ms']), '  (игра ', t((int)$r['game_ms']), ', сервер ', t((int)$r['server_ms']), ")  {$r['id']}\n";
+            $rows = q("SELECT u.nick, u.phone_enc, r.car, r.id, r.fit, MIN(r.ms) ms, r.game_ms, r.server_ms FROM runs r JOIN users u ON u.id=r.user_id WHERE r.track=? AND r.status='ok' GROUP BY u.id ORDER BY ms, r.finished LIMIT 20", [$a])->fetchAll();
+            foreach ($rows as $i => $r) echo $i + 1, "  {$r['nick']}  +", phone_open($r['phone_enc']), "  {$r['car']}  ", t((int)$r['ms']), '  (игра ', t((int)$r['game_ms']), ', сервер ', t((int)$r['server_ms']), ")  {$r['id']}  детали: ", $r['fit'] ?? 'заводские', "\n";
             break;
         case 'review':
             foreach (q("SELECT r.*, u.nick FROM runs r JOIN users u ON u.id=r.user_id WHERE r.status='review' ORDER BY r.finished DESC LIMIT 50") as $r) echo "{$r['id']}  {$r['nick']}  {$r['track']}  {$r['car']}  ", t((int)$r['ms']), "  {$r['why']}  отметки: {$r['marks']}\n";
             break;
         case 'ok':
         case 'hide':
-            $n = q("UPDATE runs SET status=? WHERE id=? AND status<>'run'", [$cmd === 'ok' ? 'ok' : 'hidden', $a])->rowCount();
-            if (!$n) throw new Fail('Такого заезда нет');
+            $r = q("SELECT * FROM runs WHERE id=? AND status<>'run'", [$a])->fetch();
+            if (!$r) throw new Fail('Такого заезда нет');
+            atomic(db(), function () use ($cmd, $r) {
+                $was = best((int)$r['user_id'], $r['track']);
+                q('UPDATE runs SET status=? WHERE id=?', [$cmd === 'ok' ? 'ok' : 'hidden', $r['id']]);
+                if ($cmd === 'ok') award($r['id'], $was === null || $r['ms'] < $was);
+            });
             done("$cmd $a");
             break;
         case 'pass':

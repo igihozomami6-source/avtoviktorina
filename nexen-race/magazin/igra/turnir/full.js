@@ -4,25 +4,28 @@ const TRACKS = { elbrus: 'Эльбрус', ring: 'Кольцо', arh: 'Арха�
 const CARS = { sobol: 'Соболь 4×4', gazel: 'ГАЗель', niva: 'Нива', vesta: 'Веста' };
 // на боевом адресе демо не включается никогда: человек не должен «зарегистрироваться» в никуда
 const LIVE = /(^|\.)nexen29\.ru$/.test(location.hostname);
-let demo = null, user = null, known = false;
+let demo = null, user = null, known = false, shop = null;
 
 // ---------- связь
 const OFF = { ok: false, kind: 'net', text: 'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз' };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 async function call(a, body = {}, { tries = 1, limit = 12000 } = {}) {
-  if (demo) return demo.call(a, body);
+  if (demo) return keep(await demo.call(a, body));
   for (let i = 0; i < tries; i++) {
     if (i) await wait(700 * i);
     try {
       const r = await fetch(new URL('api.php?a=' + a, BASE), { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'Content-Type': 'application/json', 'X-Turnir': '1' }, body: JSON.stringify(body), signal: AbortSignal.timeout?.(limit) });
       const j = await r.json().catch(() => null);
-      if (j && 'ok' in j) { if (j.kind === 'auth') setUser(null); if (j.kind !== 'server') return j; continue; }
-      if (!LIVE) { demo = (await import('./demo.js')).makeDemo(); return demo.call(a, body); }
+      if (j && 'ok' in j) { if (j.kind === 'auth') setUser(null); if (j.kind !== 'server') return keep(j); continue; }
+      if (!LIVE) { demo = (await import('./demo.js')).makeDemo(); return keep(await demo.call(a, body)); }
     } catch { /* сеть пропала: следующая попытка */ }
   }
   return OFF;
 }
-const subs = new Set();
+const subs = new Set(), shopSubs = new Set();
+// кошелёк и детали приходят с любым ответом, где могли измениться
+function keep(j) { if (j.kind === 'auth') setShop(null); else if ('shop' in j) setShop(j.shop); return j; }
+function setShop(s) { if (JSON.stringify(s) === JSON.stringify(shop)) return; shop = s; shopSubs.forEach(f => { try { f(s); } catch (e) { console.error(e); } }); }
 function setUser(u) { const was = user?.nick; user = u; if (was !== u?.nick) subs.forEach(f => { try { f(u); } catch (e) { console.error(e); } }); }
 async function me() { if (known) return user; const r = await call('me', {}, { tries: 2 }); if (r.ok) { known = true; setUser(r.user); } return user; }
 
@@ -103,8 +106,14 @@ const later = f => chain = chain.then(f, f).catch(e => { console.error(e); retur
 const turnir = {
   get user() { return user; },
   get demo() { return !!demo; },
+  get shop() { return shop; },
   me, enter,
   onUser(f) { subs.add(f); return () => subs.delete(f); },
+  onShop(f) { shopSubs.add(f); return () => shopSubs.delete(f); },
+  // кошелёк. Покупка повторно деньги не снимает, поэтому её можно пробовать ещё раз; оплату ремонта нельзя
+  buy(key) { return call('buy', { key }, { tries: 3 }); },
+  fit(car, set) { return call('fit', { car, set }, { tries: 3 }); },
+  pay(n) { return call('pay', { n: Math.round(n) }); },
   async logout() { this.cancel(); const r = await call('logout'); if (r.ok) setUser(null); return r.ok; },
   start({ track, car }) { this.cancel(); const my = run = { track, car, id: null, err: null, off: false }; if (!user) return; later(async () => { if (my.off) return; const r = await call('start', { track, car }, { tries: 3, limit: 5000 }); if (r.ok) my.id = r.run; else my.err = r; }); },
   mark(i) { const my = run; if (my) later(() => my.id && call('mark', { run: my.id, i }, { tries: 3, limit: 5000 })); },

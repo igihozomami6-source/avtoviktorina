@@ -5,6 +5,8 @@ let win = null, store = {};
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') store = s; } catch { /* нет или испорчено */ }
 
 const TRACK = ['elbrus', 'ring', 'arh'], CAR = ['sobol', 'gazel', 'niva', 'vesta'];
+const BAD = { ok: false, kind: 'bad', text: 'Просьба не разобрана' };
+const now = () => ({ user: nick(), demo: turnir.demo, shop: turnir.shop });
 const nick = () => turnir.user ? { nick: turnir.user.nick } : null;
 const can = {
   me: async () => { await turnir.me(); return nick(); },
@@ -15,6 +17,9 @@ const can = {
   mark: i => { if (Number.isInteger(i) && i > 0 && i < 200) turnir.mark(i); },
   finish: ms => Number.isFinite(ms) && ms > 0 ? turnir.finish(ms) : { ok: false, text: 'Время не записано' },
   cancel: () => turnir.cancel(),
+  buy: k => typeof k === 'string' && k.length < 60 ? turnir.buy(k) : BAD,
+  fit: (c, set) => CAR.includes(c) && set && typeof set === 'object' ? turnir.fit(c, set) : BAD,
+  pay: n => Number.isFinite(n) && n >= 1 ? turnir.pay(n) : BAD,
   store: (k, v) => {
     if (typeof k !== 'string' || k.length > 100 || (v !== null && typeof v !== 'string')) return;
     const next = { ...store }; if (v === null) delete next[k]; else next[k] = v;
@@ -27,18 +32,19 @@ addEventListener('message', async e => {
   const d = e.data; if (!win || e.source !== win.contentWindow || d?.igra !== 1 || !Object.hasOwn(can, d.m)) return;
   const from = win; let r = null;
   try { r = await can[d.m](...(Array.isArray(d.a) ? d.a.slice(0, 2) : [])); } catch (x) { console.error(x); }
-  if (d.id && win === from) { say({ id: d.id, r: r ?? null, user: nick(), demo: turnir.demo }); if (d.m === 'enter' || d.m === 'table') win.focus(); }
+  if (d.id && win === from) { say({ id: d.id, r: r ?? null, ...now() }); if (d.m === 'enter' || d.m === 'table') win.focus(); }
 });
 
 function who() { $('kto').hidden = !turnir.user; $('kto').textContent = turnir.user ? 'Вы вошли как ' + turnir.user.nick : ''; }
-turnir.onUser(() => { who(); say({ user: nick(), demo: turnir.demo }); });
+turnir.onUser(() => { who(); say(now()); });
+turnir.onShop(() => say(now()));
 function open() {
   if (win) return;
   win = document.createElement('iframe'); win.id = 'okno'; win.title = 'Гонка nexen29.ru';
   win.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
   win.allow = 'fullscreen *; autoplay *; gamepad *; screen-wake-lock *';
-  win.name = 'igra:' + JSON.stringify({ user: nick(), demo: turnir.demo, store });
-  win.src = 'game/index.html'; win.addEventListener('load', () => { if (!win) return; turnir.cancel(); say({ user: nick(), demo: turnir.demo }); win.focus(); });
+  win.name = 'igra:' + JSON.stringify({ ...now(), store });
+  win.src = 'game/index.html'; win.addEventListener('load', () => { if (!win) return; turnir.cancel(); say(now()); win.focus(); });
   document.body.append(win); document.body.classList.add('igra');
 }
 function shut() { if (!win) return; turnir.cancel(); win.remove(); win = null; document.body.classList.remove('igra'); $('igrat').focus(); }
