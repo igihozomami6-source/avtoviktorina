@@ -61,12 +61,10 @@ export function detail(kind, K, S = null) {
     under({ y: -.34, zf: .9, zr: -1.6, w: .5, eng: false, tank: [.4, .95] });
     // плоский оппозитник сзади, полосы, номера, стяжки капота, парктроники
     add(alu, box(.7, .16, .5, .04), 0, -.26, -1.75); for (const s of [1, -1]) for (let i = 0; i < 6; i++) add(alu, box(.02, .15, .46, .004), s * (.26 + i * .028), -.26, -1.75);
-    const num = tex(256, 256, g => { g.fillStyle = '#f4f2ea'; g.beginPath(); g.arc(128, 128, 122, 0, 7); g.fill(); g.lineWidth = 8; g.strokeStyle = '#15171a'; g.stroke(); g.fillStyle = '#15171a'; g.font = '900 150px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('29', 128, 136); });
-    mir(s => { const x = X(.12, .1, .88); add(num, new THREE.PlaneGeometry(.3, .3), s * (x + .012), .07, .1, 0, s * H); for (const z of [-.52, .7]) bolt(s * (X(z, -.24, .87) + .012), -.24, z, 'x', .008);
-      const y = Yt(.32, 1.95, .2); add(black, cyl(.022, .008, 20), s * .32, y + .004, 1.95, .3); add(chrome, cyl(.008, .03, 12), s * .32, y + .012, 1.95, .3); hose(steel, [[s * .32, y + .015, 1.95], [s * .36, y + .012, 1.99], [s * .37, y - .012, 2.05]], .0025, 12);
+    mir(s => { const x = X(.12, .1, .88); for (const z of [-.52, .7]) bolt(s * (X(z, -.24, .87) + .012), -.24, z, 'x', .008);
       flap(s * .7, -.42, -1.78); });
     // болты багажника, антенна
-    for (const x of [-.44, .44]) for (let i = 0; i < 6; i++) bolt(x, .824, -.04 - i * .16, 'y', .007); add(black, box(.02, .06, .012, .004), 0, Yt(0, -.95, .6) + .03, -1.0); 
+    add(black, box(.02, .06, .012, .004), 0, Yt(0, -.95, .6) + .03, -1.0); 
   } else if (kind === 'buggy') {
     // усиления узлов, болты, огнетушитель, фляга, провода, номер
     const gus = (x, y, z, r = .05) => { add(steel, box(.006, r, r, .002), x, y, z, H / 2); bolt(x + Math.sign(x) * .008, y, z, 'x', .007); };
@@ -82,7 +80,7 @@ export function detail(kind, K, S = null) {
     const y = Yt(0, -.35, 1.1); add(K.paint, new THREE.ConeGeometry(.045, .09, 20).scale(.5, 1, 1.6), 0, y + .035, -.38, -.35); add(refl, cyl(.009, .006, 14).rotateX(H), 0, .3, -2.995);
   } else if (kind === 'jeep') {
     under({ y: -.33, zf: 1.4, zr: -1.7, w: .5, tank: [.42, -.95] });
-    mir(s => { for (let i = 0; i < 5; i++) { bolt(s * .935, .185, 1.42 + i * .13, 'x', .008); bolt(s * .935, .185, -1.32 - i * .11, 'x', .008); } for (const z of [.1, -.6, -1.4]) bolt(s * (X(z, 1.05, .6) + .0), 1.05, z, 'x', .007, dark);
+    mir(s => { for (const z of [.1, -.6, -1.4]) bolt(s * (X(z, 1.05, .6) + .0), 1.05, z, 'x', .007, dark);
       add(black, box(.045, .012, .34, .004), s * .82, -.262, .32); add(black, box(.045, .012, .34, .004), s * .82, -.262, -.42); for (let i = 0; i < 16; i++) add(dark, box(.04, .006, .008, .001), s * .82, -.253, .46 - (i % 8) * .04 - (i > 7 ? .74 : 0));
       flap(s * .76, -.42, -1.98); add(steel, new THREE.TorusGeometry(.022, .006, 8, 18), s * .3, .455, 1.6, H); });
     const hy = Yt(0, 1.62, .42); add(steel, box(.12, .012, .02, .004), 0, hy + .022, 1.7); for (const x of [-.055, .055]) bolt(x, hy + .012, 1.7, 'y', .008); add(tex(256, 64, g => { g.fillStyle = '#c9cdce'; g.font = 'italic 900 46px Arial'; g.textAlign = 'center'; g.fillText('TRAIL 4×4', 128, 48); }), new THREE.PlaneGeometry(.2, .05).rotateY(Math.PI), .45, .28, -2.19);

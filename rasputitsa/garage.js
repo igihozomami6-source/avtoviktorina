@@ -81,7 +81,7 @@ export function createGarage({ store, ctx, heightAt, best, setVehicle, changed, 
   const paint = (m, k, id) => { const x = item('paint', id), p = m.paint, b = p.userData.base ??= { r: p.roughness, m: p.metalness, c: p.clearcoat }; p.color.set(x.c || VEH[k].col); p.roughness = x.r ?? b.r; p.metalness = x.m ?? b.m; p.clearcoat = x.cc ?? b.c; };
   const wheels = (m, k, tyre, rim) => { m.wheels.forEach((s, i) => { const w = s.userData.spin, st = w.userData.stock ??= [...w.children]; let list = st;
       if (tyre !== 'stock' || rim !== 'stock') { const { opt } = w.userData; if (!opt) return; const T = item('tyre', tyre), R = item('rim', rim), id = [opt.sc, opt.wd, opt.txt, tyre, rim].join();
-        if (!sets.has(id)) { K0 ??= kit('#000'); sets.set(id, makeWheel(K0, { ...opt, ...R.s, txt: T.t ? opt.txt.replace(/\s+\S+$/, '  ' + T.t) : opt.txt, tread: tyre === 'stock' ? '' : tyre })); }
+        if (!sets.has(id)) { K0 ??= kit('#000'); sets.set(id, makeWheel(K0, { ...opt, ...R.s, txt: T.t ? opt.txt.replace(/\s+\S+$/, '  ' + T.t) : opt.txt, tread: tyre === 'stock' ? opt.tread || '' : tyre })); }
         const have = w.userData.set ??= {}; list = have[id] ??= [...sets.get(id)().children]; if (rim === 'stock') list = [...list, ...st.slice(w.userData.n)]; }
       w.clear(); w.add(...list); }); changed?.wheels?.(); };
   const show = (over = {}) => { const { model, veh } = ctx(); if (!model) return; const f = t => over[t] ?? cur(veh, t); paint(model, veh, f('paint')); wheels(model, veh, f('tyre'), f('rim')); };
