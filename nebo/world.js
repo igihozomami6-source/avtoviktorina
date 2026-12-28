@@ -1,8 +1,8 @@
 // Аэропорт и 80 км вокруг него: рельеф, спутниковая основа (Copernicus Sentinel-2), здания и полосы из Overture/OSM.
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { U, SKY, hook } from './sky.js?v=1';
-import { ils } from './physics.js?v=1';
+import { U, SKY, hook } from './sky.js?v=2';
+import { ils } from './physics.js?v=2';
 const cl = (x, a, b) => Math.min(b, Math.max(a, x)), D = Math.PI / 180, IN = 20480, OUT = 81920, N = 513;
 export const PORTS = {
   arh: { name: 'Архангельск', full: 'Талаги', code: 'УЛАА', sign: 'АРХАНГЕЛЬСК', term: [-203, 444], num: ['08', '26'], w: 45, tree: 15, tc: [.6, .1, .3], lat: 64.6, lon: 40.72, wall: '#d9dde2', glass: '#3f6f9e' },
