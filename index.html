@@ -99,6 +99,7 @@ main h2{font-size:clamp(24px,2.5vw,54px)}
 .foot{display:flex;gap:1.4em;align-items:center;justify-content:space-between;min-height:6.2em}
 .foot p{font-size:1.15em;max-width:62ch}.foot p b{display:block;font-size:1.15em}
 .foot .go{flex:none}
+.dev{margin:0;text-align:center;font-size:.85em;color:var(--soft)}.dev a{color:inherit;display:inline-block;padding:.45em .2em}
 
 .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1em}.opts li,.right{list-style:none;background:var(--panel);border-radius:16px;padding:.75em 1em;font-size:1.4em;font-weight:600}.opts{margin:0;padding:0}.right{background:var(--ok)}.give{display:flex;flex-wrap:wrap;gap:.8em;align-items:center}.give button{color:#fff;font-weight:700;padding:.6em 1.2em}.give .sec{font-weight:500}
 .solo,.duo,.col{flex:1;display:flex;flex-direction:column;gap:inherit;min-height:0}
@@ -360,12 +361,13 @@ const ask4=(x,P,tag,nid,ph)=>{const c=S.cur,p=c.pick,o=p!==undefined,ok=p===0,pi
 <div class="foot">${o?`<p aria-live="polite"><b>${ok?`Верно! +${P} ${plural(P)}`:p<0?'Ответа нет':'Неверно'}</b>${x.f}</p><button class="go" id="${nid}">Дальше</button>`:`<p id="hint" style="color:var(--soft)">Обсудите и назовите ответ ведущему</p><button class="sec" id="skip">Нет ответа</button>`}</div></main>${tools()}`};
 // кнопки ведущего: какие команды угадали
 const give=P=>{const c=S.cur;return`<div class="give"><span>Угадали, +${P}:</span>${[0,1,2].map(i=>`<button class="sec t${'abc'[i]} ${c.w[i]?'sel':''}" data-ban="${i}" aria-pressed="${!!c.w[i]}">${c.w[i]?'✓ ':''}${esc(S.names[i])}</button>`).join('')}<button class="go" id="nx">Дальше</button></div>`};
+const DEV=`<p class="dev">Разработка игр: <a href="https://t.me/Ki4iro" target="_blank" rel="noopener">Telegram @Ki4iro</a></p>`;
 const V={
 start:()=>`<div class="start"><div class="brand"><span>А-Сервис, Архангельск</span><button type="button" id="jubgo">Нам 10 лет</button><button type="button" id="full">Во весь экран</button></div><form id="f">
 <section class="card main"><h1>Новогодняя автовикторина</h1><p class="lead">Азбука, «Мужское и женское», песни по эмодзи, фотозагадки и 45 вопросов о машинах марки ГАЗ</p>
 <div class="row"><button class="go">Начать игру</button><label class="set" style="font:inherit;text-transform:none" for="sec">Время на ответ <select id="sec">${[[20,'20 секунд'],[30,'30 секунд'],[45,'45 секунд'],[60,'60 секунд'],[0,'без таймера']].map(([v,n])=>`<option value="${v}" ${S.sec==v?'selected':''}>${n}</option>`).join('')}</select></label></div>
 <svg viewBox="0 0 300 220" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><ellipse cx="150" cy="206" rx="130" ry="9" fill="#0003"/>${pallet(150,206)}</svg></section>
-${[0,1,2].map(i=>`<section class="card t${'abc'[i]}"><label for="n${i}">${['Первая','Вторая','Третья'][i]} команда<input id="n${i}" maxlength="28" placeholder="Название" autocomplete="off" value="${esc(S.names[i])}"></label><svg viewBox="176 270 832 428" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${CARS[i]()}</svg></section>`).join('')}${deer()}</form>${nav()}</div>`,
+${[0,1,2].map(i=>`<section class="card t${'abc'[i]}"><label for="n${i}">${['Первая','Вторая','Третья'][i]} команда<input id="n${i}" maxlength="28" placeholder="Название" autocomplete="off" value="${esc(S.names[i])}"></label><svg viewBox="176 270 832 428" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${CARS[i]()}</svg></section>`).join('')}${deer()}</form>${nav()}${DEV}</div>`,
 board:()=>`${head()}<main><div class="top"><h2>Тему выбирает «${esc(S.names[S.t])}»</h2><p>За верный ответ ${ROUNDS[S.r].p} ${plural(ROUNDS[S.r].p)}</p></div>
 <div class="themes">${THEMES.map((n,h)=>`<div>${[0,1,2].map(t=>{const d=S.done[id(S.r,h,t)];return`<button class="cell ${d===undefined?'t'+'abc'[t]:'done'}" style="order:${t+1}" data-h="${h}" ${d!==undefined||t!=S.t?'disabled':''} aria-label="${n}, ${esc(S.names[t])}">${d===undefined?'Вопрос':d?'Верно':'Мимо'}</button>`}).join('')}<span>${n}</span></div>`).join('')}</div>${road()}</main>${tools()}`,
 q:()=>ask4(Q[S.r][S.cur.h][S.t],ROUNDS[S.r].p,THEMES[S.cur.h],'next'),
@@ -386,7 +388,7 @@ round:()=>`${head()}<main class="fin"><h2>${ROUNDS[S.r].n} тур пройден
 dintro:()=>`${head()}<main class="fin"><h2>Блок вопросов от директора</h2>${sc()}<p class="lead">Отвечает любая команда. Балл присуждает ведущий</p>${road()}<button class="go" id="ds">Начать блок</button></main>${tools()}`,
 dq:()=>{const d=DIRECTOR[S.di],P=d.p||3;return`${head()}<main class="q"><div class="meta"><b style="background:var(--deep);color:#121317">Вопрос директора, ${P} ${plural(P)}</b></div><h2>${esc(d.q)}</h2>${d.a?`<ul class="opts">${d.a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
 <div class="foot">${S.dr?`<div style="display:grid;gap:.8em;flex:1"><div class="right">${esc(d.r)}</div>${d.f?`<p>${esc(d.f)}</p>`:''}<div class="give"><span>Кто ответил верно?</span>${S.names.map((n,i)=>`<button class="t${'abc'[i]}" data-g="${i}">${esc(n)}</button>`).join('')}<button class="sec" data-g="-1">Никто</button></div></div>`:`<p style="color:var(--soft)">Команды отвечают ведущему</p><button class="go" id="dr">Показать ответ</button>`}</div></main>${tools()}`},
-final:()=>{const m=Math.max(...S.score),w=S.names.filter((_,i)=>S.score[i]==m).map(n=>`«${esc(n)}»`);return`${head()}<main class="fin"><h2>${w.length==3?'Ничья! Победила дружба':w.length==2?'Первое место делят '+w.join(' и '):'Победила команда '+w[0]}</h2>${sc()}<p class="lead">С Новым годом! Лёгкой дороги и верных попутчиков</p>${road()}<button class="go" id="new">Сыграть ещё раз</button></main>${tools()}`}
+final:()=>{const m=Math.max(...S.score),w=S.names.filter((_,i)=>S.score[i]==m).map(n=>`«${esc(n)}»`);return`${head()}<main class="fin"><h2>${w.length==3?'Ничья! Победила дружба':w.length==2?'Первое место делят '+w.join(' и '):'Победила команда '+w[0]}</h2>${sc()}<p class="lead">С Новым годом! Лёгкой дороги и верных попутчиков</p>${road()}<button class="go" id="new">Сыграть ещё раз</button>${DEV}</main>${tools()}`}
 };
 const sc=()=>`<div class="num sc">${S.score.map((n,i)=>`<span class="t${'abc'[i]}">${n}</span>`).join('')}</div>`;
 
