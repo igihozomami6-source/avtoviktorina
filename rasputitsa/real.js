@@ -1,12 +1,12 @@
 // Машины по фотографиям настоящих: «Соболь» 4×4, Porsche 911 Dakar, «Урал NEXT».
-import { detail } from './detail.js?v=44';
+import { detail } from './detail.js?v=45';
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { makeDriver } from './driver.js?v=44';
-import { kit, makeWheel } from './carmodel.js?v=44';
-import { tools } from './vehicles.js?v=44';
-import { sheet, screen } from './parts.js?v=44';
-import { Shell, rp, circ, ring, strip } from './shell.js?v=44';
+import { makeDriver } from './driver.js?v=45';
+import { kit, makeWheel } from './carmodel.js?v=45';
+import { tools } from './vehicles.js?v=45';
+import { sheet, screen } from './parts.js?v=45';
+import { Shell, rp, circ, ring, strip } from './shell.js?v=45';
 const PI = Math.PI, H = PI / 2, ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, ga = (x, c, w) => Math.exp(-(((x - c) / w) ** 2)), cl = (x, a, b) => Math.min(b, Math.max(a, x));
 const P = (s, x, y, z) => [s * x, y, z];
 // общая ходовая: ось трубой, рессоры или рычаги, амортизаторы, карданы
@@ -169,7 +169,7 @@ export function buildPorsche(color = '#9fb0b2') {
   // передний бампер: чёрный пояс, боковые воздухозаборники за сеткой, стальная защита
   // чёрное только посередине, по углам кузов в цвет, снизу чёрная губа во всю ширину со стальной вставкой
   const lip = S.take('z', [[-.02, -.7], [1.1, -.7], [1.1, -.285], [.6, -.3], [-.02, -.312]], (p, n) => p.z > 1.62), mouth = S.take('z', rp([[-.02, -.05, 0], [.375, -.05, .02], [.42, -.03, .02], [.735, -.055, .035], [.715, -.2, .03], [.655, -.302, .02], [.6, -.302, 0], [-.02, -.313, 0]]), front); const duct = mouth.take('z', rp([[.405, -.066], [.69, -.088], [.665, -.205], [.62, -.268], [.4, -.262]], .025)), low = mouth.take('z', rp([[-.02, -.115, 0], [.3, -.115, .02], [.285, -.262, .03], [-.02, -.268, 0]]));
-  put(clad, lip, { off: .016, skirt: .05 }); put(clad, mouth, { off: .006, skirt: .05 }); put(dark, duct, { off: -.09 }); put(dark, low, { off: -.06 });
+  put(clad, lip, { off: .016, skirt: .05 }); put(clad, mouth, { off: .006, skirt: .05 }); { const d2 = dark.clone(); d2.side = THREE.DoubleSide; put(d2, duct, { off: -.09, skirt: -.09 }); put(d2, low, { off: -.06, skirt: -.06 }); }
   const mz = (x, y) => (duct.at('z', x, y) || low.at('z', x, y) || mouth.at('z', x, y) || lip.at('z', x, y) || { p: { z: 2.0 } }).p.z;
   mir(s => { for (let i = 0; i < 12; i++) { const y = -.092 - i * .0145, x1 = y > -.2 ? .672 : .662 - (-.2 - y) * .7; line(mesh, [.41, .5, .59, x1].map(x => P(s, x, y - (x - .41) * .04, mz(x, y - .004) - .03)), .0022); } for (let i = 0; i < 17; i++) { const x = .415 + i * .0156, yb = x > .62 ? -.255 + (x - .62) * 1.1 : -.258; line(mesh, [-.086 - (x - .41) * .05, -.17, yb].map(y => P(s, x, y, mz(x, y) - .03)), .002); }
     // планка поперёк воздухозаборника и рамка
@@ -177,11 +177,10 @@ export function buildPorsche(color = '#9fb0b2') {
     { const z = mz(.35, -.12); add(tow, box(.05, .105, .045, .014), s * .345, -.115, z + .028); add(dark, box(.018, .055, .05, .006), s * .345, -.115, z + .0285); add(clad, box(.075, .13, .02, .012), s * .345, -.115, z + .008); }
     // стальная защита губы: полоса с отогнутой кромкой
     const q = [.0, .15, .3, .42, .5].map((x, i) => { return [x, -.348 + i * .001, mz(Math.max(x, .01), -.3) - .012]; }); for (let i = 0; i < 4; i++) t.prism(inox, [P(s, ...q[i]), P(s, ...q[i + 1]), P(s, q[i + 1][0], q[i + 1][1] + .046 - (i + 1) * .006, q[i + 1][2] + .034), P(s, q[i][0], q[i][1] + .046 - i * .006, q[i][2] + .034)], .012); for (const x of [.08, .2, .32]) add(dark, box(.05, .009, .01, .003), s * x, -.326, mz(x, -.3) + .013); });
-  add(dark, box(1.28, .3, .06), 0, -.18, 1.86); t.plate('ГРЯЗЬ 911', 0, -.085, mz(.02, -.08) + .026, .42, false);
+  add(dark, box(1.28, .3, .06), 0, -.18, 1.86); mir(s => add(dark, box(.34, .28, .04), s * .6, -.17, 1.84, 0, s * .42)); t.plate('ГРЯЗЬ 911', 0, -.085, mz(.02, -.08) + .026, .42, false);
   // пороги, арки
   put(clad, S.take('x', [[AR + RB, -.6], [AF - RA, -.6], [AF - RA, -.285], [AR + RB, -.31]], sd), { off: .02, skirt: .05 }); for (const [z, r] of [[AF, RA], [AR, RB]]) put(clad, S.take('x', ring(z, AY, r - .01, r + .062, -.0, PI, 34), (p, n) => n.x > .1), { off: .02, skirt: .06 });
   mir(s => { add(inox, box(.05, .034, 1.42, .012), s * .888, -.352, -.03, 0, 0, s * -.35); for (let i = 0; i < 9; i++) add(dark, box(.03, .006, .07, .003), s * .896, -.334, -.6 + i * .143, 0, 0, s * -.35); });
-  put(chrome, S.take('x', strip([[1.62, .012], [1.84, -.012]], .024), (p, n) => n.x > .1), { off: .006, skirt: .01 });
   // двери, ручки, лючок, повторитель, зеркала
   gap('x', [[.655, .285], [.67, .15], [.655, -.27]]); gap('x', [[-.44, .295], [-.505, .16], [-.48, -.02], [-.33, -.19], [-.12, -.27], [.655, -.28]]); { const e = circ(.95, .17, .075, 26); put(dark, S.take('x', strip([...e, e[0]], .007), (p, n) => n.x > .1), { off: -.002, sides: [-1] }); }
   mir(s => { const q = S.at('x', -.33, .165); add(paint, box(.022, .032, .2, .01), s * (q.p.x + .006), .165, -.33); add(dark, box(.004, .036, .206, .003), s * (q.p.x - .001), .165, -.33); 
