@@ -1,5 +1,5 @@
 // Простое управление: игрок задаёт вверх-вниз, влево-вправо, газ и шасси. Закрылки, скорость, выравнивание и пробег автомат берёт на себя.
-import { ils, KMH } from './physics.js?v=11';
+import { ils, KMH } from './physics.js?v=12';
 const D = Math.PI / 180, cl = (x, a, b) => Math.min(b, Math.max(a, x)), wrap = a => ((a + 540) % 360) - 180;
 // c: up, turn, gas от -1 до 1, brake; b: следующий маяк {x,y,z} или null
 export function simple(p, mode, rt, c, dt, b) {
@@ -8,6 +8,7 @@ export function simple(p, mode, rt, c, dt, b) {
   // газ: игрок двигает рычаг, автомат держит скорость в безопасных пределах
   const auto = app && !p.contacts && k.dist < 6900; if (auto && c.gas) S.dv = cl((S.dv || 0) + c.gas * dt * 14, -8, 45); else if (S.dv) S.dv *= 1 - dt * .12; if (c.gas && !auto) { p.lever = cl(p.lever + c.gas * dt * .6, 0, 1); if (c.gas > 0) p.rev = 0; }
   if (p.contacts && !p.air || (p.contacts > 1 && app)) { // на земле
+    I.ped = 0;
     const go = !app; if (go) { p.flapSel = 1; p.rev = 0; I.brake = c.brake || (p.lever < .05 && c.gas <= 0 ? 1 : 0); } else { S.down = 1; if (c.gas <= 0) p.lever = cl(p.lever - dt * .8, 0, 1); I.brake = Math.max(c.brake, p.lever < .1 ? (v < 150 ? .8 : 0) : 0); p.rev = p.lever < .1 && v > 60 && !one ? 1 : 0; }
     I.yaw = S.ft < .25 ? c.turn * cl(1.1 - v / 260, .25, 1) : cl(-k.t * .06 + wrap(k.hdg - p.hdg) * .12 + p.om.y, -1, 1); I.roll = 0; // подъём носа: одного нажатия хватает, нос идёт вверх ровно и сам не падает, пока игрок не нажмёт вниз
     if (!go || c.up < -.1 || v < 120) S.rot = 0; else if (v > 146 && c.up > .1 || v > 188) S.rot = 1; I.pitch = cl(((S.rot ? 7 * D : 0) - p.thHold) / (8 * D) * 3, -.6, .7); if (Math.abs(I.pitch) < .04) I.pitch = 0; S.gam = S.r = S.iv = S.pf = 0; S.top = 1.5; S.aT = null; return k; }
@@ -34,4 +35,4 @@ export function simple(p, mode, rt, c, dt, b) {
     const fin = app && k.dist < 1700; S.pf = S.pf == null ? path : S.pf + (S.gam - S.pf) * Math.min(1, dt * (fin ? 2 : 1.1)); const er = Math.tan(S.pf * D) * gs - p.vel.y; S.iv = cl(S.iv + er * dt * (fin ? .006 : .004), -.05, .05); thT = cl(Math.asin(cl(vs / Math.max(p.tas, 30), -.3, .3)) + S.aT + S.iv + S.r * (fin ? 0 : .5) * D + er * (fin ? .012 : .007), -9 * D, 13 * D); }
   // влево и вправо: крен до 25°, отпустили и крылья ровно
   let ph = c.turn * (rt.soft ? 20 : 26); if (S.ft > .35) ph = b && near && bd > 60 ? cl(be * .9, -10, 10) : 0; if (app && k.dist < 1700 && Math.abs(k.t) < 110) { const trk = wrap(Math.atan2(p.vel.x, -p.vel.z) / D - k.hdg); S.it = cl((S.it || 0) - k.t * dt * .012, -5, 5); ph = cl((cl(-k.t * .09 + S.it, -14, 14) - trk) * 1.4, -13, 13) + c.turn * 9; } if (agl < 14) ph = cl(ph, -8, 8); if (agl < 5) ph = cl(ph, -2, 2);
-  const ry = agl > 14 ? c.turn * .5 + cl(ph - p.bank / D, -20, 20) * .008 : 0; S.ry = (S.ry || 0) + (ry - (S.ry || 0)) * Math.min(1, dt * 4); I.yaw = flare && agl < 5 ? cl(wrap(k.hdg - p.hdg) * .10 - k.t * .03, -1, 1) : S.ry; I.brake = 0; I.pitch = cl((thT - p.thHold) / (8 * D) * 3, -1, 1); if (Math.abs(I.pitch) < .04) I.pitch = 0; I.roll = cl((ph * D - p.phHold) / (24 * D) * 3, -1, 1); if (Math.abs(I.roll) < .04) I.roll = 0; return k; }
+  const ry = agl > 14 ? c.turn * .12 + cl(ph - p.bank / D, -20, 20) * .002 : 0; S.ry = (S.ry || 0) + (ry - (S.ry || 0)) * Math.min(1, dt * 4); I.yaw = flare && agl < 5 ? cl(wrap(k.hdg - p.hdg) * .10 - k.t * .03, -1, 1) : S.ry; I.brake = 0; I.ped = c.turn * .5; I.pitch = cl((thT - p.thHold) / (8 * D) * 3, -1, 1); if (Math.abs(I.pitch) < .04) I.pitch = 0; I.roll = cl((ph * D - p.phHold) / (24 * D) * 3, -1, 1); if (Math.abs(I.roll) < .04) I.roll = 0; return k; }
