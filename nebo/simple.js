@@ -1,5 +1,5 @@
 // Простое управление: игрок задаёт вверх-вниз, влево-вправо, газ и шасси. Закрылки, скорость, выравнивание и пробег автомат берёт на себя.
-import { ils, KMH } from './physics.js?v=3';
+import { ils, KMH } from './physics.js?v=4';
 const D = Math.PI / 180, cl = (x, a, b) => Math.min(b, Math.max(a, x)), wrap = a => ((a + 540) % 360) - 180;
 // c: up, turn, gas от -1 до 1, brake; b: следующий маяк {x,y,z} или null
 export function simple(p, mode, rt, c, dt, b) {
@@ -24,4 +24,4 @@ export function simple(p, mode, rt, c, dt, b) {
   S.g = S.g == null ? g : S.g + (g - S.g) * Math.min(1, dt * 2.2); let vs = Math.tan(S.g * D) * gs, thT; if (flare) { vs = -Math.max(.55, (agl) * .33); p.lever = cl(p.lever - dt * .22, 0, 1); S.auto = 'flare'; } thT = cl(p.pitch + (vs - p.vel.y) * .030, -9 * D, 11 * D);
   // влево и вправо: крен до 25°, отпустили и крылья ровно
   let ph = c.turn * (rt.soft ? 20 : 26); if (S.ft > .35) ph = b && near && bd > 60 ? cl(be * .9, -10, 10) : 0; if (app && k.dist < 1700 && Math.abs(k.t) < 110) { const trk = wrap(Math.atan2(p.vel.x, -p.vel.z) / D - k.hdg); S.it = cl((S.it || 0) - k.t * dt * .012, -5, 5); ph = cl((cl(-k.t * .09 + S.it, -14, 14) - trk) * 1.4, -13, 13) + c.turn * 9; } if (agl < 14) ph = cl(ph, -8, 8); if (agl < 5) ph = cl(ph, -2, 2);
-  I.yaw = flare && agl < 5 ? cl(wrap(k.hdg - p.hdg) * .10 - k.t * .03, -1, 1) : 0; I.brake = 0; I.pitch = cl((thT - p.thHold) / (8 * D) * 3, -1, 1); if (Math.abs(I.pitch) < .04) I.pitch = 0; I.roll = cl((ph * D - p.phHold) / (24 * D) * 3, -1, 1); if (Math.abs(I.roll) < .04) I.roll = 0; return k; }
+  const ry = agl > 14 ? c.turn * .5 + cl(ph - p.bank / D, -20, 20) * .008 : 0; S.ry = (S.ry || 0) + (ry - (S.ry || 0)) * Math.min(1, dt * 4); I.yaw = flare && agl < 5 ? cl(wrap(k.hdg - p.hdg) * .10 - k.t * .03, -1, 1) : S.ry; I.brake = 0; I.pitch = cl((thT - p.thHold) / (8 * D) * 3, -1, 1); if (Math.abs(I.pitch) < .04) I.pitch = 0; I.roll = cl((ph * D - p.phHold) / (24 * D) * 3, -1, 1); if (Math.abs(I.roll) < .04) I.roll = 0; return k; }
