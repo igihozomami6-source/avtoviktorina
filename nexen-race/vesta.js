@@ -1,14 +1,15 @@
 // Lada Vesta SW Cross, передний привод: 4424 × 1785 × 1537, база 2635. По фото заказчика (серо-голубая, чёрная крыша, диски R17).
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { makeDriver } from './driver.js?v=59';
-import { kit, makeWheel } from './carmodel.js?v=59';
-import { tools } from './vehicles.js?v=59';
-import { detail } from './detail.js?v=59';
-import { Shell, rp, circ, ring, strip } from './shell.js?v=59';
-import { roofAd } from './ads.js?v=59';
-import { text } from './gazel.js?v=59';
-import { boat } from './niva.js?v=59';
+import { makeDriver } from './driver.js?v=60';
+import { kit, makeWheel } from './carmodel.js?v=60';
+import { tools } from './vehicles.js?v=60';
+import { detail } from './detail.js?v=60';
+import { Shell, rp, circ, ring, strip } from './shell.js?v=60';
+import { roofAd } from './ads.js?v=60';
+import { text } from './gazel.js?v=60';
+import { salon } from './salon.js?v=60';
+import { boat } from './niva.js?v=60';
 const PI = Math.PI, H = PI / 2, ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, cl = (x, a, b) => Math.min(b, Math.max(a, x)), P = (s, x, y, z) => [s * x, y, z];
 
 export function buildVesta(color = '#6a7486') {
@@ -27,6 +28,7 @@ export function buildVesta(color = '#6a7486') {
     warp: p => { const a2 = Math.min(1, Math.abs(p.x) / .87) ** 2; p.z -= a2 * (.3 * ss(1.55, 2.08, p.z) + .2 * ss(.3, 1.0, p.z) * ss(1.25, 1.05, p.z) * ss(.4, .55, p.y) - .15 * ss(-1.6, -2.2, p.z)); p.y -= a2 * (.05 * ss(.8, .92, p.y) + .06 * ss(1.0, 1.4, p.z) * ss(.15, .3, p.y));
       p.y += .014 * ss(.62, .5, Math.abs(p.x)) * ss(2.02, 1.8, p.z) * ss(.95, 1.2, p.z) * ss(.18, .26, p.y); return p; },
     n: 320, flat: 20, arc: 10, rings: 40 });
+  const S0 = new Shell({ tris: S.t.slice() });
   const front = (p, n) => n.z > .15 && p.z > 1.5, back = (p, n) => n.z < -.12 && p.z < -1.5, sd = (p, n) => n.x > .4, put = (m, s, o) => add(m, s.geo(o));
   const gap = (ax, l, w = .009, when = sd) => put(dark, S.take(ax, strip(l, w), when), { off: -.004 });
   const only = f => new Shell({ tris: S.t.filter(f) }), roofS = only(q => q[0].p.y > .7 && q[0].n.y > .3), X0 = only(q => q[0].n.x > .3), X = (z, y, d = .86) => X0.at('x', z, y)?.p.x ?? d, F0 = only(q => q[0].p.z > 1.4 && q[0].n.z > .12), fz = (x, y) => F0.at('z', Math.abs(x) + .001, y)?.p.z ?? 1.95, B0 = new Shell({ tris: S.t.filter(q => q[0].p.z < -1.6 && q[0].n.z < -.1).map(q => q.map(v => ({ p: new THREE.Vector3(v.p.x, v.p.y, -v.p.z), n: v.n }))) }), bz = (x, y) => -(B0.at('z', Math.abs(x) + .001, y)?.p.z ?? 2.1);
@@ -83,9 +85,8 @@ export function buildVesta(color = '#6a7486') {
   roofAd(K, roofS, { kind: 'tyres', w: .98, z0: -1.45, z1: .02, ink: '#ffffff', accent: '#ffd21f' });
   // ---------- низ и салон
   add(sat, box(1.5, .04, 3.4, .01), 0, -.335, -.1); add(sat, box(1.2, .3, .55, .04), 0, -.12, 1.4); tube(steel, [-.25, -.36, .7], [-.3, -.36, -1.5], .024); add(sat, cyl(.08, .5, 18).rotateZ(H), .1, -.29, -2.0);
-  add(dark, box(1.5, .03, 2.9, .01), 0, -.2, -.6); add(plastic, box(1.46, .05, .55, .02), 0, .385, .82); add(plastic, box(1.46, .22, .3, .07), 0, .3, .62); add(plastic, box(.4, .1, .18, .035), .37, .42, .56); add(dial, box(.28, .07, .01, .003), .37, .425, .468); add(black, box(.26, .16, .025, .01), 0, .39, .5); add(dial, box(.22, .12, .006, .003), 0, .39, .486); add(plastic, box(.26, .28, .9, .04), 0, -.03, .1); add(black, new THREE.SphereGeometry(.026, 14, 10), 0, .17, .22);
-  for (const x of [.38, -.38]) { add(leather, box(.5, .14, .5, .06), x, -.01, .0); add(leather, box(.48, .58, .13, .06), x, .3, -.3, -.2); add(leather, box(.26, .15, .09, .04), x, .65, -.4); } add(leather, box(1.3, .13, .48, .06), 0, .0, -.95); add(leather, box(1.3, .54, .13, .06), 0, .28, -1.22, -.2); add(plastic, box(1.2, .02, .6, .006), 0, .4, -1.65); add(plastic, box(.22, .06, .03, .012), 0, .745, .42);
-  const sw = t.steerW(g, .38, .38, .4, .18, .4), drv = makeDriver(g, sw, [.38, .06, -.02], .92, .18, .3);
+  add(dark, box(1.5, .03, 2.9, .01), 0, -.2, -.6);
+  const sal = salon('vesta', g, S0, [['z', rp([[-.02, .49, 0], [.7, .468, .04], [.565, .785, .07], [-.02, .828, 0]]), (p, n) => p.z > 0 && p.y > .4 && n.z > .2], ...[[[.55, .43, .02], [.6, .54, .02], [.23, .742, .06], [-.195, .795, .04], [-.205, .43, .03]], [[-.29, .432, .03], [-.28, .8, .04], [-.94, .78, .05], [-1.08, .47, .04], [-1.06, .458, .03]], [[-1.17, .47, .03], [-1.03, .77, .04], [-1.42, .72, .08], [-1.85, .525, .03], [-1.83, .508, .03]], [[.8, .425, .01], [.64, .515, .01], [.6, .425, .01]]].map(q => ['x', rp(q), sd]), ['z', rp([[-.02, .465, 0], [.625, .473, .04], [.53, .705, .05], [-.02, .725, 0]]), back]], [[.38, -.01, -.06, .5, .6], [-.38, -.01, -.06, .5, .6], [0, 0, -1.0, 1.3, .56, false]]), sw = sal.sw, drv = makeDriver(g, sw, [.38, .06, -.06], .92, .18, .3, .0155); sal.seat();
   put(paint, S); detail('vesta', K, S); t.finish(g);
   // ---------- колёса: 205/50 R17
   const wh = t.wheels(g, makeWheel(K, { sc: .32 / .43, wd: .8, txt: '205/50 R17', rimC: '#111315', style: 'cross', tread: 'road', low: true }), 4, cyl(.15, .014, 32).rotateZ(H).translate(-.02, 0, 0)), axles = [0, 1].map(i => { const a = new THREE.Mesh(cyl(i ? .035 : .018, 1.3, 14).rotateZ(H), black); a.castShadow = true; g.add(a); return a; }), sh = [0, 1, 2, 3].map(() => [t.rod(g, .03, black), t.rod(g, .013, chrome)]), arm = [0, 1].map(() => t.rod(g, .02, black));

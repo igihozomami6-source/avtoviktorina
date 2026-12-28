@@ -1,13 +1,14 @@
 // Машины по фотографиям настоящих: «Соболь» 4×4, Porsche 911 Dakar, «Урал NEXT».
-import { sheetAd } from './ads.js?v=59';
-import { detail } from './detail.js?v=59';
+import { sheetAd } from './ads.js?v=60';
+import { detail } from './detail.js?v=60';
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { makeDriver } from './driver.js?v=59';
-import { kit, makeWheel } from './carmodel.js?v=59';
-import { tools } from './vehicles.js?v=59';
-import { sheet, screen } from './parts.js?v=59';
-import { Shell, rp, circ, ring, strip } from './shell.js?v=59';
+import { salon } from './salon.js?v=60';
+import { makeDriver } from './driver.js?v=60';
+import { kit, makeWheel } from './carmodel.js?v=60';
+import { tools } from './vehicles.js?v=60';
+import { sheet, screen } from './parts.js?v=60';
+import { Shell, rp, circ, ring, strip } from './shell.js?v=60';
 const PI = Math.PI, H = PI / 2, ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, ga = (x, c, w) => Math.exp(-(((x - c) / w) ** 2)), cl = (x, a, b) => Math.min(b, Math.max(a, x));
 const P = (s, x, y, z) => [s * x, y, z];
 // общая ходовая: ось трубой, рессоры или рычаги, амортизаторы, карданы
@@ -28,6 +29,7 @@ export function buildSobol(color = '#555b45') {
     warp: p => { const a = Math.min(1, Math.abs(p.x)); p.z -= a * a * (.27 * ss(1.0, 1.75, p.z) + .1 * ss(2.0, 2.4, p.z)); p.y -= a * a * (.1 * ss(1.35, 1.5, p.y) + .06 * ss(1.7, 2.2, p.z) * ss(.1, .4, p.y)); return p; },
     n: 230, flat: 14, arc: 9, rings: 22
   });
+  const S0 = new Shell({ tris: S.t.slice() });
   const front = (p, n) => n.z > .3 && p.z > 1, top = (p, n) => n.y > .3, sd = (p, n) => n.x > .4, put = (m, s, o) => add(m, s.geo(o));
   // арки колёс
   for (const z of [AF]) { S.take('x', circ(z, AY, .5, 40)); S.take('x', [[z - .5, AY], [z + .5, AY], [z + .5, -.6], [z - .5, -.6]]); }
@@ -113,9 +115,8 @@ export function buildSobol(color = '#555b45') {
   // пол, днище
   add(dark, box(1.62, .04, 1.9, .01), 0, .1, .55); add(dark, box(1.5, .3, 1.8), 0, -.16, .55); add(dark, box(1.4, .4, .3), 0, .1, 1.62); add(steel, box(.9, .02, .7, .005), 0, -.42, 1.95, -.1);
   // салон
-  add(plastic, box(1.6, .05, .6, .02), 0, .55, 1.32); add(dark, box(.9, .03, .3, .01), 0, .5, 1.68); add(plastic, box(1.66, .22, .42, .06), 0, .5, 1.14); add(plastic, box(.44, .1, .24, .04), .46, .64, 1.08); for (const x of [.38, .54]) { add(dial, new THREE.CircleGeometry(.046, 24), x, .65, .958, 0, PI); add(chrome, new THREE.TorusGeometry(.046, .004, 6, 24), x, .65, .956); } add(plastic, box(.3, .22, .1, .03), 0, .5, .94); add(dial, box(.16, .07, .01, .003), 0, .55, .886);
-  for (const [z, xs] of [[.56, [.46, -.18, -.58]], [-.08, [.55, 0, -.55]]]) for (const x of xs) { add(leather, box(.42, .13, .44, .05), x, .4, z); add(leather, box(.41, .54, .12, .05), x, .67, z - .26, -.12); add(leather, box(.23, .13, .08, .035), x, .99, z - .31); }
-  const sw = t.steerW(g, .46, .66, .87, .185, .7); const drv = makeDriver(g, sw, [0.460, 0.430, 0.533], 0.96, .185, .36); add(plastic, box(.22, .06, .03, .012), 0, 1.24, 1.12);
+  const shr = q => { const c = [0, 1].map(k => q.reduce((a, v) => a + v[k], 0) / q.length); return rp(q.map(v => { const d = Math.hypot(v[0] - c[0], v[1] - c[1]); return [v[0] - (v[0] - c[0]) / d * .032, v[1] - (v[1] - c[1]) / d * .032, v[2]]; }), .06); };
+  const sal = salon('sobol', g, S0, [['z', rp([[-.02, .625, 0], [.775, .655, .07], [.695, 1.335, .1], [-.02, 1.368, 0]]), (p, n) => n.z > .25 && p.z > .9 && p.y > .5], ...W.map(q => ['x', shr(q), sd]), ['z', rp([[-.02, .745, 0], [.575, .745], [.555, 1.215], [-.02, 1.215, 0]], .055), (p, n) => n.z < -.3]], [[.46, .4, .5, .46, .58], [-.4, .4, .5, .84, .58, false], [0, .4, -.1, 1.4, .56, false]]), sw = sal.sw, drv = makeDriver(g, sw, [.46, .43, .5], .96, .185, .36, .0155); sal.seat();
   tube(steel, [-.3, -.3, .9], [-.3, -.3, -.7], .028); add(steel, cyl(.08, .5, 16), -.3, -.3, -.3, H); tube(steel, [-.3, -.3, -.7], [-.6, -.34, -.86], .026);
   put(paint, S);
   sheetAd(K, () => 1.93, { kind: 'gaz', w: 1.66, z0: -2.72, z1: -.72, ink: '#ffffff', accent: '#ffffff', off: .012, nx: 2, nz: 2 });

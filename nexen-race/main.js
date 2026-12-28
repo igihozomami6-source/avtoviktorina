@@ -1,23 +1,23 @@
 import * as THREE from './lib/three.module.js';
-import { ADV } from './adv.js?v=59';
-import { buildTerrain, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=59';
-import { ZH } from './kili_land.js?v=59';
-import { Car, CFGS } from './physics.js?v=59';
-import { buildTrail } from './logs.js?v=59';
-import { buildWinter } from './winter.js?v=59';
-import { buildRepair, createWheels, dent, undent } from './damage.js?v=59';
-import { makeFire } from './fire.js?v=59';
-import { makeWinch } from './winch.js?v=59';
-import { makeWipers } from './wipers.js?v=59';
-import { createBreaks } from './breakoff.js?v=59';
-import { carU, LOW, setWinter } from './carmodel.js?v=59';
-import { VEH } from './vehicles.js?v=59';
-import { buildWorld, U, camp } from './world.js?v=59';
-import { Post } from './post.js?v=59';
-import { createAudio } from './sound.js?v=59';
-import { cfg, grip } from './stock.js?v=59';
-import { turnir } from './turnir/turnir.js?v=59';
-import { createGhost } from './ghost.js?v=59';
+import { ADV } from './adv.js?v=60';
+import { buildTerrain, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=60';
+import { ZH } from './kili_land.js?v=60';
+import { Car, CFGS } from './physics.js?v=60';
+import { buildTrail } from './logs.js?v=60';
+import { buildWinter } from './winter.js?v=60';
+import { buildRepair, createWheels, dent, undent } from './damage.js?v=60';
+import { makeFire } from './fire.js?v=60';
+import { makeWinch } from './winch.js?v=60';
+import { makeWipers } from './wipers.js?v=60';
+import { createBreaks } from './breakoff.js?v=60';
+import { carU, LOW, setWinter } from './carmodel.js?v=60';
+import { VEH } from './vehicles.js?v=60';
+import { buildWorld, U, camp } from './world.js?v=60';
+import { Post } from './post.js?v=60';
+import { createAudio } from './sound.js?v=60';
+import { cfg, grip } from './stock.js?v=60';
+import { turnir } from './turnir/turnir.js?v=60';
+import { createGhost } from './ghost.js?v=60';
 const $ = i => document.getElementById(i), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('nexen.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('nexen.' + k, JSON.stringify(v)); } catch { } } };
 const touch = matchMedia('(pointer:coarse)').matches && !matchMedia('(pointer:fine)').matches;
@@ -203,12 +203,12 @@ const v1 = new THREE.Vector3(), q1 = new THREE.Quaternion(), q2 = new THREE.Quat
 function syncCar(a) { const g = model.group; g.position.set(lerp(car.pp[0], car.p[0], a), lerp(car.pp[1], car.p[1], a), lerp(car.pp[2], car.p[2], a)); q1.set(...car.pq); q2.set(...car.q); g.quaternion.copy(q1.slerp(q2, a));
   car.wh.forEach((w, i) => { const m = model.wheels[i], c = Math.min(w.comp, car.C.travel); w.vy = lerp(w.vy ?? .1, w.off ? car.C.R * .62 : c, .5); m.position.set(w.x, car.C.attachY - car.C.L + w.vy, w.z); m.rotation.y = w.steer; m.userData.spin.rotation.x = w.ang * m.userData.side; const s = model.springs[i]; if (!s) return; const top = .02, y = m.position.y; s.position.set(w.x * .68, (top + y) / 2, w.z); s.scale.y = Math.max(.1, top - y); });
   for (let i = 0; i < model.axles.length; i++) { const l = model.wheels[i * 2], r = model.wheels[i * 2 + 1], x = model.axles[i]; x.position.set(0, (l.position.y + r.position.y) / 2, l.position.z); x.rotation.z = Math.atan2(l.position.y - r.position.y, car.C.wheels[0][0] * 2); }
-  model.update(car.steer); carU.uT.value = U.uT.value; const br = car.brk > .05 || inp.hand; model.lampR.emissiveIntensity = br ? 4.5 : .9; tail.intensity = br ? 1.3 : .4; model.revL.emissiveIntensity = car.dir < 0 && car.thr > .05 ? 3 : 0;
+  model.update(car.steer); if (camMode === 2) model.group.userData.sal?.tick(car); carU.uT.value = U.uT.value; const br = car.brk > .05 || inp.hand; model.lampR.emissiveIntensity = br ? 4.5 : .9; tail.intensity = br ? 1.3 : .4; model.revL.emissiveIntensity = car.dir < 0 && car.thr > .05 ? 3 : 0;
   { const f = model.wnc.far; model.wnc.tick(car.winch); if (car.winch) scene.add(f); f.visible = !!car.winch; for (const q in models) if (models[q] !== model && models[q].wnc) models[q].wnc.far.visible = false; }
   if (car.winch) { v1.set(...view.hook).applyQuaternion(g.quaternion).add(g.position); const b = new THREE.Vector3(car.winch.x, car.winch.y, car.winch.z), d = b.clone().sub(v1); winchLine.visible = true; winchLine.position.copy(v1).addScaledVector(d, .5); winchLine.scale.y = d.length(); winchLine.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); model.wnc.far.position.copy(b).addScaledVector(d, -.17); model.wnc.far.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d); } else winchLine.visible = false; }
 let snapCam = true, cy = 0, upK = 1, shp = 0; const cp = new THREE.Vector3(), ct = new THREE.Vector3(); let shake = 0;
 // из кабины стекло почти прозрачное, снаружи тонировка
-function tint() { if (model.tint === undefined) { model.tint = null; model.group.traverse(o => { if (o.material?.name === 'tint') model.tint = o.material; }); } if (model.tint) model.tint.opacity = camMode === 2 && playing ? .12 : .96; model.group.userData.drv?.cab(camMode === 2 && playing); }
+function tint() { if (model.tint === undefined) { model.tint = null; model.group.traverse(o => { if (o.material?.name === 'tint') model.tint = o.material; }); } if (model.tint) model.tint.opacity = camMode === 2 && playing ? .12 : .96; { const v = camMode === 2 && playing, u = model.group.userData; u.drv?.cab(v); u.sal?.show(v); } }
 function camera(d) { tint(); { const fv = (innerWidth < innerHeight ? 66 : 52) + (camMode === 2 && playing ? 16 : 0); if (cam.fov !== fv) { cam.fov = fv; cam.updateProjectionMatrix(); } } orbitKeys(d); const g = model.group, yaw = yawOf(), sp = Math.abs(car.speed);
   if (!playing) { const a = U.uT.value * .05 + yaw + (view.ma ?? 2.45) + orbX, p = g.position, ds = zoom * view.menu * (innerWidth < innerHeight ? 1.32 : 1); cp.set(p.x + Math.sin(a) * ds, p.y + 1.1 + orbY * 3 + (view.menu - 5.6) * .22, p.z + Math.cos(a) * ds); cp.y = Math.max(cp.y, heightAt(T, cp.x, cp.z) + .7); cam.position.copy(cp); const o = innerWidth > innerHeight * 1.2 ? view.menu * .27 : 0; cam.lookAt(p.x - Math.cos(a) * o, p.y + (innerWidth < innerHeight ? -1.35 * view.menu / 5.6 : view.my), p.z + Math.sin(a) * o); snapCam = true; return; }
   if (camMode === 2) { v1.set(...(g.userData.drv?.eye || view.cab)).applyQuaternion(g.quaternion).add(g.position); cam.position.copy(v1); q1.setFromAxisAngle(v1.set(0, 1, 0), Math.PI + orbX); cam.quaternion.copy(g.quaternion).multiply(q1); cam.rotateX(-(g.userData.drv?.tilt ?? .16) + orbY * .5); return; }

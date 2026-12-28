@@ -1,13 +1,14 @@
 // Lada Niva Legend, трёхдверная, постоянный полный привод: 3740 × 1680 × 1640, база 2200. По фото заказчика (бордовая и оранжевая машины).
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { makeDriver } from './driver.js?v=59';
-import { kit, makeWheel } from './carmodel.js?v=59';
-import { tools } from './vehicles.js?v=59';
-import { detail } from './detail.js?v=59';
-import { Shell, rp, circ, ring, strip } from './shell.js?v=59';
-import { roofAd } from './ads.js?v=59';
-import { text } from './gazel.js?v=59';
+import { makeDriver } from './driver.js?v=60';
+import { kit, makeWheel } from './carmodel.js?v=60';
+import { tools } from './vehicles.js?v=60';
+import { detail } from './detail.js?v=60';
+import { Shell, rp, circ, ring, strip } from './shell.js?v=60';
+import { roofAd } from './ads.js?v=60';
+import { text } from './gazel.js?v=60';
+import { salon } from './salon.js?v=60';
 const PI = Math.PI, H = PI / 2, ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, cl = (x, a, b) => Math.min(b, Math.max(a, x)), P = (s, x, y, z) => [s * x, y, z];
 // овал с ладьёй: общий для Нивы и Весты
 export function boat(K, m, x, y, z, k = 1, back = 0) { const { add, tube } = K, d = back ? -1 : 1, e = new THREE.TorusGeometry(.05, .0055, 10, 44).scale(1.35, .82, 1); add(K.black, new THREE.CylinderGeometry(.05, .05, .008, 40).rotateX(H).scale(1.3 * k, .8 * k, 1), x, y, z); add(m, e.scale(k, k, k), x, y, z + d * .005);
@@ -28,6 +29,7 @@ export function buildNiva(color = '#5e0f1c') {
     warp: p => { const a2 = Math.min(1, Math.abs(p.x) / .78) ** 2; p.z -= a2 * (.028 * ss(1.5, 1.7, p.z) + .07 * ss(.05, .3, p.z) * ss(.8, .62, p.z) * ss(.42, .55, p.y) - .04 * ss(-1.3, -1.6, p.z)); p.y -= a2 * (.03 * ss(.85, .97, p.y) + .02 * ss(.8, 1, p.z) * ss(.25, .32, p.y));
       p.y += .012 * ss(.6, .5, Math.abs(p.x)) * ss(1.6, 1.4, p.z) * ss(.72, .95, p.z) * ss(.28, .32, p.y); return p; },
     n: 300, flat: 20, arc: 8, rings: 28 });
+  const S0 = new Shell({ tris: S.t.slice() });
   const front = (p, n) => n.z > .3 && p.z > 1.45, back = (p, n) => n.z < -.2 && p.z < -1.2, sd = (p, n) => n.x > .4, put = (m, s, o) => add(m, s.geo(o));
   const gap = (ax, l, w = .009, when = sd) => put(dark, S.take(ax, strip(l, w), when), { off: -.004 });
   const roofS = new Shell({ tris: S.t.filter(q => q[0].p.y > .8 && q[0].n.y > .3) }), X0 = new Shell({ tris: S.t.filter(q => q[0].n.x > .3) }), X = (z, y, d = .78) => X0.at('x', z, y)?.p.x ?? d, F0 = new Shell({ tris: S.t.filter(q => q[0].p.z > 1.4 && q[0].n.z > .3) }), fz = (x, y) => F0.at('z', Math.abs(x) + .001, y)?.p.z ?? 1.69, B0 = new Shell({ tris: S.t.filter(q => q[0].p.z < -1.2 && q[0].n.z < -.1).map(q => q.map(v => ({ p: new THREE.Vector3(v.p.x, v.p.y, -v.p.z), n: v.n }))) }), bz = (x, y) => -(B0.at('z', Math.abs(x) + .001, y)?.p.z ?? 1.7);
@@ -78,9 +80,8 @@ export function buildNiva(color = '#5e0f1c') {
   roofAd(K, roofS, { kind: 'tyres', w: 1.06, z0: -1.2, z1: -.08, ink: '#ffffff', accent: '#ffd21f' });
   // ---------- низ, салон
   add(sat, box(1.3, .05, 2.6, .01), 0, -.27, -.05); add(sat, box(1.1, .3, .5, .03), 0, -.1, 1.25); add(steel, box(.8, .02, .5, .005), 0, -.32, 1.25, -.12); tube(steel, [-.2, -.33, .5], [-.35, -.33, -1.2], .024); add(sat, cyl(.08, .5, 18).rotateX(H), -.4, -.32, -1.35); tube(steel, [-.42, -.3, -1.5], [-.44, -.27, -1.86], .022);
-  add(dark, box(1.36, .03, 2.1, .01), 0, -.13, -.55); add(plastic, box(1.36, .05, .34, .02), 0, .37, .5); add(plastic, box(1.36, .2, .26, .05), 0, .29, .4); add(plastic, box(.4, .1, .16, .03), .33, .42, .36); add(dial, box(.28, .07, .01, .003), .33, .42, .278); add(plastic, box(.26, .24, .28, .03), 0, .1, .28); tube(black, [0, .0, .02], [0, .2, -.02], .011); add(black, new THREE.SphereGeometry(.024, 14, 10), 0, .21, -.02);
-  for (const x of [.34, -.34]) { add(leather, box(.45, .13, .46, .05), x, .04, -.12); add(leather, box(.44, .52, .12, .05), x, .34, -.38, -.16); add(leather, box(.25, .14, .08, .04), x, .665, -.44); } add(leather, box(1.16, .12, .42, .05), 0, .04, -.85); add(leather, box(1.16, .46, .12, .05), 0, .3, -1.08, -.16); add(plastic, box(1.2, .02, .35, .006), 0, .42, -1.32); add(plastic, box(.2, .055, .025, .01), 0, .8, .2);
-  const sw = t.steerW(g, .34, .4, .2, .185, .35), drv = makeDriver(g, sw, [.34, .1, -.14], .9, .185, .3);
+  add(dark, box(1.36, .03, 2.1, .01), 0, -.13, -.55);
+  const sal = salon('niva', g, S0, [['z', rp([[-.02, .488, 0], [.655, .492, .04], [.555, .86, .05], [-.02, .878, 0]]), (p, n) => p.z > 0 && p.y > .4 && n.z > .25], ['x', rp([[.435, .45, .02], [.415, .495, .03], [.09, .832, .045], [-.352, .86, .04], [-.37, .45, .04]]), sd], ['x', rp([[-.51, .45, .04], [-.495, .863, .04], [-1.075, .838, .05], [-1.243, .5, .04], [-1.225, .45, .04]]), sd], ['z', rp([[-.02, .503, 0], [.58, .503, .045], [.515, .824, .05], [-.02, .835, 0]]), back]], [[.34, .04, -.17], [-.34, .04, -.17], [0, .04, -.9, 1.1, .5, false]]), sw = sal.sw, drv = makeDriver(g, sw, [.34, .1, -.18], .9, .185, .3, .0155); sal.seat();
   put(paint, S); detail('niva', K, S); t.finish(g);
   // ---------- колёса: 185/75 R16, литые диски из пяти спиц
   const wh = t.wheels(g, makeWheel(K, { sc: .35 / .43, wd: .82, txt: '185/75 R16', rimC: '#a9adb1', style: 'legend', tread: 'road' }), 4, cyl(.13, .014, 30).rotateZ(H).translate(-.03, 0, 0)), axles = [0, 1].map(i => { const a = new THREE.Mesh(mergeGeometries([cyl(i ? .045 : .024, 1.24, 14).rotateZ(H), new THREE.SphereGeometry(i ? .12 : .09, 20, 12)].map(q => q.toNonIndexed())), black); a.castShadow = true; g.add(a); return a; });

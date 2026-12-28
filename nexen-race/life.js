@@ -1,14 +1,14 @@
 // Живность, прохожие и столбики: ходят, шарахаются от машины. Слабый удар оставляет тело целым, сильный рвёт (flesh.js).
 import * as THREE from './lib/three.module.js';
-import { HALF, FORD, MAP, WATER, groundH, heightAt } from './terrain.js?v=59';
-import { SPEC, inject, BAKED, loadBeasts } from './animals.js?v=59';
-import { human, HUMANS, HPAT, HBUMP, loadHeads } from './human.js?v=59';
+import { HALF, FORD, MAP, WATER, groundH, heightAt } from './terrain.js?v=60';
+import { SPEC, inject, BAKED, loadBeasts } from './animals.js?v=60';
+import { human, HUMANS, HPAT, HBUMP, loadHeads } from './human.js?v=60';
 const HUMAN = { has: k => k in HUMANS }, HS = { pat: HPAT, bump: HBUMP }, model = (k, lite) => HUMAN.has(k) ? human(HUMANS[k], lite) : SPEC[k](lite);
-import { buildRag, skeleton } from './ragdoll.js?v=59';
-import { Body, carve, bodyMat, meatM, bits, clothG } from './flesh.js?v=59';
-import { buildAnger } from './anger.js?v=59';
-import { ADV } from './adv.js?v=59';
-import { carU } from './carmodel.js?v=59';
+import { buildRag, skeleton } from './ragdoll.js?v=60';
+import { Body, carve, bodyMat, meatM, bits, clothG } from './flesh.js?v=60';
+import { buildAnger } from './anger.js?v=60';
+import { ADV } from './adv.js?v=60';
+import { carU } from './carmodel.js?v=60';
 const CLEAN = !ADV.krov; // выключатель в adv.js: без крови сбитый просто падает и катится
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), V = THREE.Vector3;
 //           шаг: длина, скорость бега, радиус, испуг, пасётся, масса

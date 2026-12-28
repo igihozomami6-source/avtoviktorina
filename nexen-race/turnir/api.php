@@ -350,12 +350,8 @@ function handle(string $a, array $in, string $ip): array {
             $uid = (int)user()['id'];
             $n = $in['n'] ?? null;
             if (!is_int($n) || $n < 1 || $n > 100000) throw new Fail('Сумма не передана');
-            $paid = atomic(db(), function () use ($uid, $n) {
-                $n = min($n, (int)q('SELECT coins FROM users WHERE id=?', [$uid])->fetchColumn());
-                q('UPDATE users SET coins=coins-? WHERE id=?', [$n, $uid]);
-                return $n;
-            });
-            return ['paid' => $paid, 'shop' => shop($uid)];
+            if (!q('UPDATE users SET coins=coins-? WHERE id=? AND coins>=?', [$n, $uid, $n])->rowCount()) throw new Fail('Не хватает монет', 'coins');
+            return ['paid' => $n, 'shop' => shop($uid)];
 
         case 'start':
             $u = user();

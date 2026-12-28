@@ -1,13 +1,14 @@
 // «ГАЗель NN» бортовая, задний привод: база 3145, кузов 3,1 × 2,07 м, сзади двускатные колёса. По фото заказчика (голубая машина).
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { makeDriver } from './driver.js?v=59';
-import { kit, makeWheel } from './carmodel.js?v=59';
-import { tools } from './vehicles.js?v=59';
-import { detail } from './detail.js?v=59';
-import { Shell, rp, circ, ring, strip } from './shell.js?v=59';
-import { roofAd } from './ads.js?v=59';
-import { ADV } from './adv.js?v=59';
+import { salon } from './salon.js?v=60';
+import { makeDriver } from './driver.js?v=60';
+import { kit, makeWheel } from './carmodel.js?v=60';
+import { tools } from './vehicles.js?v=60';
+import { detail } from './detail.js?v=60';
+import { Shell, rp, circ, ring, strip } from './shell.js?v=60';
+import { roofAd } from './ads.js?v=60';
+import { ADV } from './adv.js?v=60';
 const PI = Math.PI, H = PI / 2, ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, cl = (x, a, b) => Math.min(b, Math.max(a, x)), P = (s, x, y, z) => [s * x, y, z];
 export const text = (K, txt, w, h, col, font, k = .5) => { const cv = document.createElement('canvas'); cv.width = 1024; cv.height = Math.round(1024 * h / w); const q = cv.getContext('2d'); q.font = font; q.textAlign = 'center'; q.textBaseline = 'middle'; const m = q.measureText(txt).width; q.translate(512, 0); q.scale(980 / m, 1); q.fillStyle = col; q.fillText(txt, 0, cv.height * .54); const x = new THREE.CanvasTexture(cv); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; return K.dirty(new THREE.MeshStandardMaterial({ map: x, transparent: true, roughness: .4, metalness: .2, polygonOffset: true, polygonOffsetFactor: -2 }), k); };
 
@@ -26,6 +27,7 @@ export function buildGazel(color = '#1a93bd') {
     warp: p => { const a = Math.min(1, Math.abs(p.x)), a2 = a * a; p.z -= a2 * (.17 * ss(1.0, 1.8, p.z) * ss(.55, .8, p.y) + .3 * ss(2.25, 2.7, p.z)); p.y -= a2 * (.045 * ss(1.3, 1.45, p.y) + .05 * ss(1.9, 2.3, p.z) * ss(.3, .5, p.y));
       p.y += .016 * ss(.62, .5, a) * ss(1.98, 2.15, p.z) * ss(2.66, 2.5, p.z) * ss(.35, .45, p.y); return p; }, // выпуклая середина капота
     n: 280, flat: 20, arc: 10, rings: 26 });
+  const S0 = new Shell({ tris: S.t.slice() });
   const front = (p, n) => n.z > .2 && p.z > 2.1, up = (p, n) => n.y > .3, sd = (p, n) => n.x > .4, put = (m, s, o) => add(m, s.geo(o));
   const gap = (ax, l, w = .01, when = sd) => put(dark, S.take(ax, strip(l, w), when), { off: -.004 });
   const roofS = new Shell({ tris: S.t.filter(q => q[0].p.y > 1.3 && q[0].n.y > .3) }), X0 = new Shell({ tris: S.t.filter(q => q[0].n.x > .3) }), X = (z, y, d = .97) => X0.at('x', z, y)?.p.x ?? d;
@@ -101,10 +103,7 @@ export function buildGazel(color = '#1a93bd') {
   { const F = 'Oswald,"Arial Narrow",Arial,sans-serif'; add(text(K, 'ОФИЦИАЛЬНЫЙ ДИЛЕР ' + ADV.gaz.title[1], 1.74, .135, '#0c3a5e', `700 78px ${F}`), new THREE.PlaneGeometry(1.74, .135), 0, .462, Z1 - .006, 0, PI); if (ADV.gaz.phone) add(text(K, ADV.gaz.phone, .8, .15, '#0c3a5e', `700 190px ${F}`), new THREE.PlaneGeometry(.8, .15), 0, .272, Z1 - .006, 0, PI); }
   // ---------- салон
   add(dark, box(1.7, .04, 1.6, .01), 0, .02, .9); add(dark, box(1.5, .34, 1.7), 0, -.16, 1.0); add(dark, box(1.2, .5, .4), 0, .1, 2.1); add(steel, box(.9, .02, .6, .005), 0, -.38, 2.3, -.12);
-  add(plastic, box(1.66, .06, .62, .02), 0, .6, 1.6); add(plastic, box(1.7, .26, .4, .07), 0, .52, 1.42); add(plastic, box(.44, .1, .24, .04), .46, .68, 1.36); add(dial, box(.3, .085, .01, .003), .46, .69, 1.24); add(black, box(.3, .2, .05, .015), 0, .56, 1.22); add(dial, box(.24, .13, .008, .003), 0, .57, 1.192); add(plastic, box(.26, .26, .3, .04), 0, .3, 1.24); tube(black, [0, .4, 1.14], [0, .53, 1.1], .012); add(black, new THREE.SphereGeometry(.026, 14, 10), 0, .54, 1.1);
-  for (const x of [.46, -.22, -.62]) { add(leather, box(.42, .14, .48, .06), x, .3, .74); add(leather, box(.42, .6, .13, .06), x, .62, .47, -.12); add(leather, box(.25, .15, .09, .04), x, .99, .42); }
-  add(plastic, box(.22, .06, .03, .012), 0, 1.2, 1.18);
-  const sw = t.steerW(g, .46, .7, 1.12, .19, .6), drv = makeDriver(g, sw, [.46, .36, .72], .96, .19, .3);
+  const sal = salon('gazel', g, S0, [['z', rp([[-.02, .79, 0], [.815, .8, .05], [.725, 1.31, .09], [-.02, 1.36, 0]]), (p, n) => p.z > .9 && p.y > .62 && n.z > .25], ['x', rp([[1.49, .622, .04], [1.52, .67, .04], [1.0, 1.185, .06], [.3, 1.222, .06], [.285, .625, .04]]), sd], ['z', rp([[-.02, .69, 0], [.59, .69, .05], [.56, 1.17, .06], [-.02, 1.17, 0]]), (p, n) => n.z < -.3]], [[.46, .3, .7, .48, .62], [-.42, .3, .7, .84, .62, false]]), sw = sal.sw, drv = makeDriver(g, sw, [.46, .36, .68], .96, .19, .3, .0155); sal.seat();
   put(paint, S); detail('gazel', K, S); t.finish(g);
   // ---------- колёса: серебристая штамповка, сзади по два
   const mk = makeWheel(K, { sc: .36 / .43, wd: .82, txt: '185/75 R16C', rimC: '#c9cdd0', style: 'steel', tread: 'road' }), hubG = mergeGeometries([cyl(.075, .05, 28, .06).rotateZ(-H).translate(.085, 0, 0), cyl(.04, .03, 20).rotateZ(-H).translate(.115, 0, 0)].map(q => q.toNonIndexed()));
