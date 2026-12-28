@@ -1,6 +1,7 @@
 // Вход, регистрация и турнирная таблица. Как подключать, написано в README.md рядом с папкой site.
 const BASE = new URL('.', import.meta.url);
 const TRACKS = { elbrus: 'Эльбрус', ring: 'Кольцо', arh: 'Архангельск' };
+const { arh, ...SHOWN } = TRACKS; // Архангельск ещё не готов: когда появится в игре, показывать TRACKS
 const CARS = { sobol: 'Соболь 4×4', gazel: 'ГАЗель', niva: 'Нива', vesta: 'Веста' };
 // на боевом адресе демо не включается никогда: человек не должен «зарегистрироваться» в никуда
 const LIVE = /(^|\.)nexen29\.ru$/.test(location.hostname);
@@ -148,7 +149,7 @@ async function table(track = 'elbrus') {
     f.select();
   };
   const x = el('button', { type: 'button', className: 'tn-x', on: { click: () => d.close() } }, 'Закрыть');
-  d.append(el('header', {}, el('h2', {}, 'Турнирная таблица'), x), demoNote() ?? '', el('div', { className: 'tn-picks' }, pick('Трасса', TRACKS, () => track, k => track = k), pick('Машина', { '': 'Все машины', ...CARS }, () => car, k => car = k)), list, foot);
+  d.append(el('header', {}, el('h2', {}, 'Турнирная таблица'), x), demoNote() ?? '', el('div', { className: 'tn-picks' }, pick('Трасса', SHOWN, () => track, k => track = k), pick('Машина', { '': 'Все машины', ...CARS }, () => car, k => car = k)), list, foot);
   x.focus(); drawFoot(); load();
   return new Promise(r => d.addEventListener('close', r));
 }
