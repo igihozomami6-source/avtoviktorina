@@ -1,0 +1,49 @@
+// Страница-хозяин. Игра живёт в изолированном окне и просит только то, что перечислено в can.
+import { turnir } from './turnir/full.js';
+const $ = id => document.getElementById(id), KEY = 'igra.store', LIMIT = 200000;
+let win = null, store = {};
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') store = s; } catch { /* нет или испорчено */ }
+
+const TRACK = ['elbrus', 'ring', 'arh'], CAR = ['sobol', 'gazel', 'niva', 'vesta'];
+const nick = () => turnir.user ? { nick: turnir.user.nick } : null;
+const can = {
+  me: async () => { await turnir.me(); return nick(); },
+  enter: async () => { await turnir.enter(); return nick(); },
+  logout: () => turnir.logout(),
+  table: async t => { await turnir.table(TRACK.includes(t) ? t : 'elbrus'); return null; },
+  start: o => { if (TRACK.includes(o?.track) && CAR.includes(o?.car)) turnir.start({ track: o.track, car: o.car }); },
+  mark: i => { if (Number.isInteger(i) && i > 0 && i < 200) turnir.mark(i); },
+  finish: ms => Number.isFinite(ms) && ms > 0 ? turnir.finish(ms) : { ok: false, text: 'Время не записано' },
+  cancel: () => turnir.cancel(),
+  store: (k, v) => {
+    if (typeof k !== 'string' || k.length > 100 || (v !== null && typeof v !== 'string')) return;
+    const next = { ...store }; if (v === null) delete next[k]; else next[k] = v;
+    const text = JSON.stringify(next); if (text.length > LIMIT) return;
+    store = next; try { localStorage.setItem(KEY, text); } catch { /* места нет */ }
+  },
+};
+const say = o => win?.contentWindow.postMessage({ igra: 1, ...o }, '*');
+addEventListener('message', async e => {
+  const d = e.data; if (!win || e.source !== win.contentWindow || d?.igra !== 1 || !Object.hasOwn(can, d.m)) return;
+  const from = win; let r = null;
+  try { r = await can[d.m](...(Array.isArray(d.a) ? d.a.slice(0, 2) : [])); } catch (x) { console.error(x); }
+  if (d.id && win === from) { say({ id: d.id, r: r ?? null, user: nick(), demo: turnir.demo }); if (d.m === 'enter' || d.m === 'table') win.focus(); }
+});
+
+function who() { $('kto').hidden = !turnir.user; $('kto').textContent = turnir.user ? 'Вы вошли как ' + turnir.user.nick : ''; }
+turnir.onUser(() => { who(); say({ user: nick(), demo: turnir.demo }); });
+function open() {
+  if (win) return;
+  win = document.createElement('iframe'); win.id = 'okno'; win.title = 'Гонка nexen29.ru';
+  win.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
+  win.allow = 'fullscreen *; autoplay *; gamepad *; screen-wake-lock *';
+  win.name = 'igra:' + JSON.stringify({ user: nick(), demo: turnir.demo, store });
+  win.src = 'game/index.html'; win.addEventListener('load', () => { if (!win) return; turnir.cancel(); say({ user: nick(), demo: turnir.demo }); win.focus(); });
+  document.body.append(win); document.body.classList.add('igra');
+}
+function shut() { if (!win) return; turnir.cancel(); win.remove(); win = null; document.body.classList.remove('igra'); $('igrat').focus(); }
+// кнопка «Назад» возвращает из игры на страницу
+addEventListener('popstate', shut);
+$('igrat').addEventListener('click', async () => { await turnir.me(); if (!turnir.user) await turnir.enter(); if (win) return; history.pushState({ igra: 1 }, ''); open(); });
+$('tabl').addEventListener('click', () => turnir.table());
+turnir.me().then(who);
