@@ -8,7 +8,7 @@ const DAY = 86400;
 const SESSION_DAYS = 60;
 const SLACK_MS = 2000;      // на столько время игры может быть меньше времени сервера (задержки связи)
 const LATE_MS = 5000;       // настолько мог опоздать старт из-за плохой связи
-const CONSENT = '2026-12-28';
+const CONSENT = '2026-12-29';
 const CARS = ['sobol', 'gazel', 'niva', 'vesta'];
 const PARTS = ['paint', 'tyre', 'rim', 'eng', 'susp'];
 const COINS_NEW = 1200;     // новому игроку
@@ -19,6 +19,14 @@ const COINS_RECORD = 100;   // за личный рекорд
 const DRIFT_SEC = 3;        // за занос не больше монеты на столько секунд заезда,
 const DRIFT_RUN = 150;      // столько за заезд
 const DRIFT_DAY = 500;      // и столько за сутки
+
+// монеты за честный отзыв: по снимку экрана, решает организатор. Ссылку вписать, когда будет: без неё игроку показываем только название
+const REVIEWS = [
+    'nexen' => ['name' => 'nexen29.ru', 'url' => '', 'coins' => 500],
+    'arhgaz' => ['name' => 'arhgaz.ru', 'url' => '', 'coins' => 500],
+];
+const REVIEW_BYTES = 1000000;
+const REVIEW_WAIT = 500;    // больше непроверенных снимков не принимаем, чтобы не забить диск
 
 function data_dir(): string {
     return rtrim((string)(getenv('TURNIR_DATA') ?: dirname(__DIR__, 2) . '/turnir-data'), '/');
@@ -92,6 +100,14 @@ function db(): PDO {
         $d->exec('ALTER TABLE users ADD COLUMN drift INTEGER NOT NULL DEFAULT 0');
         $d->exec('ALTER TABLE users ADD COLUMN drift_day INTEGER NOT NULL DEFAULT 0');
         $d->exec('PRAGMA user_version=2');
+    });
+    if ((int)$d->query('PRAGMA user_version')->fetchColumn() < 3) atomic($d, function () use ($d) {
+        if ((int)$d->query('PRAGMA user_version')->fetchColumn() >= 3) return;
+        $d->exec('ALTER TABLE users ADD COLUMN admin INTEGER NOT NULL DEFAULT 0');
+        $d->exec("CREATE TABLE reviews(id TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, site TEXT NOT NULL,
+          status TEXT NOT NULL, hash TEXT NOT NULL, at INTEGER NOT NULL, decided INTEGER, decided_by INTEGER, coins INTEGER NOT NULL DEFAULT 0, UNIQUE(user_id, site))");
+        $d->exec('CREATE INDEX reviews_wait ON reviews(status, at)');
+        $d->exec('PRAGMA user_version=3');
     });
     return $d;
 }
@@ -237,8 +253,51 @@ function prices(): array {
 }
 function shop(int $uid): array {
     $u = q('SELECT coins, fit FROM users WHERE id=?', [$uid])->fetch();
-    return ['coins' => (int)$u['coins'], 'own' => q('SELECT k FROM own WHERE user_id=? ORDER BY at, k', [$uid])->fetchAll(PDO::FETCH_COLUMN), 'fit' => json_decode($u['fit'])];
+    return ['coins' => (int)$u['coins'], 'own' => q('SELECT k FROM own WHERE user_id=? ORDER BY at, k', [$uid])->fetchAll(PDO::FETCH_COLUMN), 'fit' => json_decode($u['fit']), 'reviews' => (object)review_state($uid)];
 }
+
+// ---------- отзывы. Снимки лежат рядом с базой, по адресу их не открыть; после решения файл удаляется
+function review_state(int $uid): array {
+    return array_merge(array_fill_keys(array_keys(REVIEWS), null), q('SELECT site, status FROM reviews WHERE user_id=?', [$uid])->fetchAll(PDO::FETCH_KEY_PAIR));
+}
+function review_file(string $id): string {
+    if (!preg_match('/^[0-9a-f]{32}$/', $id)) throw new Fail('Снимок не найден');
+    return data_dir() . "/otzyvy/$id.jpg";
+}
+function review_drop(string $id): void { $f = review_file($id); if (is_file($f)) unlink($f); }
+// файлы без записи в базе: удалённый игрок или заменённый снимок
+function review_sweep(): void {
+    foreach (glob(data_dir() . '/otzyvy/*.jpg') ?: [] as $f)
+        if (filemtime($f) < time() - 3600 && !q("SELECT 1 FROM reviews WHERE id=? AND status='wait'", [basename($f, '.jpg')])->fetch()) @unlink($f);
+}
+function review_items(int $uid): array {
+    $st = review_state($uid);
+    return array_map(fn($k, $r) => ['site' => $k, 'status' => $st[$k]] + $r, array_keys(REVIEWS), REVIEWS);
+}
+function review_list(): array {
+    return q("SELECT r.id, r.site, r.at, u.nick, (SELECT COUNT(*) FROM reviews o WHERE o.hash=r.hash AND o.id<>r.id) same FROM reviews r JOIN users u ON u.id=r.user_id WHERE r.status='wait' ORDER BY r.at LIMIT 100")->fetchAll();
+}
+function review_decide(string $id, bool $ok, int $by): void {
+    review_file($id);
+    atomic(db(), function () use ($id, $ok, $by) {
+        $r = q("SELECT * FROM reviews WHERE id=? AND status='wait'", [$id])->fetch();
+        if (!$r) throw new Fail('Этот отзыв уже проверен');
+        $n = $ok ? (REVIEWS[$r['site']]['coins'] ?? 0) : 0;
+        q('UPDATE reviews SET status=?, decided=?, decided_by=?, coins=? WHERE id=?', [$ok ? 'ok' : 'no', time(), $by, $n, $id]);
+        q('UPDATE users SET coins=coins+? WHERE id=?', [$n, $r['user_id']]);
+    });
+    review_drop($id);
+}
+function admin(): array {
+    $u = user();
+    if (!$u['admin']) throw new Fail('Это может только организатор', 'bad', 403);
+    return $u;
+}
+// что о себе видит сам игрок; организатору ещё число непроверенных отзывов
+function user_out(array $u): array {
+    return ['nick' => $u['nick']] + ($u['admin'] ? ['admin' => true, 'todo' => (int)q("SELECT COUNT(*) FROM reviews WHERE status='wait'")->fetchColumn()] : []);
+}
+
 // награда выдаётся один раз: и сразу на финише, и когда заезд принял организатор
 function award(string $run, bool $record): int {
     $r = q("SELECT * FROM runs WHERE id=? AND status='ok' AND coins IS NULL", [$run])->fetch();
@@ -273,7 +332,7 @@ function handle(string $a, array $in, string $ip): array {
     switch ($a) {
         case 'me':
             $u = user(false);
-            return ['user' => $u ? ['nick' => $u['nick']] : null, 'shop' => $u ? shop((int)$u['id']) : null];
+            return ['user' => $u ? user_out($u) : null, 'shop' => $u ? shop((int)$u['id']) : null];
 
         case 'register':
             limit('reg', $ip, 60, 3600); // за одним адресом мобильного оператора сидит много людей
@@ -310,7 +369,7 @@ function handle(string $a, array $in, string $ip): array {
                 throw new Fail('Телефон или пароль не подходят', 'login', 401);
             }
             session_new((int)$u['id']);
-            return ['user' => ['nick' => $u['nick']], 'shop' => shop((int)$u['id'])];
+            return ['user' => user_out($u), 'shop' => shop((int)$u['id'])];
 
         case 'logout':
             if (isset($_COOKIE['turnir'])) q('DELETE FROM sessions WHERE token=?', [hash('sha256', (string)$_COOKIE['turnir'])]);
@@ -324,7 +383,7 @@ function handle(string $a, array $in, string $ip): array {
             if (q('SELECT 1 FROM users WHERE nick_key=? AND id<>?', [nick_key($nick), $u['id']])->fetch()) throw new Fail('Этот ник уже занят, придумайте другой', 'nick');
             q('UPDATE users SET nick=?, nick_key=? WHERE id=?', [$nick, nick_key($nick), $u['id']]);
             hit('nick', (string)$u['id']);
-            return ['user' => ['nick' => $nick]];
+            return ['user' => user_out(['nick' => $nick] + $u)];
 
         case 'buy':
             $uid = (int)user()['id'];
@@ -383,6 +442,74 @@ function handle(string $a, array $in, string $ip): array {
                 return $got;
             });
             return ['got' => $got, 'shop' => shop($uid)];
+
+        case 'reviews':
+            $uid = (int)user()['id'];
+            return ['items' => review_items($uid), 'shop' => shop($uid)];
+
+        case 'review':
+            $uid = (int)user()['id'];
+            $site = str($in, 'site');
+            if (!isset(REVIEWS[$site])) throw new Fail('Нет такого сайта');
+            limit('otz', (string)$uid, 10, DAY);
+            limit('otz', $ip, 60, DAY);
+            hit('otz', (string)$uid);
+            hit('otz', $ip);
+            $b = is_string($in['img'] ?? null) ? base64_decode($in['img'], true) : false;
+            if ($b === false || $b === '') throw new Fail('Снимок не передан');
+            if (strlen($b) > REVIEW_BYTES) throw new Fail('Снимок слишком большой');
+            $s = @getimagesizefromstring($b);
+            if (!$s || $s[2] !== IMAGETYPE_JPEG || substr($b, 0, 3) !== "\xFF\xD8\xFF" || min($s[0], $s[1]) < 100 || max($s[0], $s[1]) > 2000) throw new Fail('Это не похоже на снимок экрана');
+            $dir = data_dir() . '/otzyvy';
+            if (!is_dir($dir) && !@mkdir($dir, 0700) && !is_dir($dir)) throw new RuntimeException("не создать $dir");
+            if (random_int(1, 20) === 1) review_sweep();
+            $id = bin2hex(random_bytes(16));
+            if (file_put_contents(review_file($id), $b) !== strlen($b)) { review_drop($id); throw new RuntimeException('снимок не записан'); }
+            try {
+                atomic(db(), function () use ($uid, $site, $id, $b) {
+                    if ((int)q("SELECT COUNT(*) FROM reviews WHERE status='wait'")->fetchColumn() >= REVIEW_WAIT) throw new Fail('Сейчас слишком много непроверенных отзывов. Попробуйте завтра');
+                    $r = q('SELECT id, status FROM reviews WHERE user_id=? AND site=?', [$uid, $site])->fetch();
+                    if ($r && $r['status'] === 'ok') throw new Fail('За этот отзыв монеты уже начислены');
+                    if ($r && $r['status'] === 'wait') throw new Fail('Снимок уже на проверке');
+                    if ($r) q('DELETE FROM reviews WHERE id=?', [$r['id']]);
+                    q("INSERT INTO reviews(id,user_id,site,status,hash,at) VALUES(?,?,?,'wait',?,?)", [$id, $uid, $site, hash('sha256', $b), time()]);
+                });
+            } catch (Throwable $e) {
+                review_drop($id);
+                throw $e;
+            }
+            return ['items' => review_items($uid), 'shop' => shop($uid)];
+
+        case 'review_list':
+            admin();
+            return ['list' => review_list()];
+
+        case 'review_img':
+            admin();
+            $f = review_file(str($in, 'id'));
+            if (!is_file($f)) throw new Fail('Снимок не найден');
+            return ['img' => base64_encode((string)file_get_contents($f))];
+
+        case 'players': // расшифрованные телефоны: одного входа мало, пароль спрашиваем каждый раз
+            $u = admin();
+            limit('adm', (string)$u['id'], 5, 900);
+            if (!password_verify(str($in, 'pass'), $u['pass'])) {
+                hit('adm', (string)$u['id']);
+                throw new Fail('Пароль не подходит', 'pass');
+            }
+            $best = [];
+            foreach (q("SELECT user_id, track, MIN(ms) ms FROM runs WHERE status='ok' GROUP BY user_id, track") as $r) $best[$r['user_id']][$r['track']] = (int)$r['ms'];
+            $list = [];
+            foreach (q('SELECT id, nick, phone_enc, created, coins FROM users ORDER BY created, id') as $r)
+                $list[] = ['nick' => $r['nick'], 'phone' => phone_open($r['phone_enc']), 'at' => (int)$r['created'], 'coins' => (int)$r['coins'], 'best' => (object)($best[$r['id']] ?? [])];
+            @file_put_contents(data_dir() . '/journal.log', date('c') . " список игроков выдан: {$u['nick']}, строк " . count($list) . "\n", FILE_APPEND);
+            return ['list' => $list];
+
+        case 'review_do':
+            $u = admin();
+            if (!is_bool($in['ok'] ?? null)) throw new Fail('Решение не передано');
+            review_decide(str($in, 'id'), $in['ok'], (int)$u['id']);
+            return ['list' => review_list(), 'shop' => shop((int)$u['id'])];
 
         case 'start':
             $u = user();
@@ -472,8 +599,9 @@ if (PHP_SAPI !== 'cli') {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') throw new Fail('Только POST', 'bad', 405);
         // чужая страница такой заголовок без разрешения браузера не пошлёт
         if (($_SERVER['HTTP_X_TURNIR'] ?? '') !== '1') throw new Fail('Запрос не из игры', 'bad', 403);
-        $body = (string)file_get_contents('php://input', false, null, 0, 8193);
-        if (strlen($body) > 8192) throw new Fail('Слишком большой запрос', 'bad', 413);
+        $max = ($_GET['a'] ?? '') === 'review' ? intdiv(REVIEW_BYTES * 4, 3) + 1000 : 8192; // снимок отзыва приходит строкой base64
+        $body = (string)file_get_contents('php://input', false, null, 0, $max + 1);
+        if (strlen($body) > $max) throw new Fail('Слишком большой запрос', 'bad', 413);
         $in = json_decode($body, true);
         if (!is_array($in)) throw new Fail('Запрос не разобрать');
         $out = ['ok' => true] + handle((string)($_GET['a'] ?? ''), $in, (string)($_SERVER['REMOTE_ADDR'] ?? ''));

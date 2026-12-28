@@ -29,3 +29,4 @@ footer a,.shiny p a{display:inline-block;padding:6px 0}
 body.igra{overflow:hidden}html:has(body.igra),body.igra{overscroll-behavior:none}
 #nazad{position:fixed;z-index:11;top:max(16px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);margin:0;padding:12px 20px;border-radius:6px;background:#11150fee;font-weight:700;text-align:center;pointer-events:none}#nazad[hidden]{display:none}
 @media(max-width:560px){dl div{grid-template-columns:1fr}.glav{flex:1 1 100%}.knopki button{flex:1 1 100%}}
+@media(max-width:560px){.verh::after{background:linear-gradient(0deg,#141914 0,#141914e0 65%,#14191450 100%)}}

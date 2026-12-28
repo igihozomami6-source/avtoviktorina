@@ -26,7 +26,7 @@ const subs = new Set(), shopSubs = new Set();
 // кошелёк и детали приходят с любым ответом, где могли измениться
 function keep(j) { if (j.kind === 'auth') setShop(null); else if ('shop' in j) setShop(j.shop); return j; }
 function setShop(s) { if (JSON.stringify(s) === JSON.stringify(shop)) return; shop = s; shopSubs.forEach(f => { try { f(s); } catch (e) { console.error(e); } }); }
-function setUser(u) { const was = user?.nick; user = u; if (was !== u?.nick) subs.forEach(f => { try { f(u); } catch (e) { console.error(e); } }); }
+function setUser(u) { const was = JSON.stringify(user); user = u; if (was !== JSON.stringify(u)) subs.forEach(f => { try { f(u); } catch (e) { console.error(e); } }); }
 async function me() { if (known) return user; const r = await call('me', {}, { tries: 2 }); if (r.ok) { known = true; setUser(r.user); } return user; }
 
 // ---------- мелочи для экранов
@@ -133,6 +133,10 @@ const turnir = {
       return r.ok && r.review ? { ...r, text: 'Время записано, его проверит организатор' } : r;
     });
   },
+  // отзывы за монеты: окно игрока и окно организатора, код грузится только когда нужен
+  async review() { if (!user && !await enter()) return; return (await import('./otzyvy.js')).review(kit); },
+  async reviewCheck() { if (user?.admin) return (await import('./otzyvy.js')).check(kit); },
+  async players() { if (user?.admin) return (await import('./otzyvy.js')).players(kit); },
   cancel() { if (run) run.off = true; run = null; },
   table,
 };
@@ -169,4 +173,5 @@ async function table(track = 'elbrus') {
   return new Promise(r => d.addEventListener('close', r));
 }
 
+const kit = { TRACKS, time, call, el, sheet, todo: n => { if (user?.admin) setUser({ ...user, todo: n }); } };
 export { turnir };

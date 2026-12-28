@@ -28,5 +28,5 @@ export function makeDemo() {
     finish(b) { if (!run || !s.now) return no('run', 'Заезд не найден'); const { track, car, marks } = run, was = bests(track).find(r => r.who === s.now)?.ms ?? null, ms = Math.round(b.ms); run = null; s.runs.push({ who: s.now, track, car, ms }); s.runs = s.runs.slice(-500); save(); const l = bests(track), best = l.find(r => r.who === s.now).ms, coins = 20 * marks + (track === 'elbrus' ? 400 : 120) + (was === null || ms < was ? 100 : 0); mine().coins += coins; save(); return yes({ coins, ms, review: false, best, place: place(l, best), record: was === null || ms < was }); },
     table(b) { const l = bests(b.track, b.car), rows = l.map(r => ({ place: place(l, r.ms), nick: s.users[r.who].nick, car: r.car, ms: r.ms, me: r.who === s.now })); return yes({ rows: rows.slice(0, 100), me: rows.find(r => r.me) ?? null, total: rows.length }); },
   };
-  return { call: async (a, b) => { const r = await act[a](b); return r.ok ? { ...r, shop: shop() } : r; } };
+  return { call: async (a, b) => { if (!act[a]) return no('bad', 'В пробном режиме этого нет'); const r = await act[a](b); return r.ok ? { ...r, shop: shop() } : r; } };
 }

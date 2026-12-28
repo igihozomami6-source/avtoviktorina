@@ -6,6 +6,9 @@
 //   php manage.php pass <телефон>        новый пароль, если человек забыл старый
 //   php manage.php nick <ник> <новый>    сменить чужой ник
 //   php manage.php delete <телефон>      удалить человека и его заезды
+//   php manage.php admin <ник|телефон>   дать право проверять отзывы в игре, повторно: снять
+//   php manage.php reviews               отзывы на проверке
+//   php manage.php otzyv ok|no <отзыв>   начислить монеты за отзыв или отклонить
 //   php manage.php backup <файл>         копия базы
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
@@ -55,7 +58,21 @@ try {
         case 'delete':
             $u = who($a);
             q('DELETE FROM users WHERE id=?', [$u['id']]);
+            foreach (glob(data_dir() . '/otzyvy/*.jpg') ?: [] as $f) if (!q("SELECT 1 FROM reviews WHERE id=? AND status='wait'", [basename($f, '.jpg')])->fetch()) unlink($f);
             done("удалён участник {$u['id']}");
+            break;
+        case 'admin':
+            $u = q('SELECT * FROM users WHERE nick_key=?', [nick_key($a)])->fetch() ?: who($a);
+            q('UPDATE users SET admin=1-admin WHERE id=?', [$u['id']]);
+            done("проверка отзывов, {$u['nick']}: " . ($u['admin'] ? 'снята' : 'дана'));
+            break;
+        case 'reviews':
+            foreach (review_list() as $r) echo "{$r['id']}  {$r['site']}  {$r['nick']}  ", date('d.m H:i', (int)$r['at']), $r['same'] ? "  такой снимок уже присылали" : '', "\n";
+            break;
+        case 'otzyv':
+            if (!in_array($a, ['ok', 'no'], true)) throw new Fail('Напишите ok или no');
+            review_decide($b, $a === 'ok', 0);
+            done("отзыв $b $a");
             break;
         case 'backup':
             if ($a === '' || file_exists($a)) throw new Fail('Укажите новое имя файла');
@@ -64,7 +81,7 @@ try {
             done("копия $a");
             break;
         default:
-            echo implode('', array_slice(file(__FILE__), 2, 8));
+            echo implode('', array_slice(file(__FILE__), 2, 11));
     }
 } catch (Fail $e) {
     fwrite(STDERR, $e->getMessage() . "\n");

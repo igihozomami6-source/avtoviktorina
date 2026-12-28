@@ -13,6 +13,7 @@ const can = {
   enter: async () => await turnir.enter() === false ? { closed: true } : nick(),
   logout: () => turnir.logout(),
   table: async t => { await turnir.table(TRACK.includes(t) ? t : 'elbrus'); return null; },
+  review: async () => { await turnir.review(); return null; },
   start: o => { if (TRACK.includes(o?.track) && CAR.includes(o?.car)) turnir.start({ track: o.track, car: o.car }); },
   mark: i => { if (Number.isInteger(i) && i > 0 && i < 200) turnir.mark(i); },
   finish: ms => Number.isFinite(ms) && ms > 0 ? turnir.finish(ms) : { ok: false, text: 'Время не записано' },
@@ -38,7 +39,7 @@ addEventListener('message', async e => {
   if (d.id && win === from) { say({ id: d.id, r: r ?? null, ...now() }); if (d.m === 'enter' || d.m === 'table') win.focus(); }
 });
 
-function who() { $('kto').hidden = !turnir.user; $('kto').textContent = turnir.user ? 'Вы вошли как ' + turnir.user.nick : ''; }
+function who() { $('otz').hidden = $('lyudi').hidden = !turnir.user?.admin; $('otz').textContent = 'Проверить отзывы' + (turnir.user?.todo ? ': ' + turnir.user.todo : ''); $('kto').hidden = !turnir.user; $('kto').textContent = turnir.user ? 'Вы вошли как ' + turnir.user.nick : ''; }
 turnir.onUser(() => { who(); say(now()); });
 turnir.onShop(() => say(now()));
 function open() {
@@ -61,4 +62,6 @@ addEventListener('popstate', () => {
 });
 $('igrat').addEventListener('click', async () => { await turnir.me(); if (!turnir.user && await turnir.enter() === false) return; if (win) return; history.pushState({ igra: 1 }, ''); open(); });
 $('tabl').addEventListener('click', () => turnir.table());
+$('otz').addEventListener('click', () => turnir.reviewCheck());
+$('lyudi').addEventListener('click', () => turnir.players());
 turnir.me().then(who);
