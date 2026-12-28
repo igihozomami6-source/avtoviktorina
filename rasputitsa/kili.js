@@ -1,15 +1,15 @@
 // «Килиманджаро»: деревья поясов, ворота парка, хижины, указатели, ледники, море облаков, знак на вершине и погода по высоте.
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { N, CELL, HALF, SIZE, FORD, MAP, groundH, noise, fbm, smooth } from './terrain.js?v=40';
-import { CLOUD, ZH } from './kili_land.js?v=40';
-import { kosPlan, buildKos, kosTrees, gumKinds, KOS_KEY } from './kosciuszko.js?v=40';
-import { vinPlan, buildVin, VIN_KEY } from './vinson.js?v=40';
-import { evePlan, buildEve, eveTrees, EVE_KEY } from './everest.js?v=40';
-import { denPlan, buildDen, denTrees, DEN_KEY } from './denali.js?v=40';
-import { summitFlags } from './flags.js?v=40';
-import { elbPlan, buildElb } from './elbrus.js?v=40';
-import { acoPlan, buildAco, ACO_KEY } from './aconcagua.js?v=40';
+import { N, CELL, HALF, SIZE, FORD, MAP, groundH, noise, fbm, smooth, rimAt } from './terrain.js?v=41';
+import { CLOUD, ZH } from './kili_land.js?v=41';
+import { kosPlan, buildKos, kosTrees, gumKinds, KOS_KEY } from './kosciuszko.js?v=41';
+import { vinPlan, buildVin, VIN_KEY } from './vinson.js?v=41';
+import { evePlan, buildEve, eveTrees, EVE_KEY } from './everest.js?v=41';
+import { denPlan, buildDen, denTrees, DEN_KEY } from './denali.js?v=41';
+import { summitFlags } from './flags.js?v=41';
+import { elbPlan, buildElb } from './elbrus.js?v=41';
+import { acoPlan, buildAco, ACO_KEY } from './aconcagua.js?v=41';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
 let plan;
 // место у дороги: доля пути, отступ вбок (плюс - слева), разворот лицом к дороге
@@ -27,9 +27,15 @@ function makePlan(T) {
   const L = T.roads[0].p, e = L[L.length - 1], g = S(at('Ворота парка'), 0), e9 = L[L.length - 9], el = Math.hypot(e[0] - e9[0], e[1] - e9[1]), sum = { x: e[0] + (e[0] - e9[0]) / el * 12, z: e[1] + (e[1] - e9[1]) / el * 12 };
   const P = { huts, gate: g, sum, S, at }; P.keep = (x, z) => { for (const h of huts) if (Math.hypot(x - h.x, z - h.z) < 8) return true; return Math.hypot(x - g.x, z - g.z) < 16 || Math.hypot(x - sum.x, z - sum.z) < 15 || Math.hypot(x - L[6][0], z - L[6][1]) < 16; }; return P;
 }
+// сплошной лес у подножия и на гребне краевой стены: породы и рост берём у деревьев, что уже растут на той же высоте
+function rimTrees(T, trees, rnd, RDat) {
+  const by = new Map(), B = y => Math.floor(y / 14), st = 5.2; for (const t of trees) if (t.v !== 5) (by.get(B(t.y)) || by.set(B(t.y), []).get(B(t.y))).push(t);
+  for (let a = -HALF + 8; a < HALF - 8; a += st) for (let b = -HALF + 8; b < HALF - 8; b += st) { if (HALF - Math.max(Math.abs(a), Math.abs(b)) > 96) continue; const x = a + (rnd() - .5) * st * .8, z = b + (rnd() - .5) * st * .8, e = rimAt(x, z), top = e > 33 && e < 46, r = rnd(); if (!top && !(e > 59.5 && e < 73) || r > .8 || RDat(x, z) < 9 || plan.keep(x, z)) continue; const y = groundH(T, x, z); if (y < .4) continue;
+    const l = by.get(B(top ? y - 26 : y)) || by.get(B(y)); if (!l || l.length < 14) continue; const q = l[rnd() * l.length | 0]; trees.push({ x, z, y: y - (q.v === 2 ? .35 : .15), v: q.v === 2 ? 0 : q.v, s: Math.max(q.s, .8) * (.9 + rnd() * .3), a: rnd() * 40 }); }
+}
 // ================= деревья: 0 акация, 1 молодая акация, 2 баобаб, 3 и 4 дождевой лес, 5 куст, 6 древовидный крестовник, 7 вереск, 8 лобелия
 export function kiliTrees(T, trees, rnd, RDat, Zat) {
-  plan = makePlan(T); if (MAP.vin) return plan.keep; if (MAP.eve) { eveTrees(T, trees, rnd, RDat, Zat, plan); return plan.keep; } if (MAP.den) { denTrees(T, trees, rnd, RDat, Zat, plan); return plan.keep; } if (MAP.kos) { kosTrees(T, trees, rnd, RDat, Zat, plan); return plan.keep; } if (MAP.aco) { // кусты только на дне долины
+  plan = makePlan(T); if (MAP.vin) return plan.keep; if (MAP.eve) { eveTrees(T, trees, rnd, RDat, Zat, plan); rimTrees(T, trees, rnd, RDat); return plan.keep; } if (MAP.den) { denTrees(T, trees, rnd, RDat, Zat, plan); rimTrees(T, trees, rnd, RDat); return plan.keep; } if (MAP.kos) { kosTrees(T, trees, rnd, RDat, Zat, plan); rimTrees(T, trees, rnd, RDat); return plan.keep; } if (MAP.aco) { // кусты только на дне долины
     for (let a = 0; a < 5200; a++) { const x = (rnd() - .5) * (SIZE - 24), z = (rnd() - .5) * (SIZE - 24), r2 = rnd(), rd = RDat(x, z); if (rd < 6 || plan.keep(x, z) || fbm(x * .02 + 8, z * .02 + 3, 3) < .5) continue; const h = groundH(T, x, z); if (h < .9 || Zat(x, z) > .7) continue; trees.push({ x, z, y: h - .15, v: 5, s: .28 + r2 * .4, a: rnd() * 40 }); } return plan.keep; }
   if (MAP.elb) { // на высокогорье деревьев нет: только куртины можжевельника и рододендрона
     for (let a = 0; a < 5200; a++) { const x = (rnd() - .5) * (SIZE - 24), z = (rnd() - .5) * (SIZE - 24), r2 = rnd(), rd = RDat(x, z); if (rd < 6 || plan.keep(x, z) || fbm(x * .02 + 8, z * .02 + 3, 3) < .52) continue; const h = groundH(T, x, z); if (h < .9 || Zat(x, z) > 1.5) continue; trees.push({ x, z, y: h - .15, v: 5, s: .35 + r2 * .5, a: rnd() * 40 }); } return plan.keep; }
@@ -41,7 +47,7 @@ export function kiliTrees(T, trees, rnd, RDat, Zat) {
     else if (q < 1.75) { const e = smooth(1.75, 1.3, q) * smooth(.5, .8, q); if (r < .5 * e * (.45 + cl) * (rd < 13 ? 1.5 : 1)) add(x, z, r2 < .5 ? 3 : 4, (.68 + rnd() * .5) * (.75 + .25 * e)); else if (r > .9) add(x, z, 5, .9 + r2 * 1.3); }
     else if (q < 2.9) { const e = smooth(2.9, 2.35, q), g = fbm(x * .03 + 9, z * .03, 2); if (r < .16 * smooth(.42, .6, g) * e + .012 * e) add(x, z, 6, .6 + r2 * .65); else if (r > 1 - .1 * smooth(2.5, 1.8, q) - .02 * e) add(x, z, r2 < .8 ? 7 : 8, .6 + rnd() * .7); else if (r > .84 && r < .855) add(x, z, 8, .7 + r2 * .5); }
   }
-  return plan.keep;
+  rimTrees(T, trees, rnd, RDat); return plan.keep;
 }
 export function kiliKinds({ strip, mk, geo, norm, trunk, conifer }) {
   let s = 5; const rr = () => (s = (s * 16807) % 2147483647) / 2147483647;
