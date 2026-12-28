@@ -2,7 +2,7 @@
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from './lib/addons/geometries/RoundedBoxGeometry.js';
-import { dirtyM } from './carmodel.js?v=64';
+import { dirtyM } from './carmodel.js?v=65';
 const H = Math.PI / 2, V = THREE.Vector3;
 // место барабана, масштаб, вынос клюза вниз и вперёд, площадка
 const AT = {
@@ -10,9 +10,9 @@ const AT = {
   truck: { p: [0, .3, 3.44], k: 1.22, f: [-.015, .125], solo: 1 },
   sedan: { p: [0, -.225, 2.3], k: .74, f: [-.02, .13], tray: [.62, .5] },
   sobol: { p: [0, -.24, 2.45], k: .95, f: [-.125, .13], bar: 1.5 },
-  gazel: { p: [0, -.2, 2.79], k: .8, f: [-.02, .125], hide: 1 },
-  niva: { p: [0, -.05, 1.92], k: .72, f: [-.02, .125], hide: 1 },
-  vesta: { p: [0, -.12, 2.19], k: .72, f: [-.02, .125], hide: 1 },
+  gazel: { p: [0, -.31, 2.785], k: 1, f: [-.02, .125], tray: [.78, .5] },
+  niva: { p: [0, .025, 1.83], k: .74, f: [-.02, .125], tray: [.8, .34] },
+  vesta: { p: [0, -.275, 2.185], k: .84, f: [-.02, .125], tray: [.78, .5] },
   jeep: { p: [0, -.02, 2.262], k: .86, f: [-.16, .118] },
   ram: { p: [0, -.062, 2.8], k: .74, f: [-.01, .125] },
   buggy: { p: [0, -.075, 1.93], k: .84, f: [-.02, .125] } };

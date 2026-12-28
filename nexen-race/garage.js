@@ -2,10 +2,11 @@
 // Монеты, покупки и что стоит на машине хранит сервер (turnir.shop). Цены проверяет он же по файлу ceny.json:
 // меняете цену здесь, поменяйте и там (node tools не нужен, ключи «машина:часть:id», цвета «paint:id»).
 import * as THREE from './lib/three.module.js';
-import { kit, makeWheel } from './carmodel.js?v=64';
-import { VEH } from './vehicles.js?v=64';
-import * as base from './stock.js?v=64';
-import { turnir } from './turnir/turnir.js?v=64';
+import { kit, makeWheel } from './carmodel.js?v=65';
+import { VEH } from './vehicles.js?v=65';
+import * as base from './stock.js?v=65';
+import { topOf } from './physics.js?v=65';
+import { turnir } from './turnir/turnir.js?v=65';
 
 const PAINT = [
   { id: 'stock', n: 'Заводской', p: 0 },
@@ -78,13 +79,13 @@ export function createGarage({ ctx, heightAt, pick, changed, cfgs, broken, fix, 
       w.clear(); w.add(...list); }); changed?.wheels?.(); };
   const show = (over = {}) => { const { model, veh } = ctx(); if (!model) return; const f = t => over[t] ?? cur(veh, t); paint(model, veh, f('paint')); wheels(model, veh, f('tyre'), f('rim')); };
   // ---------- физика
-  const cfg = (C0, k, over = {}) => { const C = base.cfg(C0, k), e = item('eng', over.eng ?? cur(k, 'eng')), u = item('susp', over.susp ?? cur(k, 'susp')).u, r = e.rev || 1, o = { ...C, redline: C.redline * r, peak: [C.peak[0] * e.k, C.peak[1] * r, C.peak[2] * r] }; if (!u) return o;
+  const cfg = (C0, k, over = {}) => { const C = base.cfg(C0, k), e = item('eng', over.eng ?? cur(k, 'eng')), u = item('susp', over.susp ?? cur(k, 'susp')).u, r = e.rev || 1, o = { ...C, redline: C.redline * r, peak: [C.peak[0] * e.k, C.peak[1] * r, C.peak[2] * r], vmax: topOf(C, e.k, r) }; if (!u) return o;
     // длина подвески подобрана так, чтобы кузов в покое поднялся ровно на dy при любой жёсткости
     const s = C.R / .43, sag = C.mass * 9.81 / C.wheels.length / C.k, h = u.dy * s; return Object.assign(o, { k: C.k * u.k, cb: C.cb * u.c, cr: C.cr * u.c, arb: C.arb * u.a, travel: C.travel + u.t * s, L: C.L + h + sag / u.k - sag, ride: C.ride + h, over: C.over + h, clr: C.clr + h }); };
   const grip = (k, id = cur(k, 'tyre')) => { const x = item('tyre', id), o = base.grip(k); o._roll = x.roll || 0; for (const s in x.g) o[s] = (o[s] ?? o._) * x.g[s]; return o; };
   // характеристики 0..1 из той же физики, по которой едет машина
   const stats = (k, over = {}) => { const C = cfg(cfgs[k], k, over), g = grip(k, over.tyre), f = q => C.peak[0] * C.gears[q] * C.final * .86 / C.R / C.mass, tr = C.wheels[0][0] * 2, rs = C.arb * tr * tr / 2 + C.k * tr * tr / 4 * C.wheels.length / 2;
-    return [['Тяга', f(0) / 10], ['Скорость', Math.min(C.redline / 9.549 / C.gears[4] / C.final * C.R, Math.cbrt(C.peak[0] * C.redline / 9.549 * .7 / C.drag)) / 62], ['Просвет', (C.clr - .32) / .5], ['Без крена', 1.15 - C.mass * 9.81 * C.ride / rs * 3.2], ['Грязь', .5 * (g.mud || 1) ** 2.4], ['Камни', .62 * (g.rock || 1) ** 2.4]]; };
+    return [['Тяга', f(0) / 10], ['Скорость', Math.min(C.vmax ? C.vmax / 3.6 : 99, C.redline / 9.549 / C.gears[4] / C.final * C.R, Math.cbrt(C.peak[0] * C.redline / 9.549 * .7 / C.drag)) / 62], ['Просвет', (C.clr - .32) / .5], ['Без крена', 1.15 - C.mass * 9.81 * C.ride / rs * 3.2], ['Грязь', .5 * (g.mud || 1) ** 2.4], ['Камни', .62 * (g.rock || 1) ** 2.4]]; };
 
   // ---------- экран
   document.head.append(el('style', { textContent: CSS }));

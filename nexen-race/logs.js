@@ -1,7 +1,7 @@
 // Брёвна через лесной ручей и трамплины: сами брёвна, опоры, вода, камни в русле, щиты перед препятствием.
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { groundH, brookBend, hash } from './terrain.js?v=64';
+import { groundH, brookBend, hash } from './terrain.js?v=65';
 const TAU = Math.PI * 2;
 export function buildTrail(T, scene, colliders) {
   const L = T.roads[0].p, n = L.length, G = (x, z) => groundH(T, x, z); let sd = 7; const rnd = () => hash(sd++, 91);
@@ -20,7 +20,7 @@ export function buildTrail(T, scene, colliders) {
   const rt = new THREE.CanvasTexture(rg); rt.colorSpace = THREE.SRGBColorSpace; const end = new THREE.MeshStandardMaterial({ map: rt, roughness: .85 });
   // бревно вдоль оси Z: кривое, верх ободран колёсами
   const log = (len, r, worn, x0 = 0) => { const g = new THREE.CylinderGeometry(r * .94, r, len, 18, 22, true).rotateX(Math.PI / 2), p = g.attributes.position, c = new Float32Array(p.count * 3), a1 = rnd() * TAU, a2 = rnd() * TAU; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), q = Math.atan2(y, x), k = 1 + .035 * Math.sin(q * 3 + z * 1.1 + a1) + .025 * Math.sin(q * 5 - z * 2.3 + a2); p.setXY(i, x * k, Math.min(y * k, r)); const w = worn * Math.max(0, Math.sin(q) - .45) * 1.8, sh = .62 + .3 * Math.max(0, .5 + .5 * Math.sin(q)); c.set([sh + w * .95, sh + w * .62, sh + w * .34], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.computeVertexNormals(); const o = new THREE.Group(), b = new THREE.Mesh(g, bark); o.add(b); for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.CircleGeometry(s < 0 ? r : r * .95, 18), end); e.position.z = s * len / 2; if (s < 0) e.rotation.y = Math.PI; o.add(e); } o.traverse(q => { q.castShadow = q.receiveShadow = true; }); return o; };
-  const wn = tex('mud_n.jpg', 1, 1), water = new THREE.MeshStandardMaterial({ color: '#33443f', roughness: .16, normalMap: wn, normalScale: new THREE.Vector2(.22, .22), transparent: true, opacity: .84, envMapIntensity: 1.25, depthWrite: false }), stones = [];
+  const wn = tex('mud_n.jpg', 1, 1), water = new THREE.MeshStandardMaterial({ color: '#33443f', roughness: .16, normalMap: wn, normalScale: new THREE.Vector2(.22, .22), transparent: true, opacity: .84, envMapIntensity: 1.25, depthWrite: false, name: 'brook' }), stones = [];
   for (const q of T.logs) {
     const at = (u, v) => [q.x + q.dx * u + q.dz * v, q.z + q.dz * u - q.dx * v], g = new THREE.Group(), yaw = Math.atan2(q.dx, q.dz); g.position.set(q.x, q.y, q.z); g.rotation.set(-Math.atan(q.g), yaw, 0, 'YXZ'); scene.add(g);
     for (let k = -4; k <= 4; k++) { const o = log(12.7 + rnd() * .9, .178 + rnd() * .012, Math.abs(k) === 2 || Math.abs(k) === 3 ? 1 : .45); o.position.set(-k * .36, .07 - .185 + (rnd() - .5) * .02, (rnd() - .5) * .7); o.rotation.y = (rnd() - .5) * .012; if (rnd() < .5) o.rotation.y += Math.PI; g.add(o); }

@@ -1,6 +1,6 @@
 // Физика внедорожника: твёрдое тело с 6 степенями свободы, 4 независимых колеса,
 // раздатка и блокировки, скольжение шин, продавливание грунта, вода, лебёдка, столкновения.
-import { HALF, WATER, BRIDGE, heightAt, deformAt, surfaceAt, stamp, inRiver, onBridge, brookAt } from './terrain.js?v=64';
+import { HALF, WATER, BRIDGE, heightAt, deformAt, surfaceAt, stamp, inRiver, onBridge, brookAt } from './terrain.js?v=65';
 const G = 9.81, DT = 1 / 240;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 // Машины: размеры, масса, подвеска, мотор. Колёса: x + влево, z + вперёд, сначала передняя ось
@@ -8,7 +8,7 @@ const box = (hx, b, zf, zr, c, zc) => [[hx * .7, b, zf * .8], [-hx * .7, b, zf *
 export const CFGS = {
   // «ГАЗель NN» бортовая: база 3145, задний привод (drv), турбодизель 2.8, сзади двускатные колёса
   gazel: {
-    drv: 'r', mass: 2500, R: .36, tw: .16, half: [1.0, .8, 2.86], cz: -.03, wheels: [[.85, 1.7], [-.85, 1.7], [.8, -1.445], [-.8, -1.445]],
+    drv: 'r', vmax: 120, mass: 2500, R: .36, tw: .16, half: [1.0, .8, 2.86], cz: -.03, wheels: [[.85, 1.7], [-.85, 1.7], [.8, -1.445], [-.8, -1.445]],
     attachY: .06, L: .5, travel: .34, k: 56100, cb: 4800, cr: 6200, arb: 9000, I: [5600, 5900, 1600], ride: .69, over: .66, clr: .46,
     gears: [4.2, 2.35, 1.45, 1, .8], rev: 4.0, final: 4.3, low: 2.1, idle: 750, redline: 3900, peak: [330, 2000, 2800], Iw: 2.6, Ie: .0014, brk: [2600, 2100], hand: 4600, kl: [60, 160, 3400], maxS: .64, wb: .27, drag: 1.25,
     wade: [.34, 1.5], hook: [0, -.05, 2.7],
@@ -16,7 +16,7 @@ export const CFGS = {
   },
   // Lada Niva Legend: база 2200, колея 1430/1400, постоянный полный привод, 1.7
   niva: {
-    mass: 1390, R: .35, tw: .15, half: [.84, .5, 1.86], cz: 0, wheels: [[.715, 1.12], [-.715, 1.12], [.7, -1.08], [-.7, -1.08]],
+    vmax: 140, mass: 1390, R: .35, tw: .15, half: [.84, .5, 1.86], cz: 0, wheels: [[.715, 1.12], [-.715, 1.12], [.7, -1.08], [-.7, -1.08]],
     attachY: .06, L: .46, travel: .37, k: 34100, cb: 2950, cr: 3850, arb: 3900, I: [1350, 1520, 520], ride: .65, over: .65, clr: .46,
     gears: [3.9, 2.25, 1.5, 1.08, .84], rev: 3.6, final: 4.5, low: 2.14, idle: 800, redline: 5800, peak: [150, 3900, 5200], Iw: 1.4, Ie: .0008, brk: [1700, 1150], hand: 2900, kl: [26, 75, 2100], maxS: .64, wb: .36, drag: .9,
     wade: [.34, 1.2], hook: [0, -.1, 1.95],
@@ -24,7 +24,7 @@ export const CFGS = {
   },
   // Lada Vesta SW: база 2635, колея 1510, передний привод (drv), 1.8
   vesta: {
-    drv: 'f', mass: 1330, R: .32, tw: .16, half: [.875, .42, 2.2], cz: -.04, wheels: [[.755, 1.24], [-.755, 1.24], [.755, -1.395], [-.755, -1.395]],
+    drv: 'f', vmax: 170, mass: 1330, R: .32, tw: .16, half: [.875, .42, 2.2], cz: -.04, wheels: [[.755, 1.24], [-.755, 1.24], [.755, -1.395], [-.755, -1.395]],
     attachY: .06, L: .415, travel: .32, k: 34300, cb: 2900, cr: 3700, arb: 6200, I: [1750, 1950, 520], ride: .58, over: .6, clr: .42,
     gears: [3.7, 2.15, 1.45, 1.06, .84], rev: 3.5, final: 4.1, low: 2.0, idle: 800, redline: 6300, peak: [185, 3900, 5400], Iw: 1.2, Ie: .0008, brk: [1900, 1100], hand: 2800, kl: [34, 100, 2000], maxS: .62, wb: .31, drag: .6,
     wade: [.3, 1.05], hook: [0, -.08, 2.25], tc: 1.6,
@@ -55,7 +55,7 @@ export const CFGS = {
   },
   // «Соболь» 4x4 с двойной кабиной, бортом и тентом: на рессорах, тяговитый дизель, кренится сильнее внедорожника
   sobol: {
-    mass: 2450, R: .4, tw: .165, half: [.97, .8, 2.65], cz: -.1, wheels: [[.84, 1.45], [-.84, 1.45], [.84, -1.31], [-.84, -1.31]],
+    vmax: 120, mass: 2450, R: .4, tw: .165, half: [.97, .8, 2.65], cz: -.1, wheels: [[.84, 1.45], [-.84, 1.45], [.84, -1.31], [-.84, -1.31]],
     attachY: .06, L: .5, travel: .36, k: 55000, cb: 4700, cr: 6100, arb: 7600, I: [4900, 5100, 1500], ride: .73, over: .68, clr: .48,
     gears: [4.2, 2.35, 1.45, 1, .8], rev: 4.0, final: 4.9, low: 2.1, idle: 750, redline: 3900, peak: [300, 2000, 2700], Iw: 2.4, Ie: .0014, brk: [2600, 1900], hand: 4600, kl: [40, 110, 3400], maxS: .6, wb: .29, drag: 1.3,
     wade: [.34, 1.5], hook: [0, -.05, 2.45],
@@ -86,6 +86,8 @@ export const CFGS = {
     pts: box(.66, -.23, 1.75, -1.65, [[.36, .02, 1.98], [.5, 1.1, .05], [.5, 1.1, -.58], [.46, .4, -1.7], [.7, .36, 0]]).concat([[0, -.23, 1.2], [0, -.23, -1.2]])
   }
 };
+// предел скорости, км/ч: штатный мотор держит заводской, купленный поднимает его вместе с мощностью
+export const topOf = (C, k, r = 1) => C.vmax && Math.round(C.vmax * Math.cbrt(k * r));
 const torqueAt = (C, r) => r > C.redline ? 0 : C.peak[0] * (1 - ((r - C.peak[1]) / C.peak[2]) ** 2 * .75);
 export class Car {
   constructor(T, colliders, C = CFGS.suv) {
@@ -156,6 +158,7 @@ export class Car {
     if (C.tc && !this.lock && this.thr > .05) { let m = 0; for (const w of this.wh) if (w.d && !w.off) m += Math.max(0, w.sx * this.dir) / Math.max(1, na); Te *= clamp(1 - (m - C.tc) / 2.5, .2, 1); }
     // разбитый мотор тянет слабее, на трёх колёсах машина ползёт
     Te *= 1 - .55 * clamp((this.dmg - .35) / .65, 0, 1); if (this.lost()) Te *= clamp((6.2 - Math.abs(vf)) / 2.5, 0, 1);
+    const vm = C.vmax ? C.vmax / 3.6 : 1e3; Te *= clamp((vm - vf) / .6, 0, 1); // у предела мотор перестаёт тянуть
     this.torque = Te; this.slide = slide;
     // --- подвеска
     const wh = this.wh;
@@ -201,7 +204,7 @@ export class Car {
           const nd = dep < lim ? dep + (lim - dep) * Math.min(1, rate * 6 * DT * 6) : dep; this.dirty.push(stamp(T, x, z, nd, C.tw, .55 + .45 * Math.min(1, sp / 3), .3));
         }
       } else { w.slip = 0; w.sx = 0; w.sy = 0; w.grip = 0; w.depth = 0; w.om = (I * w.om / DT + Tq) / (I / DT + kl); if (Tb > 0) w.om *= .9; w.om *= .9995; }
-      w.om = clamp(w.om, -95, 95); w.ang += w.om * DT;
+      w.om = clamp(w.om, -190, 190); w.ang += w.om * DT;
       if (inW > 0) { const vc = this.velAt(w.r), sp = Math.hypot(vc[0], vc[1], vc[2] - .7); this.force(w.r, [-vc[0] * sp * 95 * inW * C.R / .43, -vc[1] * sp * 60 * inW, -(vc[2] - .7) * sp * 95 * inW * C.R / .43]); }
     }
     // --- брёвна не закреплены: на скорости они раскатываются и машину уводит вбок
@@ -222,6 +225,7 @@ export class Car {
       if (inp.reel) a.len = Math.max(1.6, Math.min(a.len, L + .4) - .75 * DT); const vc = this.velAt(r), vr = (vc[0] * dx + vc[1] * dy + vc[2] * dz) / L; const f = L > a.len ? clamp((L - a.len) * 60000 * ms - vr * 5000 * ms, 0, 24000 * ms) : 0; a.f = f; this.force(r, [dx / L * f, dy / L * f, dz / L * f]); if (L < 2.2 || L > 34) this.winch = null; }
     // --- интегрирование
     const sp = Math.hypot(...v), im = DT / C.mass; for (let i = 0; i < 3; i++) this.F[i] -= v[i] * sp * C.drag;
+    if (any && vf > vm - .25) { const k = C.mass * Math.min(5, (vf - vm + .25) * 5) / sp; this.F[0] -= v[0] * k; this.F[2] -= v[2] * k; } // и под гору не разгоняется быстрее
     v[0] += this.F[0] * im; v[1] += this.F[1] * im; v[2] += this.F[2] * im;
     if (any > 2 && (this.brk > .5 || inp.hand || (inp.gas === 0 && Math.abs(vf) < .25)) && sp < .3 && !d) { const k = 1 - 9 * DT; v[0] *= k; v[2] *= k; }
     const m = this.toL(this.M), wl = this.toL(this.w), I = C.I;

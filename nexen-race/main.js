@@ -1,25 +1,25 @@
 import * as THREE from './lib/three.module.js';
-import { ADV } from './adv.js?v=64';
-import { buildTerrain, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=64';
-import { ZH } from './kili_land.js?v=64';
-import { Car, CFGS } from './physics.js?v=64';
-import { buildTrail } from './logs.js?v=64';
-import { buildWinter } from './winter.js?v=64';
-import { buildRepair, createWheels, dent, undent } from './damage.js?v=64';
-import { makeFire } from './fire.js?v=64';
-import { makeWinch } from './winch.js?v=64';
-import { makeWipers } from './wipers.js?v=64';
-import { createBreaks } from './breakoff.js?v=64';
-import { carU, LOW, setWinter } from './carmodel.js?v=64';
-import { VEH } from './vehicles.js?v=64';
-import { buildWorld, U, camp } from './world.js?v=64';
-import { Post } from './post.js?v=64';
-import { createAudio } from './sound.js?v=64';
-import { createGarage } from './garage.js?v=64';
-import { turnir } from './turnir/turnir.js?v=64';
-import { createCargo } from './cargo.js?v=64';
-import { createDrift } from './drift.js?v=64';
-import { createGhost } from './ghost.js?v=64';
+import { ADV } from './adv.js?v=65';
+import { buildTerrain, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=65';
+import { ZH } from './kili_land.js?v=65';
+import { Car, CFGS } from './physics.js?v=65';
+import { buildTrail } from './logs.js?v=65';
+import { buildWinter } from './winter.js?v=65';
+import { buildRepair, createWheels, dent, undent } from './damage.js?v=65';
+import { makeFire } from './fire.js?v=65';
+import { makeWinch } from './winch.js?v=65';
+import { makeWipers } from './wipers.js?v=65';
+import { createBreaks } from './breakoff.js?v=65';
+import { carU, LOW, setWinter } from './carmodel.js?v=65';
+import { VEH } from './vehicles.js?v=65';
+import { buildWorld, U, camp } from './world.js?v=65';
+import { Post } from './post.js?v=65';
+import { createAudio } from './sound.js?v=65';
+import { createGarage } from './garage.js?v=65';
+import { turnir } from './turnir/turnir.js?v=65';
+import { createCargo } from './cargo.js?v=65';
+import { createDrift } from './drift.js?v=65';
+import { createGhost } from './ghost.js?v=65';
 const $ = i => document.getElementById(i), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('nexen.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('nexen.' + k, JSON.stringify(v)); } catch { } } };
 const touch = matchMedia('(pointer:coarse)').matches && !matchMedia('(pointer:fine)').matches;
@@ -142,7 +142,7 @@ const now = () => window.__test ? U.uT.value * 1000 : performance.now(); // бо
 const mission = { i: 0, t: 0, on: false, pts: [], t0: 0, pen: 0,
   // часы идут по настоящему времени, на паузе тоже; pen: штраф за ремонт, секунды
   go(back = 0) { this.t0 = now() - back * 1000; this.pen = 0; this.t = back; turnir.start({ track: TRACK, car: veh }); }, clock() { return (now() - this.t0) / 1000 + this.pen; }, fine() { if (this.on && (!MAP.lap || this.run)) { this.pen += 60; this.t = this.clock(); } },
-  async send(t) { const k = ++this.sent; await drift.flush(); if (k !== this.sent) return; const r = await turnir.finish(Math.round(t * 1000)); if (!r || k !== this.sent) return; if (r.ok && r.review) toast(r.text || 'Заезд проверит организатор, потом он появится в таблице', 7); else if (r.ok) toast(`${r.coins ? '+' + garage.word(r.coins) + '. ' : ''}${r.record ? r.place === 1 ? 'Рекорд трассы! ' : 'Ваше лучшее время. ' : ''}${r.ms > t * 1000 + 3000 ? `Связь прерывалась, записано ${lapF(r.ms / 1000)}. ` : ''}${r.place ? `Место в турнире: ${r.place}` : 'Время записано в таблицу'}`, 7); else if (r.text) toast(r.text, 6); }, sent: 0,
+  async send(t) { const k = ++this.sent; drift.flush(); const r = await turnir.finish(Math.round(t * 1000)); if (!r || k !== this.sent) return; if (r.ok && r.review) toast(r.text || 'Заезд проверит организатор, потом он появится в таблице', 7); else if (r.ok) toast(`${r.coins ? '+' + garage.word(r.coins) + '. ' : ''}${r.record ? r.place === 1 ? 'Рекорд трассы! ' : 'Ваше лучшее время. ' : ''}${r.ms > t * 1000 + 3000 ? `Связь прерывалась, записано ${lapF(r.ms / 1000)}. ` : ''}${r.place ? `Место в турнире: ${r.place}` : 'Время записано в таблицу'}`, 7); else if (r.text) toast(r.text, 6); }, sent: 0,
   init() { if (MAP.lap) return this.lapInit(); const n = T.roads[0].p.length, P = (name, i) => { i = Math.round(i) % n; const [x, z] = T.roads[0].p[i]; return { name, x, z, i }; }; this.pts = MAP.pts.map(([a, t, b]) => b !== undefined && !MAP.open ? { name: a, x: t, z: b } : P(a, t === 'bridge' ? T.bridgeIdx : t === 'ford' ? T.fordIdx : t ? n * t : 2)); },
   best() { return bestKey(MAP, veh); },
   start() { turnir.cancel(); ghost?.begin(); drift.reset(); loose?.clear(); model.cargo?.reset(); if (MAP.lap) return this.lapStart(); fixCar(); this.at = undefined; spawn(MAP.start); if (tyres) { setTyres(false); snowWarn = 0; } this.i = 0; this.go(); this.on = true; toast(`${MAP.n}: пройдите ${this.pts.length} точек. Время пошло`); },
