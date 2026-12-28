@@ -1,14 +1,14 @@
 // «ГАЗель NN» бортовая, задний привод: база 3145, кузов 3,1 × 2,07 м, сзади двускатные колёса. По фото заказчика (голубая машина).
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { salon } from './salon.js?v=62';
-import { makeDriver } from './driver.js?v=62';
-import { kit, makeWheel } from './carmodel.js?v=62';
-import { tools } from './vehicles.js?v=62';
-import { detail } from './detail.js?v=62';
-import { Shell, rp, circ, ring, strip } from './shell.js?v=62';
-import { roofAd } from './ads.js?v=62';
-import { ADV } from './adv.js?v=62';
+import { salon } from './salon.js?v=63';
+import { makeDriver } from './driver.js?v=63';
+import { kit, makeWheel } from './carmodel.js?v=63';
+import { tools } from './vehicles.js?v=63';
+import { detail } from './detail.js?v=63';
+import { Shell, rp, circ, ring, strip } from './shell.js?v=63';
+import { roofAd } from './ads.js?v=63';
+import { ADV } from './adv.js?v=63';
 const PI = Math.PI, H = PI / 2, ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, cl = (x, a, b) => Math.min(b, Math.max(a, x)), P = (s, x, y, z) => [s * x, y, z];
 export const text = (K, txt, w, h, col, font, k = .5) => { const cv = document.createElement('canvas'); cv.width = 1024; cv.height = Math.round(1024 * h / w); const q = cv.getContext('2d'); q.font = font; q.textAlign = 'center'; q.textBaseline = 'middle'; const m = q.measureText(txt).width; q.translate(512, 0); q.scale(980 / m, 1); q.fillStyle = col; q.fillText(txt, 0, cv.height * .54); const x = new THREE.CanvasTexture(cv); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; return K.dirty(new THREE.MeshStandardMaterial({ map: x, transparent: true, roughness: .4, metalness: .2, polygonOffset: true, polygonOffsetFactor: -2 }), k); };
 
@@ -115,5 +115,5 @@ export function buildGazel(color = '#1a93bd') {
   const leaf = [0, 1].map(() => [0, 1, 2, 3].map(k => t.rod(g, .024 - (k > 1 ? .006 : 0), steel, .07))), shocks = [0, 1, 2, 3].map(() => [t.rod(g, .028, black), t.rod(g, .013, chrome)]), shaft = t.rod(g, .035, steel), tie = t.rod(g, .016, steel);
   const update = steer => { sw.rotation.z = -steer * 7; drv(sw.rotation.z); for (let i = 0; i < 4; i++) { const w = wh[i].position, q = i % 2 ? -1 : 1, f = i < 2 ? 1 : -1, lo = [q * .54, w.y - .02, w.z - f * .12], hi = [q * .5, .02, w.z - f * .2], mi = lo.map((a, k) => a + (hi[k] - a) * .45); t.span(shocks[i][0], mi, hi); t.span(shocks[i][1], lo, mi); if (i > 1) [[1, 0, .6], [-1, 0, .6], [1, -.035, .36], [-1, -.035, .36]].forEach(([d, e, l], k) => t.span(leaf[i - 2][k], [q * .5, w.y + .09 + e, w.z], [q * .5, w.y + .09 + (-.2 - w.y - .09) * l / .6 + e * .6, w.z + d * l])); }
     const a = (wh[2].position.y + wh[3].position.y) / 2; t.span(shaft, [0, a, AR + .12], [.05, -.26, .3]); t.span(tie, [.62, wh[0].position.y - .03, AF - .17], [-.62, wh[1].position.y - .03, AF - .17]); };
-  return { update, group: g, wheels: wh, axles, springs: [], paint, lampR, lampW, revL, view: { D: 7.6, H: 3.3, menu: 7.2, ma: .62, my: .42, cab: [0, .98, 1.28], lamps: [.71, .28, 2.5], tail: [0, -.1, -3.7], ex: [-.7, -.28, -2.2], hook: [0, -.2, 2.7], beam: 1 } };
+  return { spare: mk, update, group: g, wheels: wh, axles, springs: [], paint, lampR, lampW, revL, view: { D: 7.6, H: 3.3, menu: 7.2, ma: .62, my: .42, cab: [0, .98, 1.28], lamps: [.71, .28, 2.5], tail: [0, -.1, -3.7], ex: [-.7, -.28, -2.2], hook: [0, -.2, 2.7], beam: 1 } };
 }

@@ -2,10 +2,10 @@
 // Монеты, покупки и что стоит на машине хранит сервер (turnir.shop). Цены проверяет он же по файлу ceny.json:
 // меняете цену здесь, поменяйте и там (node tools не нужен, ключи «машина:часть:id», цвета «paint:id»).
 import * as THREE from './lib/three.module.js';
-import { kit, makeWheel } from './carmodel.js?v=62';
-import { VEH } from './vehicles.js?v=62';
-import * as base from './stock.js?v=62';
-import { turnir } from './turnir/turnir.js?v=62';
+import { kit, makeWheel } from './carmodel.js?v=63';
+import { VEH } from './vehicles.js?v=63';
+import * as base from './stock.js?v=63';
+import { turnir } from './turnir/turnir.js?v=63';
 
 const PAINT = [
   { id: 'stock', n: 'Заводской', p: 0 },
@@ -55,11 +55,11 @@ const CSS = `
 #gl{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(2,1fr);gap:8px;align-content:start;min-height:60px;touch-action:pan-y;overscroll-behavior:contain}
 #gl button{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;text-align:left;min-height:58px;padding:8px 12px;border:2px solid transparent}#gl button[aria-pressed=true]{border-color:#fff}
 #gl i{grid-row:1/3;width:30px;height:30px;border-radius:50%;box-shadow:inset 0 0 0 2px #ffffff40}#gl span{font-size:18px;line-height:1.1}#gl small{font-weight:400;font-size:15px;opacity:.85}#gl .no small{color:var(--a);opacity:1}#gl span,#gl small{grid-column:2}#gl .t span,#gl .t small{grid-column:1/3}
-#gd{min-height:48px;font-size:17px}#gd b{display:block}#gb{background:var(--a);color:#1a1204;min-height:52px;font-size:21px}#gb:hover{background:#ffc357}#gb:disabled{background:#2c3328;color:#c9cdbf;cursor:default}
+#gd{flex:none;min-height:48px;font-size:17px}#gd b{display:block}#gb{background:var(--a);color:#1a1204;min-height:52px;font-size:21px}#gb:hover{background:#ffc357}#gb:disabled{background:#2c3328;color:#c9cdbf;cursor:default}
 
 #gf{min-height:46px}#gf:disabled{opacity:.55;cursor:default}#gmsg{color:var(--a)}
-@media(max-aspect-ratio:1/1){#gar{top:auto;width:auto;right:max(10px,env(safe-area-inset-right));left:max(10px,env(safe-area-inset-left));height:58%;gap:8px;padding:12px}#gar h2{font-size:25px}#gd{min-height:0;font-size:16px}#gl button{min-height:52px}#gs{grid-template-columns:repeat(3,1fr);gap:4px 10px;font-size:14px}#gs div{grid-template-columns:1fr;gap:3px}}
-@media(max-height:500px){#gar{gap:7px 10px;padding:10px;top:8px;bottom:8px;width:min(430px,52vw)}#gar.on{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto 1fr auto auto auto auto}#gar>*{grid-column:1/3}#gar h2{display:none}#gcar{grid-area:1/1!important;gap:2px}#gcar b{font-size:16px;line-height:1.05}#gar .gt{grid-area:1/2!important}.coin{font-size:17px}#gcar button,.gtabs button,#gx{min-height:38px}#gcar button{width:36px}#gl button{min-height:46px;padding:4px 10px}#gs{grid-template-columns:repeat(3,1fr);gap:3px 10px;font-size:14px}#gs div{grid-template-columns:56px 1fr;gap:5px}#gd{min-height:0;font-size:14px;line-height:1.2}#gd b{display:inline}#gb{min-height:42px;font-size:18px}}`;
+@media(max-aspect-ratio:1/1){#gar{top:auto;width:auto;right:max(10px,env(safe-area-inset-right));left:max(10px,env(safe-area-inset-left));height:64%;gap:8px;padding:12px}#gl{min-height:112px}#gar.whole #gf{display:none}#gar h2{font-size:25px}#gd{min-height:0;font-size:16px}#gl button{min-height:52px}#gs{grid-template-columns:repeat(3,1fr);gap:4px 10px;font-size:14px}#gs div{grid-template-columns:1fr;gap:3px}}
+@media(max-height:500px){#gar.whole #gf{display:none}#gb,#gf{min-height:38px!important}#gar{gap:7px 10px;padding:10px;top:8px;bottom:8px;width:min(430px,52vw)}#gar.on{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto 1fr auto auto auto auto}#gar>*{grid-column:1/3}#gar h2{display:none}#gcar{grid-area:1/1!important;gap:2px}#gcar b{font-size:16px;line-height:1.05}#gar .gt{grid-area:1/2!important}.coin{font-size:17px}#gcar button,.gtabs button,#gx{min-height:38px}#gcar button{width:36px}#gl button{min-height:46px;padding:4px 10px}#gs{grid-template-columns:repeat(3,1fr);gap:3px 10px;font-size:14px}#gs div{grid-template-columns:56px 1fr;gap:5px}#gd{min-height:0;font-size:14px;line-height:1.2}#gd b{display:inline}#gb{min-height:42px;font-size:18px}}`;
 
 export function createGarage({ ctx, heightAt, pick, changed, cfgs, broken, fix, racing, toast }) {
   const coins = () => turnir.shop?.coins ?? 0;
@@ -102,7 +102,7 @@ export function createGarage({ ctx, heightAt, pick, changed, cfgs, broken, fix, 
     const A = stats(veh), B = stats(veh, { [tab]: s }), q = v => Math.min(1, Math.max(.04, v)) * 100; $('gs').replaceChildren(...A.map(([n, a], i) => { const b = B[i][1], bar = el('i'), seg = (l, r, c) => { const e = el('b'); e.style.cssText = `left:${l}%;width:${r - l}%;background:${c}`; bar.append(e); }, lo = Math.min(q(a), q(b)), hi = Math.max(q(a), q(b)); seg(0, lo, '#f1efe8'); if (hi - lo > .4) seg(lo, hi, b > a ? '#8fd18a' : '#ff6a3d'); return el('div', {}, el('span', { textContent: n }), bar); }));
     const own = has(veh, tab, x), e = effect(x); $('gd').replaceChildren(...(msg ? [el('b', { id: 'gmsg', textContent: msg })] : []), el('b', { textContent: x.d || x.n }), ' ' + (e || (tab === 'paint' ? (x.p ? 'Цвет открывается сразу для всех машин' : 'Бесплатно') : tab === 'rim' ? 'Меняет только вид' : '')) + (racing() && ['tyre', 'eng', 'susp'].includes(tab) && s !== c ? '. Заезд начнётся заново' : ''));
     const b = $('gb'), miss = x.p - coins(); b.disabled = busy || s === c || (!own && miss > 0); b.textContent = s === c ? 'Уже стоит' : own ? 'Поставить' : miss > 0 ? 'Не хватает: ' + word(miss) : 'Купить за ' + word(x.p);
-    const f = $('gf'), bad = broken(); f.disabled = busy || !bad || coins() < FIX; f.textContent = bad ? coins() < FIX ? `Ремонт стоит ${word(FIX)}` : `Полный ремонт за ${word(FIX)}` : 'Машина целая, ремонт не нужен'; }
+    const f = $('gf'), bad = broken(); gar.classList.toggle('whole', !bad); f.disabled = busy || !bad || coins() < FIX; f.textContent = bad ? coins() < FIX ? `Ремонт стоит ${word(FIX)}` : `Полный ремонт за ${word(FIX)}` : 'Машина целая, ремонт не нужен'; }
   // пока ждём сервер, кнопки выключены: оплату он не повторяет
   const ask = async f => { if (busy) return; busy = true; msg = ''; draw(); let r; try { r = await f(); } catch (e) { console.error(e); } busy = false; if (!r?.ok) msg = r?.text || 'Нет связи с сервером, попробуйте ещё раз'; if (open) draw(); return r; };
   $('gb').onclick = () => { const { veh } = ctx(), t = tab, x = item(t, sel ?? cur(veh, t)); return ask(async () => { if (!has(veh, t, x)) { const r = await turnir.buy(key(veh, t, x.id)); if (!r.ok) return r; } const r = await turnir.fit(veh, { [t]: x.id }); if (r.ok) sel = null; return r; }); };

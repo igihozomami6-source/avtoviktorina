@@ -1,8 +1,9 @@
 // Смена колёс перед снегом: справа от дороги светятся зимние колёса, слева грязевые, над ними щит магазина. По каким проехал, те и стоят. Где снег кончился, стоят грязевые.
 import * as THREE from './lib/three.module.js';
-import { MAP, groundH, surfaceAt } from './terrain.js?v=62';
-import { boardTex } from './ads.js?v=62';
-import { ADV } from './adv.js?v=62';
+import { MAP, groundH, surfaceAt } from './terrain.js?v=63';
+import { mast } from './fences.js?v=63';
+import { boardTex } from './ads.js?v=63';
+import { ADV } from './adv.js?v=63';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const OFF = 3.5;
 export function buildWinter(T, scene, colliders) {
@@ -33,8 +34,8 @@ export function buildWinter(T, scene, colliders) {
   col.renderOrder = ring.renderOrder = 4; G.add(col, ring);
   // щит на мачте с кронштейном
   const steel = new THREE.MeshStandardMaterial({ color: '#8f999f', roughness: .4, metalness: .6 }), lit = (map, e) => new THREE.MeshStandardMaterial({ map, emissiveMap: map, roughness: .6, emissive: '#ffffff', emissiveIntensity: e }), face = lit(boardTex(ADV.signs.tyres, { w: 4.5, h: 1.27, bg: '#0d1a2b', line: '#ffd21f', ink: ['#ffd21f', '#ffffff'] }), .9), sub = lit(boardTex([kind === 'mud' ? 'ГРЯЗЕВЫЕ' : 'ЗИМНИЕ'], { w: 2.2, h: .5, bg: kind === 'mud' ? '#24480f' : '#06406e', line: '#ffffff', ink: ['#ffffff'] }), .9);
-  const M = (g, m, a, b, c) => { const o = new THREE.Mesh(g, m); o.position.set(a, b, c); o.castShadow = true; G.add(o); return o; }, mx = -3.1 * side, gy = groundH(T, ...at(6.6)) - y; M(new THREE.CylinderGeometry(.09, .12, 5.6 - gy, 14), steel, mx, 2.6 + gy / 2, .1); M(new THREE.BoxGeometry(5.1, .1, .1), steel, mx + 2.5 * side, 5.3, .1); for (const u of [1.1, 4.9]) M(new THREE.BoxGeometry(.05, .3, .05), steel, mx + u * side, 5.15, .1);
-  M(new THREE.BoxGeometry(4.5, 1.27, .09), [steel, steel, steel, steel, face, face], mx + 3 * side, 4.4, .1); M(new THREE.BoxGeometry(2.2, .5, .08), [steel, steel, steel, steel, sub, sub], mx + 3 * side, 3.49, .1); { const [cx, cz] = at(6.6); colliders.push({ x: cx, z: cz, r: .2, y0: y - 2, y1: y + 5 }); }
+  const M = (g, m, a, b, c) => { const o = new THREE.Mesh(g, m); o.position.set(a, b, c); o.castShadow = true; G.add(o); return o; }, mx = -3.1 * side, gy = groundH(T, ...at(6.6)) - y, n0 = G.children.length; M(new THREE.CylinderGeometry(.09, .12, 5.6 - gy, 14), steel, mx, 2.6 + gy / 2, .1); M(new THREE.BoxGeometry(5.1, .1, .1), steel, mx + 2.5 * side, 5.3, .1); for (const u of [1.1, 4.9]) M(new THREE.BoxGeometry(.05, .3, .05), steel, mx + u * side, 5.15, .1);
+  M(new THREE.BoxGeometry(4.5, 1.27, .09), [steel, steel, steel, steel, face, face], mx + 3 * side, 4.4, .1); M(new THREE.BoxGeometry(2.2, .5, .08), [steel, steel, steel, steel, sub, sub], mx + 3 * side, 3.49, .1); { const [cx, cz] = at(6.6); mast(colliders, G, G.children.slice(n0), cx, y + gy, cz, 5.6 - gy); }
   const arr = [0, 1].map(k => { const s = new THREE.Shape([[-.5, .35], [0, -.1], [.5, .35], [.5, .08], [0, -.4], [-.5, .08]].map(v => new THREE.Vector2(...v))), m = new THREE.Mesh(new THREE.ShapeGeometry(s), new THREE.MeshBasicMaterial({ color: new THREE.Color(...L).multiplyScalar(2.4), side: THREE.DoubleSide, fog: false })); m.position.set(0, 2.6, .1); m.scale.setScalar(.8); G.add(m); return m; });
   let used = false, k = 1, hold = false; return { kind, set(v) { if (v && !used) hold = true; used = v; if (!v) { k = 1; hold = false; for (const w of W) w.gone = false; } },
     // true в тот кадр, когда машина проехала по колёсам

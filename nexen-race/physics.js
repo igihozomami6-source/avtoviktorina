@@ -1,6 +1,6 @@
 // Физика внедорожника: твёрдое тело с 6 степенями свободы, 4 независимых колеса,
 // раздатка и блокировки, скольжение шин, продавливание грунта, вода, лебёдка, столкновения.
-import { HALF, WATER, BRIDGE, heightAt, deformAt, surfaceAt, stamp, inRiver, onBridge, brookAt } from './terrain.js?v=62';
+import { HALF, WATER, BRIDGE, heightAt, deformAt, surfaceAt, stamp, inRiver, onBridge, brookAt } from './terrain.js?v=63';
 const G = 9.81, DT = 1 / 240;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 // Машины: размеры, масса, подвеска, мотор. Колёса: x + влево, z + вперёд, сначала передняя ось
@@ -120,7 +120,8 @@ export class Car {
   toL(a) { const R = this.R; return [R[0] * a[0] + R[3] * a[1] + R[6] * a[2], R[1] * a[0] + R[4] * a[1] + R[7] * a[2], R[2] * a[0] + R[5] * a[1] + R[8] * a[2]]; }
   force(r, f) { this.F[0] += f[0]; this.F[1] += f[1]; this.F[2] += f[2]; this.M[0] += r[1] * f[2] - r[2] * f[1]; this.M[1] += r[2] * f[0] - r[0] * f[2]; this.M[2] += r[0] * f[1] - r[1] * f[0]; }
   velAt(r) { const w = this.w, v = this.v; return [v[0] + w[1] * r[2] - w[2] * r[1], v[1] + w[2] * r[0] - w[0] * r[2], v[2] + w[0] * r[1] - w[1] * r[0]]; }
-  groundY(x, z, y, near) { let h = heightAt(this.T, x, z, y); for (const c of near) if (c.rock) { const d = (x - c.x) ** 2 + (z - c.z) ** 2; if (d < c.r * c.r) h = Math.max(h, c.y + c.h * Math.sqrt(1 - d / (c.r * c.r))); } return h; }
+  groundY(x, z, y, near) { let h = heightAt(this.T, x, z, y); for (const c of near) if (c.rock) { const d = (x - c.x) ** 2 + (z - c.z) ** 2; if (d < c.r * c.r) { const top = c.y + c.h * Math.sqrt(1 - d / (c.r * c.r)); /* камень ниже бампера подбрасывает, но не опрокидывает */ h = Math.max(h, this.vis(c) < this.C.over - .1 ? Math.min(top, c.g + .33) : top); } } return h; }
+  vis(c) { return c.vis ??= c.y + c.h - (c.g = heightAt(this.T, c.x, c.z)); } // высота камня над землёй
   // мягкий верхний слой проминается под колесом ещё до того, как останется колея
   softY(x, z, y, near, soft) { const h = this.groundY(x, z, y, near); return soft ? h - Math.max(0, soft - deformAt(this.T, x, z)) * .8 : h; }
   update(dt, inp) {
@@ -228,7 +229,7 @@ export class Car {
     for (let i = 0; i < 3; i++) wl[i] = clamp((wl[i] + al[i] * DT) * (1 - .12 * DT), -9, 9); this.w = this.toW(wl);
     // --- стволы, столбы и крупные валуны
     for (const c of near) {
-      if (c.off || (c.rock && c.h < C.over)) continue; if (c.y1 !== undefined && (this.p[1] < c.y0 || this.p[1] > c.y1)) continue; if (c.rock && this.p[1] - C.clr > c.y + c.h) continue;
+      if (c.off || c.rock && this.vis(c) < C.over - .1) continue; if (c.y1 !== undefined && (this.p[1] < c.y0 || this.p[1] > c.y1)) continue; if (c.rock && this.p[1] - C.clr > c.y + c.h) continue;
       const rr = c.rock ? c.r * .72 : c.r, l = this.toL([c.x - this.p[0], 0, c.z - this.p[2]]); l[2] -= C.cz; const hx = C.half[0], hz = C.half[2]; if (Math.abs(l[0]) > hx + rr || Math.abs(l[2]) > hz + rr) continue;
       const qx = clamp(l[0], -hx, hx), qz = clamp(l[2], -hz, hz); let dx = qx - l[0], dz = qz - l[2], dd = Math.hypot(dx, dz), pen;
       if (dd > 1e-4) { if (dd > rr) continue; pen = rr - dd; dx /= dd; dz /= dd; } else { const ax = hx - Math.abs(l[0]), az = hz - Math.abs(l[2]); if (ax < az) { dx = -Math.sign(l[0]) || 1; dz = 0; pen = ax + rr; } else { dx = 0; dz = -Math.sign(l[2]) || 1; pen = az + rr; } }
