@@ -1,7 +1,7 @@
 // Камень: гранёные валуны, материал скалы в трёх проекциях и скальная фактура дальних хребтов.
 import * as THREE from './lib/three.module.js';
-import { fbm, hash } from './terrain.js?v=48';
-import { ZH } from './kili_land.js?v=48';
+import { fbm, hash } from './terrain.js?v=49';
+import { ZH } from './kili_land.js?v=49';
 // глыба из сколотых плоскостей: рёбра чуть скруглены, нормали считаются от самой формы, поэтому грани чёткие и на грубой сетке
 const shape = q => { const pl = [], sy = .82 + hash(q, 41) * .3, sz = .8 + hash(q, 42) * .3; for (let k = 0; k < 13; k++) { const y = 1 - (k + .5) / 13 * 2, a = k * 2.39996 + hash(q * 7, k) * 1.5, c = Math.sqrt(1 - y * y), m = .52 + hash(k + 3, q * 5) ** 1.2 * .46; pl.push([c * Math.cos(a), y + (hash(k, q) - .5) * .35, c * Math.sin(a), m]); }
   for (const p of pl) { const l = Math.hypot(p[0], p[1], p[2]); p[0] /= l; p[1] /= l; p[2] /= l; }
@@ -42,3 +42,27 @@ export function farStone(m, tR, tRN, { snow = 1, k = 1 } = {}) { const old = m.o
       diffuseColor.rgb*=mix(rk0*mix(1.,sr,.9),vec3(.74,.81,.90)*(.94+.06*sr),s2);`)
     .replace('#include <normal_fragment_maps>', `{vec3 a=texture2D(tRN,vSP.zy*${(.0052 * k).toFixed(5)}).xyz*2.-1.,c=texture2D(tRN,vSP.xy*${(.0052 * k).toFixed(5)}).xyz*2.-1.,b=texture2D(tRN,vSP.xz*${(.0052 * k).toFixed(5)}).xyz*2.-1.;vec3 q=vec3(0.,a.y,a.x)*sW.x+vec3(b.x,0.,b.y)*sW.y+vec3(c.x,c.y,0.)*sW.z;normal=normalize((viewMatrix*vec4(normalize(sN*sign(sN.y+1e-4)+q*(1.15-.8*s2)),0.)).xyz);}`); };
   m.customProgramCacheKey = () => 'fars' + snow + k; return m; }
+
+// ---------- подробность каждого камня по его расстоянию. Раньше вся клетка (100 м и больше) рисовалась подробно, даже камни за спиной.
+// LODS: подробная сетка -> [[сетка, дальность в радиусах камня], ...]
+export const LODS = new Map();
+const PAL = 85; // дальше камень не отбрасывает видимую тень: ни от солнца, ни от фар
+export function rockPool(stat, scene, low) {
+  const pools = new Map(), src = [], sp = new THREE.Sphere(), qk = low ? .6 : 1;
+  for (let i = stat.length - 1; i >= 0; i--) { const m = stat[i]; if (!m.userData.pool || !LODS.has(m.geometry)) continue; stat.splice(i, 1); scene.remove(m);
+    const key = m.geometry.uuid + m.material.uuid + !!m.instanceColor; let p = pools.get(key); if (!p) pools.set(key, p = { geo: m.geometry, mat: m.material, col: !!m.instanceColor, cap: 0 }); p.cap += m.count;
+    const A = m.instanceMatrix.array, n = m.count, B = new Float32Array(n * 4); for (let k = 0; k < n; k++) { const o = k * 16, r = Math.sqrt(Math.max(A[o] ** 2 + A[o + 1] ** 2 + A[o + 2] ** 2, A[o + 4] ** 2 + A[o + 5] ** 2 + A[o + 6] ** 2, A[o + 8] ** 2 + A[o + 9] ** 2 + A[o + 10] ** 2)); B.set([A[o + 12], A[o + 13], A[o + 14], r], k * 4); }
+    m.computeBoundingSphere(); src.push({ p, A, B, n, C: m.instanceColor?.array, s: m.boundingSphere, far: m.userData.far || 0 }); }
+  for (const p of pools.values()) { const L = [[p.geo, 0], ...LODS.get(p.geo)]; p.L = L.map(([g, k], l) => { const m = new THREE.InstancedMesh(g, p.mat, p.cap); if (p.col) { m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(p.cap * 3), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage); } m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; const o = { m, k: k * qk, n: 0, ns: 0 }; let c = 0; m.onBeforeShadow = () => { c = m.count; m.count = o.ns; }; m.onAfterShadow = () => { m.count = c; }; scene.add(m); return o; }); }
+  const all = [...pools.values()];
+  // убрать валуны из круга: и с картинки, и из столкновений
+  const clear = (x, z, w, cols) => { for (const c of src) { if (Math.hypot(c.s.center.x - x, c.s.center.z - z) > c.s.radius + w) continue; for (let k = 0; k < c.n; k++) { const b = k * 4, r = c.B[b + 3]; if (!r || Math.hypot(c.B[b] - x, c.B[b + 2] - z) > w + r * .8) continue; const q = cols.find(o => o.rock && !o.off && Math.abs(o.x - c.B[b]) < .01 && Math.abs(o.z - c.B[b + 2]) < .01); if (!q || q.h < .4) continue; q.off = true; c.A.fill(0, k * 16, k * 16 + 16); c.B[b + 3] = 0; } } };
+  // два прохода: сначала камни, от которых бывает тень, потом остальные видимые
+  const tick = (cam, fr) => { const cx = cam.position.x, cy = cam.position.y, cz = cam.position.z; for (const p of all) for (const o of p.L) o.n = 0;
+    for (let ps = 0; ps < 2; ps++) { for (const c of src) { const d0 = Math.hypot(c.s.center.x - cx, c.s.center.z - cz) - c.s.radius; if (d0 > (low ? c.far * .6 || 150 : c.far || 270)) continue; const near = d0 < PAL; if (!ps && !near) continue; const vis = fr.intersectsSphere(c.s); if (ps && !vis) continue;
+        const { A, B, C, p } = c; for (let k = 0; k < c.n; k++) { const b = k * 4, r = B[b + 3]; if (!r) continue; const dx = B[b] - cx, dy = B[b + 1] - cy, dz = B[b + 2] - cz, d = Math.sqrt(dx * dx + dy * dy + dz * dz) - r; if ((d < PAL) === !!ps) continue; sp.center.set(B[b], B[b + 1], B[b + 2]); sp.radius = r * 1.5; if ((ps || d > 42 + r * 2) && !fr.intersectsSphere(sp)) continue;
+          let l = p.L.length - 1; while (l && d < p.L[l].k * r) l--; const o = p.L[l], M = o.m.instanceMatrix.array, u = o.n * 16, v = k * 16; for (let q = 0; q < 16; q++) M[u + q] = A[v + q]; if (C) { const K = o.m.instanceColor.array, e = o.n * 3, f = k * 3; K[e] = C[f]; K[e + 1] = C[f + 1]; K[e + 2] = C[f + 2]; } o.n++; } }
+      if (!ps) for (const p of all) for (const o of p.L) o.ns = o.n; }
+    for (const p of all) for (const { m, n } of p.L) { m.count = n; m.visible = n > 0; if (!n) continue; const a = m.instanceMatrix; a.clearUpdateRanges(); a.addUpdateRange(0, n * 16); a.needsUpdate = true; if (p.col) { const c = m.instanceColor; c.clearUpdateRanges(); c.addUpdateRange(0, n * 3); c.needsUpdate = true; } } };
+  return { tick, clear };
+}

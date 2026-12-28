@@ -1,10 +1,10 @@
 // «Эльбрус с севера»: лагерь на поляне Эммануэля, немецкий аэродром, каменные грибы, озеро, Северный приют, скалы Ленца, Восточная вершина.
 import * as THREE from './lib/three.module.js';
-import { farStone } from './stone.js?v=48';
+import { farStone } from './stone.js?v=49';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { HALF, FORD, MAP, groundH, heightAt, noise, fbm } from './terrain.js?v=48';
-import { ZH } from './kili_land.js?v=48';
-import { summitFlags } from './flags.js?v=48';
+import { HALF, FORD, MAP, groundH, heightAt, noise, fbm } from './terrain.js?v=49';
+import { ZH } from './kili_land.js?v=49';
+import { summitFlags } from './flags.js?v=49';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), V = THREE.Vector3;
 // где что стоит: вокруг построек не сыплются камни
 export function elbPlan(T, S, at) {
@@ -26,7 +26,7 @@ export function builder(T, X, addS) {
     add(g, col, px = 0, py = 0, pz = 0, rx = 0, ry = 0, rz = 0, f) { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); O.position.set(px, py, pz); O.rotation.set(rx, ry, rz); O.scale.setScalar(1); O.updateMatrix(); const p = g.attributes.position, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i += 3) { C.set(f ? f((p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3) : col); const k = .9 + rnd() * .1; for (let j = 0; j < 3; j++) c.set([C.r * k, C.g * k, C.b * k], (i + j) * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.applyMatrix4(O.matrix); g.applyMatrix4(M); L.push(g); return this; },
     end(far = 420, m = mat) { return addS(new THREE.Mesh(mergeGeometries(L), m), far); }, w: (a, b) => { const v = new V(a, 0, b).applyMatrix4(M); return [v.x, v.z]; } }; };
   const B = (w, h, d) => new THREE.BoxGeometry(w, h, d), Cy = (r, h, n = 10, r2 = r) => new THREE.CylinderGeometry(r2, r, h, n), hit = (x, z, r, y, h = 3) => out.colliders.push({ x, z, r, y0: y - 1, y1: y + h });
-  const rocks = (l, g = 0, far = 420, m = rockM) => { const im = new THREE.InstancedMesh(typeof g === 'number' ? rockG[g] : g, m, l.length); l.forEach(([x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, c], i) => { O.position.set(x, y, z); O.rotation.set(rx, ry, rz); O.scale.set(sx, sy, sz); O.updateMatrix(); im.setMatrixAt(i, O.matrix); if (c) im.setColorAt(i, C.set(c)); }); return addS(im, far); };
+  const rocks = (l, g = 0, far = 420, m = rockM) => { const im = new THREE.InstancedMesh(typeof g === 'number' ? rockG[g] : g, m, l.length); l.forEach(([x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, c], i) => { O.position.set(x, y, z); O.rotation.set(rx, ry, rz); O.scale.set(sx, sy, sz); O.updateMatrix(); im.setMatrixAt(i, O.matrix); if (c) im.setColorAt(i, C.set(c)); }); im.userData.pool = 1; return addS(im, far); };
   const flag = (x, z, h, col, w = 1.5, hh = 1) => { const y = groundH(T, x, z), k = kit(x, y, z, .64), g = new THREE.PlaneGeometry(w, hh, 14, 6).translate(w / 2 + .03, 0, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i) / w; p.setZ(i, Math.sin(u * 7 + x) * .12 * u); p.setY(i, p.getY(i) - u * u * .12); } k.add(Cy(.035, h + .6, 8), '#c9ccd0', 0, h / 2 - .3, 0).add(g, '#fff', 0, h - hh / 2 - .05, 0, 0, 0, 0, (a, b) => { const v = .5 - (b + (a / w) ** 2 * .12) / hh; return col[clamp(Math.floor(v * col.length), 0, col.length - 1)]; }); k.end(260); hit(x, z, .12, y, h); };
   const RU = ['#f4f4f2', '#1f4fae', '#c8202a'], cairn = (x, z, h) => { const l = []; let y = groundH(T, x, z) - .1; for (let i = 0; i < 7; i++) { const s = h * (.3 - i * .03); l.push([x + (rnd() - .5) * .08, y + s * .45, z + (rnd() - .5) * .08, s * 1.15, s * .62, s, 0, rnd() * 6, (rnd() - .5) * .2]); y += s * .72; } rocks(l, 1, 200); hit(x, z, h * .28, y - h, h); };
   return { C, O, mat, metal, kit, B, Cy, hit, rocks, flag, cairn, RU };

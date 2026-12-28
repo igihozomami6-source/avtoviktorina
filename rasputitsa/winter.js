@@ -1,10 +1,13 @@
 // Смена колёс перед снегом: справа от дороги светятся зимние колёса, над ними щит «ЗАМЕНИТЬ КОЛЁСА». Проехал по ним, и шипы стоят.
 import * as THREE from './lib/three.module.js';
-import { MAP, groundH } from './terrain.js?v=48';
+import { MAP, groundH, surfaceAt } from './terrain.js?v=49';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const signTex = (a, b, on) => { const c = document.createElement('canvas'); c.width = 1024; c.height = 288; const g = c.getContext('2d'), r = (x, y, w, h, q) => { g.beginPath(); g.roundRect(x, y, w, h, q); }; g.fillStyle = on ? '#063a63' : '#1d4a2c'; g.fillRect(0, 0, 1024, 288); g.strokeStyle = '#bff0ff'; g.lineWidth = 9; r(14, 14, 996, 260, 26); g.stroke(); g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; const T = (t, y, px) => { g.font = `800 ${px}px "Arial Narrow",Arial,sans-serif`; const w = g.measureText(t).width, k = Math.min(1.12, 900 / w); g.save(); g.translate(512, y); g.scale(k, 1); g.fillText(t, 0, 0); g.restore(); }; T(a, 112, 122); g.fillStyle = '#9fe6ff'; T(b, 214, 58); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 export function buildWinter(T, scene, colliders) {
   const R = T.roads[0], n = R.p.length, st = Math.hypot(R.p[9][0] - R.p[8][0], R.p[9][1] - R.p[8][1]); let a = R.k.findIndex((k, i) => k === 6 && i > 50 && R.k[Math.min(n - 1, i + 20)] >= 5); if (MAP.vin) a = Math.round(96 / st); if (a < 0) return null; const snowI = a; a -= Math.round(26 / st);
+  // на льду у обрыва за колёсами не свернуть: отступаем назад до ровного места без льда (на Эвересте это базовый лагерь)
+  { const at0 = (i, o) => { const p = R.p[i], q = R.p[i + 5], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [p[0] - (q[1] - p[1]) / l * o, p[1] + (q[0] - p[0]) / l * o]; }, ice = i => [-6, 0, 6].some(d => { const p = R.p[i + Math.round(d / st)]; return surfaceAt(T, p[0], p[1], R.y[i]).key === 'ice'; }), drop = i => [5, 7, 10].some(o => groundH(T, ...at0(i, o)) < R.y[i] - .8);
+    if (ice(a)) for (let i = a; i > Math.max(60, a - 200 / st); i--) if (!ice(i) && !drop(i)) { a = i; break; } }
   const p = R.p[a], q = R.p[a + 5], l = Math.hypot(q[0] - p[0], q[1] - p[1]), dx = (q[0] - p[0]) / l, dz = (q[1] - p[1]) / l, at = o => [p[0] - dz * o, p[1] + dx * o], yaw = Math.atan2(dx, dz), G = new THREE.Group(), [x, z] = at(3.5), y = groundH(T, x, z); // о > 0: справа по ходу
   G.position.set(x, y, z); G.rotation.y = yaw; scene.add(G);
   const glow = { value: 1 }, uT = { value: 0 }, add = o => ({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, ...o });

@@ -1,10 +1,10 @@
 // «Косцюшко», старая дорога на крышу Австралии: перевал Шарлотт, Сноуи-Ривер, снежные эвкалипты, гранитные останцы, хижина Симана, озеро Кутапатамба, перевал Роусон, тур на вершине.
 import * as THREE from './lib/three.module.js';
-import { farStone } from './stone.js?v=48';
+import { farStone, LODS } from './stone.js?v=49';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { summitFlags } from './flags.js?v=48';
-import { FORD, MAP, HALF, SIZE, groundH, noise, fbm, smooth } from './terrain.js?v=48';
-import { builder } from './elbrus.js?v=48';
+import { summitFlags } from './flags.js?v=49';
+import { FORD, MAP, HALF, SIZE, groundH, noise, fbm, smooth } from './terrain.js?v=49';
+import { builder } from './elbrus.js?v=49';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, V = THREE.Vector3;
 // погода по высоте: ясное утро поздней весны, у перевала лёгкая дымка, на вершине прозрачный воздух
 export const KOS_KEY = ZH => [[0, .00034, '#b6d2ec', '#2a70c4', '#90c0ec', 1.1, 1], [70, .00034, '#b2cfec', '#266abf', '#8abcec', 1.12, 1], [112, .0013, '#bdd2e6', '#4684c8', '#a2c6e8', 1.05, 1.04], [ZH[3] - 6, .0011, '#bcd2e8', '#3f7ec6', '#9cc4ea', 1.06, 1.04], [ZH[3] + 14, .0004, '#aecdf0', '#1c5cb4', '#7cb2ea', 1.14, .98], [230, .0004, '#a8caf0', '#1552ac', '#72aae8', 1.16, .96]];
@@ -40,7 +40,7 @@ export function buildKos(T, X, { S, P, board, post, addS }) {
   const { scene, Q, rnd, RDat, out } = X, { C, O, mat, metal, kit, B, Cy, hit, rocks, flag, cairn } = builder(T, X, addS), at = P.at, G = (x, z) => groundH(T, x, z), GR = ['#d9d4ca', '#c6c2b9', '#b4b1aa', '#cfc6b6', '#a9a7a2'], BG = '#4a3524', INK = '#f7ecd0';
   const sign = (t, o, a, b, w = 2.9) => { const q = S(t, o); board(w, .62, [[a, .42, .32, .9], [b, .26, .74, .84]], q.x, q.y + 1.45, q.z, q.yaw + Math.PI, .01, .05, BG, INK); for (const s of [-1, 1]) post(q.x + q.dz * s * w * .37, q.z - q.dx * s * w * .37, 2.2, .06); };
   // круглые гранитные глыбы: выветренные, стоят друг на друге
-  const tor = [0, 1, 2].map(q => { const g = new THREE.IcosahedronGeometry(1, Q.low ? 6 : 10), p = g.attributes.position; for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const m = Math.max(Math.abs(x), Math.abs(y), Math.abs(z)), k = (1 / m) * .34 + .62 + (fbm(x * 1.3 + q * 7 + 9, y * 1.3 + z * 1.1 + q, 3) - .5) * .5 + (fbm(x * 5 + q, y * 5 + z * 4, 3) - .5) * .07, cr = Math.abs(noise(y * 2.4 + q * 3, x * .5 + z * .6 + 4) - .5) < .03 ? .965 : 1; p.setXYZ(i, x * k * cr, y * k * cr * .82, z * k * cr); } g.deleteAttribute('uv'); g.computeVertexNormals(); return g; });
+  const torG = (q, det) => { const g = new THREE.IcosahedronGeometry(1, det), p = g.attributes.position; for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const m = Math.max(Math.abs(x), Math.abs(y), Math.abs(z)), k = (1 / m) * .34 + .62 + (fbm(x * 1.3 + q * 7 + 9, y * 1.3 + z * 1.1 + q, 3) - .5) * .5 + (fbm(x * 5 + q, y * 5 + z * 4, 3) - .5) * .07, cr = Math.abs(noise(y * 2.4 + q * 3, x * .5 + z * .6 + 4) - .5) < .03 ? .965 : 1; p.setXYZ(i, x * k * cr, y * k * cr * .82, z * k * cr); } g.deleteAttribute('uv'); g.computeVertexNormals(); return g; }, tor = [0, 1, 2].map(q => { const g = torG(q, Q.low ? 6 : 10); LODS.set(g, [[torG(q, 5), 34], [torG(q, 3), 100]]); return g; });
   const LT = [[], [], []], stack = (x, z, r, n) => { let y = G(x, z), px = x, pz = z, R = r; for (let k = 0; k < n; k++) { const h = R * (.62 + rnd() * .25); LT[(rnd() * 3) | 0].push([px, y + h * .52, pz, R * (.9 + rnd() * .3), h, R * (.8 + rnd() * .3), (rnd() - .5) * .22, rnd() * 6, (rnd() - .5) * .22, GR[(rnd() * 5) | 0]]); y += h * 1.12; px += (rnd() - .5) * R * .4; pz += (rnd() - .5) * R * .4; R *= .62 + rnd() * .2; } hit(x, z, r * .85, G(x, z), y - G(x, z)); };
   const put = (t, o, r, n) => { const q = S(t, o); if (RDat(q.x, q.z) > r + 3.6 && !P.keep(q.x, q.z) && Math.hypot(q.x - FORD.x, q.z - FORD.z) > 26) stack(q.x, q.z, r, n); };
   { const a = at('Гранитные валуны'); for (const [d, o, r, n] of [[-.012, 13, 3.6, 3], [-.006, -12, 3, 2], [.0, 16, 4.6, 3], [.006, 11, 2.4, 3], [.012, -14, 4, 3], [.019, 12, 3, 2], [.026, -11, 2.6, 2], [.03, 17, 4.4, 4]]) put(a + d, o, r, n); for (let i = 0; i < 70; i++) put(a + (rnd() - .5) * .07, (rnd() < .5 ? -1 : 1) * (7 + rnd() * 45), .8 + rnd() ** 2 * 3.4, 1 + (rnd() * 2.4 | 0)); for (let i = 0; i < 210; i++) put(.14 + rnd() * .8, (rnd() < .5 ? -1 : 1) * (8 + rnd() ** 1.5 * 70), .7 + rnd() ** 2.2 * 3.4, 1 + (rnd() * 2.6 | 0)); 

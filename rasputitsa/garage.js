@@ -1,8 +1,8 @@
 // Гараж: игровые монеты, магазин (цвет, шины, диски, двигатель) и профиль игрока.
 // Всё хранится в этом браузере. Настоящих денег здесь нет.
 import * as THREE from './lib/three.module.js';
-import { kit, makeWheel } from './carmodel.js?v=48';
-import { VEH } from './vehicles.js?v=48';
+import { kit, makeWheel } from './carmodel.js?v=49';
+import { VEH } from './vehicles.js?v=49';
 
 const PAINT = [
   { id: 'stock', n: 'Заводской', p: 0 },
@@ -118,7 +118,7 @@ export function createGarage({ store, ctx, heightAt, best, setVehicle, changed, 
   bg.onclick = () => toggle(true); $('gx').onclick = () => toggle(false);
   const fmt = t => `${t / 60 | 0}:${String(t % 60 | 0).padStart(2, '0')}`, profile = v => { prof.classList.toggle('on', v); document.body.classList.toggle('gar', v); if (!v) { bp.focus({ preventScroll: true }); return; } $('pn').value = G.name; $('pc').textContent = word(G.coins); const R = best(); $('pr').replaceChildren(...(R.length ? R.map(r => el('tr', {}, el('td', { textContent: `${r.map}, ${r.veh}` }), el('td', { textContent: fmt(r.t) }))) : [el('tr', {}, el('td', { textContent: 'Рекордов пока нет. Проедьте любую трассу до конца.' }))])); };
   bp.onclick = () => profile(true); $('px').onclick = () => profile(false); $('pn').oninput = e => { G.name = e.target.value.trim(); save(); chip(); };
-  addEventListener('keydown', e => { if (e.code === 'Escape' || (e.code === 'Enter' && e.target.id === 'pn')) { if (open) toggle(false); else if (prof.classList.contains('on')) profile(false); } });
+  addEventListener('keydown', e => { if (e.code === 'Escape' || (e.code === 'Enter' && e.target.id === 'pn')) { if (open) toggle(false); else if (prof.classList.contains('on')) profile(false); else return; e.stopImmediatePropagation(); } });
   chip();
   const earn = n => { G.coins += n; save(); chip(); return ` +${word(n)}`; }, tgt = new THREE.Vector3();
   return {
