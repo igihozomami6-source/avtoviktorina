@@ -1,10 +1,10 @@
 // Список машин и общие приёмы сборки деталей. Сами модели: carmodel.js (внедорожник) и real.js (по фото настоящих машин).
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { buildSobol } from './real.js?v=60';
-import { buildGazel } from './gazel.js?v=60';
-import { buildNiva } from './niva.js?v=60';
-import { buildVesta } from './vesta.js?v=60';
+import { buildSobol } from './real.js?v=61';
+import { buildGazel } from './gazel.js?v=61';
+import { buildNiva } from './niva.js?v=61';
+import { buildVesta } from './vesta.js?v=61';
 const PI = Math.PI, H = PI / 2;
 // общие приёмы поверх набора деталей
 export function tools(K, mid) {
@@ -37,5 +37,5 @@ export const VEH = {
   sobol: { n: 'Соболь 4×4', d: 'Полный привод, двойная кабина, борт с тентом. Увереннее всех на Эльбрусе', col: '#555b45', build: buildSobol },
   gazel: { n: 'ГАЗель NN', d: 'Бортовая, задний привод: в грязи и на понижайке буксуют два задних колеса', col: '#1a93bd', build: buildGazel },
   niva: { n: 'Лада Нива', d: 'Niva Legend, постоянный полный привод: лёгкая, короткая, мотор скромный', col: '#5e0f1c', build: buildNiva },
-  vesta: { n: 'Лада Веста SW Cross', d: 'Универсал, передний привод: самая быстрая на асфальте, на понижайке буксуют два передних колеса', col: '#6a7486', build: buildVesta }
+  vesta: { n: 'Лада Веста SW Cross', d: 'Универсал, передний привод: самая быстрая на асфальте, на понижайке буксуют два передних колеса', col: '#7f889c', build: buildVesta }
 };

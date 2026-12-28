@@ -1,25 +1,25 @@
 // Lada Vesta SW Cross, передний привод: 4424 × 1785 × 1537, база 2635. По фото заказчика (серо-голубая, чёрная крыша, диски R17).
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { makeDriver } from './driver.js?v=60';
-import { kit, makeWheel } from './carmodel.js?v=60';
-import { tools } from './vehicles.js?v=60';
-import { detail } from './detail.js?v=60';
-import { Shell, rp, circ, ring, strip } from './shell.js?v=60';
-import { roofAd } from './ads.js?v=60';
-import { text } from './gazel.js?v=60';
-import { salon } from './salon.js?v=60';
-import { boat } from './niva.js?v=60';
+import { makeDriver } from './driver.js?v=61';
+import { kit, makeWheel } from './carmodel.js?v=61';
+import { tools } from './vehicles.js?v=61';
+import { detail } from './detail.js?v=61';
+import { Shell, rp, circ, ring, strip } from './shell.js?v=61';
+import { roofAd } from './ads.js?v=61';
+import { text } from './gazel.js?v=61';
+import { salon } from './salon.js?v=61';
+import { boat } from './niva.js?v=61';
 const PI = Math.PI, H = PI / 2, ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, cl = (x, a, b) => Math.min(b, Math.max(a, x)), P = (s, x, y, z) => [s * x, y, z];
 
-export function buildVesta(color = '#6a7486') {
+export function buildVesta(color = '#7f889c') {
   const K = kit(color, 3, .85), { paint, black, rubber, steel, dark, glass, chrome, leather, plastic, dial, lampW, lampR, lampO, revL, lens, refl, add, box, cyl, both, tube } = K;
   paint.roughness = .3; paint.metalness = .35; paint.clearcoat = 1; paint.side = THREE.DoubleSide; paint.shadowSide = THREE.BackSide; leather.color.set('#26282b');
   const M = (c, r, m = 0) => K.dirty(new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, side: THREE.DoubleSide, shadowSide: THREE.BackSide }));
   const sat = M('#1c1e20', .62), brite = M('#d3d7da', .3, .5), gloss = K.dirty(new THREE.MeshPhysicalMaterial({ color: '#08090a', roughness: .2, clearcoat: 1, side: THREE.DoubleSide, shadowSide: THREE.BackSide })), redD = M('#5e0a0d', .2);
   const t = tools(K, [0, .3, -.2]), { mir, line } = t, g = new THREE.Group(), AF = 1.24, AR = -1.395, AY = -.26;
   // выштамповки в форме буквы X на дверях
-  const dent = (z, y) => { let d = 0; for (const [z0, y0, dir, sl, L] of [[.16, .19, 1, .02, .8], [-1.02, .06, -1, .34, .62], [-.62, .2, 1, -.42, .5]]) { const u = (z - z0) * dir; if (u <= 0 || u >= L) continue; const w = .012 + .16 * u, k = Math.abs(y - y0 - sl * u); d = Math.max(d, .013 * ss(w, w * .5, k) * ss(0, .16, u) * ss(L, L * .55, u)); } return d; };
+  const dent = (z, y) => { let d = 0; for (const [z0, y0, dir, sl, L] of [[.16, .19, 1, .02, .8], [-1.02, .06, -1, .34, .62], [-.62, .2, 1, -.42, .5]]) { const u = (z - z0) * dir; if (u <= 0 || u >= L) continue; const w = .012 + .16 * u, k = Math.abs(y - y0 - sl * u); d = Math.max(d, .0085 * ss(w * 1.25, w * .2, k) * ss(0, .3, u) * ss(L, L * .55, u)); } return d; };
   const S = new Shell({
     sil: [[1.85, -.335], [1.99, -.325], [2.06, -.29], [2.09, -.2], [2.104, -.07], [2.104, .05], [2.09, .14], [2.055, .195], [1.98, .232], [1.8, .287], [1.5, .352], [1.28, .397], [1.13, .43], [1.03, .468], [.85, .566], [.6, .703], [.38, .806], [.2, .868], [0, .905], [-.3, .924], [-.7, .918], [-1.2, .886], [-1.62, .84], [-1.88, .802], [-1.975, .77], [-2.03, .69], [-2.12, .53], [-2.185, .425], [-2.24, .345], [-2.265, .2], [-2.272, .04], [-2.31, -.03], [-2.32, -.13], [-2.3, -.245], [-2.24, -.31], [-2.1, -.335], [-1.6, -.34], [-.8, -.34], [0, -.34], [.8, -.34], [1.4, -.34]],
     hw: (z, y) => .882 - Math.max(0, y - .36) * .5 - .02 * ss(.3, .42, y) - Math.max(0, z - 1.25) ** 2 * .13 - Math.max(0, -1.45 - z) ** 2 * .1 - Math.max(0, .0 - y) ** 2 * .18 - dent(z, y),
@@ -41,7 +41,7 @@ export function buildVesta(color = '#6a7486') {
   // ---------- перед
   const LD = p => [p.x * .75 - p.z * .66, p.y], F = (x, y) => LD({ x, y, z: fz(x, y) });
   const lq = rp([[...F(.47, .12), .02], [...F(.49, .185), .02], [...F(.68, .225), .05], [...F(.835, .262), .02], [...F(.835, .19), .03], [...F(.7, .115), .04], [...F(.56, .092), .03]]), lamp = S.take(LD, lq, (p, n) => p.z > 1.5);
-  const xl = [[.8, .085], [.62, .05], [.415, -.03], [.47, -.115], [.56, -.15], [.76, -.15]], xf = S.take('z', strip(xl, .024), front);
+  const xl = [[.8, .085], [.62, .05], [.415, -.03], [.47, -.115], [.56, -.15], [.76, -.15]], xf = S.take('z', strip(xl, .034), front);
   const grl = S.take('z', rp([[-.02, .182, 0], [.455, .172, .02], [.45, .09, .03], [.375, -.03, .03], [.44, -.13, .03], [.44, -.2, .02], [-.02, -.2, 0]]), front);
   const pocket = S.take('z', rp([[.55, -.02, .02], [.79, .015, .03], [.79, -.115, .02], [.6, -.115, .04]]), front);
   const low = S.take('z', [[-.02, -.5], [.95, -.5], [.95, -.18], [.5, -.18], [.44, -.2], [-.02, -.2]], front), trim = low.take('z', strip([[-.02, -.232], [.4, -.232], [.5, -.283], [.74, -.275]], .036)), mouth = low.take('z', rp([[-.02, -.258, 0], [.36, -.258, .02], [.4, -.3, .02], [-.02, -.305, 0]]));
@@ -57,7 +57,7 @@ export function buildVesta(color = '#6a7486') {
     seg(lampW, [[.505, .172], [.68, .207], [.82, .24]], .0055); seg(chrome, [[.53, .108], [.7, .132], [.82, .195]], .006); for (const [x, y] of [[.58, .15], [.65, .16], [.72, .172]]) { const z = fz(x, y) - .03; add(refl, box(.055, .042, .03, .008), s * x, y, z, 0, s * .5); add(lampW, new THREE.SphereGeometry(.013, 12, 8), s * x, y, z + .016); }
     add(lampW, box(.05, .034, .02, .006), s * .66, -.055, fz(.66, -.055) - .012, 0, s * .4); for (const y of [-.02, -.09]) seg(gloss, [[.62, y - .004], [.77, y + .012]], .006, -.006); });
   // ---------- пластик понизу: арки, пороги, нижняя часть дверей
-  put(sat, S.take('x', [[AF - .3, -.6], [AR + .3, -.6], [AR + .3, -.2], [AF - .3, -.2]], (p, n) => n.x > .1 || p.y < -.3), { off: .009, skirt: .014 }); put(brite, X0sil(), { off: .012, skirt: .012 });
+  put(sat, S.take('x', [[AF - .3, -.6], [AR + .3, -.6], [AR + .3, -.2], [AF - .3, -.2]], (p, n) => n.x > .1 || p.y < -.3), { off: .009, skirt: .014 }); put(gloss, X0sil(), { off: .012, skirt: .012 });
   function X0sil() { return S.take('x', strip([[.74, -.188], [-.93, -.188]], .012), sd); }
   for (const z of [AF, AR]) put(sat, S.take('x', ring(z, AY, .362, .435, -.32, PI + .32, 44), (p, n) => n.x > .12), { off: .013, skirt: .045 });
   put(sat, S.take('x', [[AF + .3, -.6], [2.2, -.6], [2.2, -.19], [AF + .3, -.17]], (p, n) => p.z < 1.95 && n.x > .1), { off: .008 });
@@ -68,7 +68,7 @@ export function buildVesta(color = '#6a7486') {
   put(dark, S.take('x', rp([[-1.42, .34, .03], [-1.42, .2, .03], [-1.56, .2, .03], [-1.56, .34, .03]]).map((a, i, l) => strip([a, l[(i + 1) % l.length]], .006)[0]), sd), { off: -.003 });
   mir(s => { for (const [z, y] of [[-.1, .3], [-.92, .33]]) { const x = X(z, y); add(dark, box(.01, .05, .12, .012), s * (x + .001), y, z); add(paint, box(.022, .026, .17, .011), s * (x + .022), y + .004, z); }
     line(black, [P(s, X(.62, .43) - .01, .435, .62), P(s, .92, .47, .6)], .022); add(gloss, box(.2, .125, .11, .042), s * .98, .515, .6, 0, s * .16); add(refl, box(.165, .1, .008, .003), s * .975, .515, .543, 0, s * .16); add(lampO, box(.12, .012, .01, .004), s * .985, .53, .652, 0, s * .16); add(brite, box(.13, .01, .008, .003), s * .985, .518, .654, 0, s * .16);
-    const Q = [.28, .1, -.2, -.6, -1, -1.4, -1.65, -1.8].map((z, i) => { const x = .585 - Math.max(0, -z - 1) * .03, y = (roofS.at('y', x, z)?.p.y ?? .84); return P(s, x, y + (i === 0 || i === 7 ? -.004 : .042), z); }); line(brite, Q, .014); for (const i of [1, 3, 5]) add(sat, box(.025, .045, .07, .006), Q[i][0], Q[i][1] - .024, Q[i][2]);
+    const Q = [.28, .1, -.2, -.6, -1, -1.4, -1.65, -1.8].map((z, i) => { const x = .585 - Math.max(0, -z - 1) * .03, y = (roofS.at('y', x, z)?.p.y ?? .84); return P(s, x, y + (i === 0 || i === 7 ? -.004 : .042), z); }); line(brite, Q, .019); for (const i of [1, 3, 5]) add(sat, box(.025, .045, .07, .006), Q[i][0], Q[i][1] - .024, Q[i][2]);
     for (const z of [AF, AR]) add(dark, new THREE.CylinderGeometry(.375, .375, .34, 30, 1, true, H, PI).rotateX(H), s * .66, AY, z, 0, H); add(rubber, box(.2, .15, .01, .004), s * .74, -.36, AR - .385, .06); add(rubber, box(.2, .15, .01, .004), s * .74, -.36, AF - .385, .06); });
   // ---------- корма
   { const RD = p => [p.x * .75 + p.z * .66, p.y], Rb = (x, y) => RD({ x, y, z: bz(x, y) }), Rs = (z, y) => RD({ x: X(z, y), y, z }), q = rp([[...Rb(.41, .3), .02], [...Rb(.43, .2), .02], [...Rb(.7, .135), .04], [...Rs(-2.0, .155), .03], [...Rs(-1.86, .29), .02], [...Rs(-2.02, .325), .05], [...Rb(.66, .325), .04]]), l = S.take(RD, q, (p, n) => p.z < -1.7);

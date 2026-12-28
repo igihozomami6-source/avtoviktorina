@@ -1,23 +1,23 @@
 import * as THREE from './lib/three.module.js';
-import { ADV } from './adv.js?v=60';
-import { buildTerrain, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=60';
-import { ZH } from './kili_land.js?v=60';
-import { Car, CFGS } from './physics.js?v=60';
-import { buildTrail } from './logs.js?v=60';
-import { buildWinter } from './winter.js?v=60';
-import { buildRepair, createWheels, dent, undent } from './damage.js?v=60';
-import { makeFire } from './fire.js?v=60';
-import { makeWinch } from './winch.js?v=60';
-import { makeWipers } from './wipers.js?v=60';
-import { createBreaks } from './breakoff.js?v=60';
-import { carU, LOW, setWinter } from './carmodel.js?v=60';
-import { VEH } from './vehicles.js?v=60';
-import { buildWorld, U, camp } from './world.js?v=60';
-import { Post } from './post.js?v=60';
-import { createAudio } from './sound.js?v=60';
-import { cfg, grip } from './stock.js?v=60';
-import { turnir } from './turnir/turnir.js?v=60';
-import { createGhost } from './ghost.js?v=60';
+import { ADV } from './adv.js?v=61';
+import { buildTerrain, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=61';
+import { ZH } from './kili_land.js?v=61';
+import { Car, CFGS } from './physics.js?v=61';
+import { buildTrail } from './logs.js?v=61';
+import { buildWinter } from './winter.js?v=61';
+import { buildRepair, createWheels, dent, undent } from './damage.js?v=61';
+import { makeFire } from './fire.js?v=61';
+import { makeWinch } from './winch.js?v=61';
+import { makeWipers } from './wipers.js?v=61';
+import { createBreaks } from './breakoff.js?v=61';
+import { carU, LOW, setWinter } from './carmodel.js?v=61';
+import { VEH } from './vehicles.js?v=61';
+import { buildWorld, U, camp } from './world.js?v=61';
+import { Post } from './post.js?v=61';
+import { createAudio } from './sound.js?v=61';
+import { createGarage } from './garage.js?v=61';
+import { turnir } from './turnir/turnir.js?v=61';
+import { createGhost } from './ghost.js?v=61';
 const $ = i => document.getElementById(i), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('nexen.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('nexen.' + k, JSON.stringify(v)); } catch { } } };
 const touch = matchMedia('(pointer:coarse)').matches && !matchMedia('(pointer:fine)').matches;
@@ -75,7 +75,7 @@ function setVehicle(k) {
   noFire(); const old = car, place = old && { x: old.p[0], z: old.p[2], yaw: yawOf(), safe: old.safe }; if (model) scene.remove(model.group);
   veh = k; store.set('veh', k); model = models[k] ??= VEH[k].build(colorOf(k)); view = model.view; scene.add(model.group);
   const [lx, ly, lz] = view.lamps; spot.position.set(0, ly + .19, lz + .12); spot.target.position.set(0, ly - 1.66, lz + 14); tail.position.set(...view.tail); cone.children.forEach((m, i) => { m.position.set(i ? -lx : lx, ly, lz); m.scale.setScalar(view.beam); }); model.group.add(spot, spot.target, tail, cone); model.lampW.emissiveIntensity = spot.visible ? 5 : .1;
-  car = new Car(T, world.colliders, cfg(CFGS[k], k)); car.tyre = grip(k); if (place) { car.reset(place.x, place.z, place.yaw); car.safe = place.safe; } setTyres(winter); snapCam = true; wheelIcons(); marks(); wip = model.wip ??= makeWipers(model); model.wnc ??= makeWinch(model, k); loadHarm();
+  car = new Car(T, world.colliders, garage.cfg(CFGS[k], k)); car.tyre = garage.grip(k); garage.sync(); if (place) { car.reset(place.x, place.z, place.yaw); car.safe = place.safe; } setTyres(winter); snapCam = true; wheelIcons(); marks(); wip = model.wip ??= makeWipers(model); model.wnc ??= makeWinch(model, k); loadHarm();
 }
 // зимняя резина: надевается у светящихся колёс перед снегом
 let tyres = null, winter = false, // false летние, 'winter' зимние с шипами, 'mud' грязевые
@@ -140,7 +140,7 @@ const now = () => window.__test ? U.uT.value * 1000 : performance.now(); // бо
 const mission = { i: 0, t: 0, on: false, pts: [], t0: 0, pen: 0,
   // часы идут по настоящему времени, на паузе тоже; pen: штраф за ремонт, секунды
   go(back = 0) { this.t0 = now() - back * 1000; this.pen = 0; this.t = back; turnir.start({ track: TRACK, car: veh }); }, clock() { return (now() - this.t0) / 1000 + this.pen; }, fine() { if (this.on && (!MAP.lap || this.run)) { this.pen += 60; this.t = this.clock(); } },
-  async send(t) { const k = ++this.sent, r = await turnir.finish(Math.round(t * 1000)); if (!r || k !== this.sent) return; if (r.ok && r.review) toast(r.text || 'Заезд проверит организатор, потом он появится в таблице', 7); else if (r.ok) toast(`${r.record ? 'Рекорд трассы! ' : r.best ? 'Ваше лучшее время. ' : ''}${r.place ? `Место в турнире: ${r.place}` : 'Время записано в таблицу'}`, 7); else if (r.text) toast(r.text, 6); }, sent: 0,
+  async send(t) { const k = ++this.sent, r = await turnir.finish(Math.round(t * 1000)); if (!r || k !== this.sent) return; if (r.ok && r.review) toast(r.text || 'Заезд проверит организатор, потом он появится в таблице', 7); else if (r.ok) toast(`${r.coins ? '+' + garage.word(r.coins) + '. ' : ''}${r.record ? 'Рекорд трассы! ' : r.best ? 'Ваше лучшее время. ' : ''}${r.place ? `Место в турнире: ${r.place}` : 'Время записано в таблицу'}`, 7); else if (r.text) toast(r.text, 6); }, sent: 0,
   init() { if (MAP.lap) return this.lapInit(); const n = T.roads[0].p.length, P = (name, i) => { i = Math.round(i) % n; const [x, z] = T.roads[0].p[i]; return { name, x, z, i }; }; this.pts = MAP.pts.map(([a, t, b]) => b !== undefined && !MAP.open ? { name: a, x: t, z: b } : P(a, t === 'bridge' ? T.bridgeIdx : t === 'ford' ? T.fordIdx : t ? n * t : 2)); },
   best() { return bestKey(MAP, veh); },
   start() { turnir.cancel(); ghost?.begin(); if (MAP.lap) return this.lapStart(); fixCar(); this.at = undefined; spawn(MAP.start); if (tyres) { setTyres(false); snowWarn = 0; } this.i = 0; this.go(); this.on = true; toast(`${MAP.n}: пройдите ${this.pts.length} точек. Время пошло`); },
@@ -195,6 +195,9 @@ function ghostNote() { const g = ghost?.best; $('gnote').textContent = !ghost?.o
 function ghostBtn() { $('bghost').textContent = ghost?.on ? 'Включён' : 'Выключен'; ghostNote(); } $('bghost').addEventListener('click', () => { ghost?.toggle(); ghostBtn(); });
 $('btime').addEventListener('click', () => act.KeyT()); $('bq').addEventListener('click', () => { store.set('low', !Q.low); location.reload(); }); $('bq').textContent = Q.low ? 'Быстрая' : 'Высокая';
 for (const b of document.querySelectorAll('[data-veh]')) b.addEventListener('click', () => { if (car && b.dataset.veh !== veh) { setVehicle(b.dataset.veh); mission.restart(); } });
+// магазин: покупки и монеты на сервере турнира, цены в garage.js и ceny.json
+const garage = createGarage({ heightAt, toast, broken, cfgs: CFGS, ctx: () => ({ model, veh, car }), racing: () => mission.on, fix: () => { noFire(); fixCar(); audio.wrench(); }, pick: k => { if (k !== veh) { setVehicle(k); mission.restart(); } },
+  changed: { car(c, k) { c.C = garage.cfg(CFGS[k], k); c.tyre = garage.grip(k); mission.restart(); }, wheels() { if (car) setWinter(winter); } } });
 for (const b of document.querySelectorAll('[data-map]')) b.addEventListener('click', () => { if (MAPS[b.dataset.map] === MAP) return; store.set('map', +b.dataset.map); location.reload(); });
 // ---------- звук
 const audio = createAudio({ get: () => ({ car, veh, cam, wx: world?.wx }), map: MAP });
@@ -210,7 +213,7 @@ let snapCam = true, cy = 0, upK = 1, shp = 0; const cp = new THREE.Vector3(), ct
 // из кабины стекло почти прозрачное, снаружи тонировка
 function tint() { if (model.tint === undefined) { model.tint = null; model.group.traverse(o => { if (o.material?.name === 'tint') model.tint = o.material; }); } if (model.tint) model.tint.opacity = camMode === 2 && playing ? .12 : .96; { const v = camMode === 2 && playing, u = model.group.userData; u.drv?.cab(v); u.sal?.show(v); } }
 function camera(d) { tint(); { const fv = (innerWidth < innerHeight ? 66 : 52) + (camMode === 2 && playing ? 16 : 0); if (cam.fov !== fv) { cam.fov = fv; cam.updateProjectionMatrix(); } } orbitKeys(d); const g = model.group, yaw = yawOf(), sp = Math.abs(car.speed);
-  if (!playing) { const a = U.uT.value * .05 + yaw + (view.ma ?? 2.45) + orbX, p = g.position, ds = zoom * view.menu * (innerWidth < innerHeight ? 1.32 : 1); cp.set(p.x + Math.sin(a) * ds, p.y + 1.1 + orbY * 3 + (view.menu - 5.6) * .22, p.z + Math.cos(a) * ds); cp.y = Math.max(cp.y, heightAt(T, cp.x, cp.z) + .7); cam.position.copy(cp); const o = innerWidth > innerHeight * 1.2 ? view.menu * .27 : 0; cam.lookAt(p.x - Math.cos(a) * o, p.y + (innerWidth < innerHeight ? -1.35 * view.menu / 5.6 : view.my), p.z + Math.sin(a) * o); snapCam = true; return; }
+  if (!playing && garage.cam(cam, T, view, yaw, orbX, orbY, zoom)) { snapCam = true; return; } if (!playing) { const a = U.uT.value * .05 + yaw + (view.ma ?? 2.45) + orbX, p = g.position, ds = zoom * view.menu * (innerWidth < innerHeight ? 1.32 : 1); cp.set(p.x + Math.sin(a) * ds, p.y + 1.1 + orbY * 3 + (view.menu - 5.6) * .22, p.z + Math.cos(a) * ds); cp.y = Math.max(cp.y, heightAt(T, cp.x, cp.z) + .7); cam.position.copy(cp); const o = innerWidth > innerHeight * 1.2 ? view.menu * .27 : 0; cam.lookAt(p.x - Math.cos(a) * o, p.y + (innerWidth < innerHeight ? -1.35 * view.menu / 5.6 : view.my), p.z + Math.sin(a) * o); snapCam = true; return; }
   if (camMode === 2) { v1.set(...(g.userData.drv?.eye || view.cab)).applyQuaternion(g.quaternion).add(g.position); cam.position.copy(v1); q1.setFromAxisAngle(v1.set(0, 1, 0), Math.PI + orbX); cam.quaternion.copy(g.quaternion).multiply(q1); cam.rotateX(-(g.userData.drv?.tilt ?? .16) + orbY * .5); return; }
   if ((orbT -= d) < 0 && !drag && sp > 1) { orbX *= 1 - 2 * d; orbY *= 1 - 2 * d; } const bk = car.dir < 0 && car.speed < -1.5 ? 0 : 0; let dy = Math.atan2(Math.sin(yaw + bk - cy), Math.cos(yaw + bk - cy)); if (snapCam) cy = yaw; else { const u = car.rot()[4], k = clamp((u - .25) / .4, 0, 1) * (car.lost() && Math.abs(dy) > 1.2 ? .4 : 1); upK += (k - upK) * Math.min(1, d * (k < upK ? 14 : 2)); cy += dy * Math.min(1, d * 3.1) * upK; }
   const D = zoom * (camMode ? view.D * 1.46 : view.D), H = camMode ? view.H * 1.63 : view.H, a = cy + Math.PI + orbX, el = orbY; v1.set(g.position.x + Math.sin(a) * D * Math.cos(el), g.position.y + H + Math.sin(el) * D, g.position.z + Math.cos(a) * D * Math.cos(el)); v1.y = Math.max(v1.y, heightAt(T, v1.x, v1.z) + .7, v1.x > BRIDGE.x0 && v1.x < BRIDGE.x1 && Math.abs(v1.z - BRIDGE.z) < 3 ? BRIDGE.y + 1.6 : -9, .5); const k = snapCam ? 1 : 1 - Math.exp(-d * 9); cp.x = lerp(cp.x, v1.x, snapCam ? 1 : 1 - Math.exp(-d * 16)); cp.z = lerp(cp.z, v1.z, snapCam ? 1 : 1 - Math.exp(-d * 16)); cp.y = lerp(cp.y, v1.y, k); v1.set(g.position.x + Math.sin(cy) * 2.2, g.position.y + .75 + (view.H - 2.15) * .4, g.position.z + Math.cos(cy) * 2.2); if (snapCam) ct.copy(v1); else ct.lerp(v1, 1 - Math.exp(-d * 14)); snapCam = false; shake = Math.max(shake * (1 - 5 * d), Math.min(.12, car.impact * .1) + car.scrape * .02); { const a = .055 * (1 - Math.exp(-1.6 * shake)); shp += d * 32; const sx = Math.sin(shp * .83 + 1.7) * a * .6, sy = Math.sin(shp) * a; cam.position.copy(cp); cam.lookAt(ct); cam.translateX(sx); cam.translateY(sy); } }
@@ -256,5 +259,5 @@ function frame(d, still) { U.uT.value += d; readInput(); let a = 1; if (!still) 
 // размер меняем только перед отрисовкой: смена размера стирает холст, иначе на один кадр экран станет чёрным
 let sizeUp = false, last = 0, acc = 0, cnt = 0, good = 0; function loop(t) { requestAnimationFrame(loop); const raw = (t - last) / 1000; last = t; if (document.hidden) return; if (sizeUp) { sizeUp = false; resize(); } frame(Math.min(raw, .05));
   if (raw < .2) { acc += raw; if (++cnt >= 45) { const m = acc / cnt * 1000; acc = cnt = 0; if (m > 21 && pr > .5) { pr = Math.max(.5, pr * (m > 32 ? .8 : .9)); good = 0; sizeUp = true; } else if (m < 17.2 && pr < 1) { if (++good > 8 && grow-- > 0) { good = 0; pr = Math.min(1, pr * 1.08); sizeUp = true; } } else good = 0; } } }
-window.__g = { turnir, U, get ghost() { return ghost; }, hud, harm, lampLight, get bits() { return bits; }, fixCar, get repair() { return repair; }, get tyres() { return tyres; }, get blaze() { return blaze; }, get wip() { return wip; }, get loose() { return loose; }, tyreTick, audio, orb: () => [orbX, orbY, zoom], setVehicle, view: () => view, get post() { return post; }, get scene() { return scene; }, drive(sec, v = 26, cb) { const L = T.roads[0].p, n = L.length; for (let t = 0; t < sec; t += 1 / 60) { let i = this.i ?? 4, bd = 1e9, bi = i; for (let k = 0; k < 40; k++) { const q = (i + k) % n, d = Math.hypot(L[q][0] - car.p[0], L[q][1] - car.p[2]); if (d < bd) { bd = d; bi = q; } } this.i = i = bi; const a = L[(i + 14) % n], e0 = Math.atan2(a[0] - car.p[0], a[1] - car.p[2]) - yawOf(), e = Math.atan2(Math.sin(e0), Math.cos(e0)); car.update(1 / 60, { gas: Math.abs(car.speed) * 3.6 < v ? 1 : .1, steer: clamp(e * 2.2, -1, 1) }); world.uploadRuts(car.dirty); world.fences?.(car.broke); syncCar(1); effects(1 / 60); live(1 / 60); harm(1 / 60); world.particles(1 / 60); U.uT.value += 1 / 60; } cy = yawOf(); snapCam = true; for (let k = 0; k < 9; k++) hud(.05); }, get car() { return car; }, get T() { return T; }, get world() { return world; }, get renderer() { return renderer; }, get cam() { return cam; }, model: () => model, live, sync: () => syncCar(1), frame, start, setTime, spawn, mission, inp, K, carU, cam3: (p, t) => { cam.position.set(...p); cam.lookAt(...t); cam.updateMatrixWorld(); sky.position.copy(cam.position); world.kiliTick?.(U.uT.value += .05, .05, car, cam); world.life.tick(U.uT.value, 0, car, cam); world.atmo?.(cam.position.y, U, sky, sun, hemi, scene, preset, preset.si, preset.hi); if (MAP.kili && preset) post.fin.uniforms.uE.value = preset.exp * (1 - .16 * clamp((cam.position.y - ZH[3] + (MAP.ring ? 2 : 12)) / (MAP.ring ? 14 : 37), 0, 1)); world.update(cam, model.group.position.toArray()); post.render(scene, cam, 1); }, camMode: v => { camMode = v; snapCam = true; } };
+window.__g = { turnir, garage, act, U, get ghost() { return ghost; }, hud, harm, lampLight, get bits() { return bits; }, fixCar, get repair() { return repair; }, get tyres() { return tyres; }, get blaze() { return blaze; }, get wip() { return wip; }, get loose() { return loose; }, tyreTick, audio, orb: () => [orbX, orbY, zoom], setVehicle, view: () => view, get post() { return post; }, get scene() { return scene; }, drive(sec, v = 26, cb) { const L = T.roads[0].p, n = L.length; for (let t = 0; t < sec; t += 1 / 60) { let i = this.i ?? 4, bd = 1e9, bi = i; for (let k = 0; k < 40; k++) { const q = (i + k) % n, d = Math.hypot(L[q][0] - car.p[0], L[q][1] - car.p[2]); if (d < bd) { bd = d; bi = q; } } this.i = i = bi; const a = L[(i + 14) % n], e0 = Math.atan2(a[0] - car.p[0], a[1] - car.p[2]) - yawOf(), e = Math.atan2(Math.sin(e0), Math.cos(e0)); car.update(1 / 60, { gas: Math.abs(car.speed) * 3.6 < v ? 1 : .1, steer: clamp(e * 2.2, -1, 1) }); world.uploadRuts(car.dirty); world.fences?.(car.broke); syncCar(1); effects(1 / 60); live(1 / 60); harm(1 / 60); world.particles(1 / 60); U.uT.value += 1 / 60; } cy = yawOf(); snapCam = true; for (let k = 0; k < 9; k++) hud(.05); }, get car() { return car; }, get T() { return T; }, get world() { return world; }, get renderer() { return renderer; }, get cam() { return cam; }, model: () => model, live, sync: () => syncCar(1), frame, start, setTime, spawn, mission, inp, K, carU, cam3: (p, t) => { cam.position.set(...p); cam.lookAt(...t); cam.updateMatrixWorld(); sky.position.copy(cam.position); world.kiliTick?.(U.uT.value += .05, .05, car, cam); world.life.tick(U.uT.value, 0, car, cam); world.atmo?.(cam.position.y, U, sky, sun, hemi, scene, preset, preset.si, preset.hi); if (MAP.kili && preset) post.fin.uniforms.uE.value = preset.exp * (1 - .16 * clamp((cam.position.y - ZH[3] + (MAP.ring ? 2 : 12)) / (MAP.ring ? 14 : 37), 0, 1)); world.update(cam, model.group.position.toArray()); post.render(scene, cam, 1); }, camMode: v => { camMode = v; snapCam = true; } };
 init().catch(e => { console.error(e); $('ltext').textContent = 'Не получилось запустить 3D: ' + e.message + '. Попробуйте открыть в Chrome на компьютере.'; });
