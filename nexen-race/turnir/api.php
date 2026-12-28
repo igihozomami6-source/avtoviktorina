@@ -283,7 +283,7 @@ function handle(string $a, array $in, string $ip): array {
             $own = trim(str($in, 'nick')) !== '';
             $nick = $own ? nick_clean(str($in, 'nick')) : nick_auto();
             hit('reg', $ip);
-            if (q('SELECT 1 FROM users WHERE phone_hash=?', [keyed($phone)])->fetch()) throw new Fail('Этот номер уже зарегистрирован. Войдите с паролем', 'taken');
+            if (q('SELECT 1 FROM users WHERE phone_hash=?', [keyed($phone)])->fetch()) throw new Fail('Пользователь с таким номером уже есть. Войдите с паролем', 'taken');
             if (q('SELECT 1 FROM users WHERE nick_key=?', [nick_key($nick)])->fetch()) throw new Fail('Этот ник уже занят, придумайте другой', 'nick');
             $hash = password_hash($pass, PASSWORD_DEFAULT);
             try {

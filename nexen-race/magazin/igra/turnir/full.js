@@ -57,8 +57,8 @@ async function doEnter() {
   return new Promise(done => {
     const leave = u => { d.close(); done(u); };
     let phone = '';
-    const show = mode => {
-      const reg = mode === 'reg', err = el('p', { className: 'tn-err', role: 'alert' });
+    const show = (mode, note = '') => {
+      const reg = mode === 'reg', err = el('p', { className: 'tn-err', role: 'alert' }, note);
       const fPhone = el('input', { id: 'tn-phone', type: 'tel', name: 'phone', inputMode: 'tel', autocomplete: 'username', placeholder: '+7 900 000-00-00', value: phone, required: true, on: { input: () => { const end = fPhone.selectionStart === fPhone.value.length; if (end && !fPhone.back) fPhone.value = phoneView(fPhone.value); phone = fPhone.value; }, keydown: e => { fPhone.back = e.key === 'Backspace'; }, blur: () => { phone = fPhone.value = phoneView(fPhone.value); } } });
       const fPass = el('input', { id: 'tn-pass', type: 'password', name: 'password', autocomplete: reg ? 'new-password' : 'current-password', required: true });
       const eye = el('button', { type: 'button', className: 'tn-eye', 'aria-pressed': 'false', on: { click: () => { const s = fPass.type === 'password'; fPass.type = s ? 'text' : 'password'; eye.textContent = s ? 'Скрыть' : 'Показать'; eye.setAttribute('aria-pressed', s); } } }, 'Показать');
@@ -77,6 +77,7 @@ async function doEnter() {
         go.disabled = true; err.textContent = ''; form.setAttribute('aria-busy', 'true');
         const r = await call(reg ? 'register' : 'login', reg ? { phone, pass: fPass.value, nick: fNick.value, consent: true } : { phone, pass: fPass.value });
         go.disabled = false; form.removeAttribute('aria-busy');
+        if (r.kind === 'taken') return show('in', r.text); // номер уже набран, остаётся пароль
         if (!r.ok) return bad(r.text, r.kind);
         known = true; setUser(r.user);
         if (reg && !fNick.value.trim()) return hello();
