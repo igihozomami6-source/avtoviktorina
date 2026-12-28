@@ -41,3 +41,4 @@
 .tn-foot form{display:flex;flex-wrap:wrap;gap:8px;width:100%}.tn-dialog .tn-foot form input{flex:1 1 180px;width:auto;height:44px}.tn-foot .tn-err{flex-basis:100%}
 @media(max-height:500px){.tn-dialog.tn-table{overflow:auto}.tn-table[open]{display:block}.tn-list{overflow:visible}}
 @media(prefers-reduced-motion:reduce){.tn-list{transition:none}}
+.tn-top{display:flex;justify-content:space-between;align-items:center;gap:12px}

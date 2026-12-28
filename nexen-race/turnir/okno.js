@@ -20,7 +20,16 @@
     key: i => [...m.keys()][i] ?? null, get length() { return m.size; },
   };
   // картинки в изоляции считаются чужими: без этой пометки их нельзя читать и отдавать в WebGL
-  const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
-  Object.defineProperty(HTMLImageElement.prototype, 'src', { ...src, set(v) { if (this.crossOrigin === null) this.crossOrigin = 'anonymous'; src.set.call(this, v); } });
+  const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src'), put = (im, v) => { if (im.crossOrigin === null) im.crossOrigin = 'anonymous'; src.set.call(im, v); };
+  // изолированное окно браузер не кэширует и качал бы картинки заново при каждой смене трассы,
+  // поэтому их отдаёт страница-хозяин; не ответила за две минуты, качаем сами
+  const waits = new Map(), here = new URL('.', location.href).href; let n = 0;
+  addEventListener('message', e => { const d = e.data; if (e.source !== window.parent || d?.igra !== 1 || !waits.has(d.id)) return; waits.get(d.id)(d.r); waits.delete(d.id); });
+  const file = f => new Promise(ok => { const id = 'f' + ++n; waits.set(id, ok); setTimeout(() => { if (waits.delete(id)) ok(null); }, 120000); window.parent.postMessage({ igra: 1, m: 'file', a: [f], id }, '*'); });
+  Object.defineProperty(HTMLImageElement.prototype, 'src', { ...src, set(v) {
+    let f = null; if (all.files) try { const u = new URL(v, location.href).href; if (u.startsWith(here)) f = /^(tex\/[\w-]+\.(?:jpg|png))(?:\?v=\d+)?$/.exec(u.slice(here.length))?.[1]; } catch { /* странный адрес отдаём как есть */ }
+    if (!f) return put(this, v);
+    file(f).then(b => { if (!(b instanceof Blob)) return put(this, v); const u = URL.createObjectURL(b), free = () => URL.revokeObjectURL(u); this.addEventListener('load', free, { once: true }); this.addEventListener('error', free, { once: true }); put(this, u); });
+  } });
   Object.defineProperty(window, 'localStorage', { value: box, configurable: true });
 })();

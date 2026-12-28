@@ -9,10 +9,10 @@ let demo = null, user = null, known = false, shop = null;
 // ---------- связь
 const OFF = { ok: false, kind: 'net', text: 'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз' };
 const wait = ms => new Promise(r => setTimeout(r, ms));
-async function call(a, body = {}, { tries = 1, limit = 12000 } = {}) {
+async function call(a, body = {}, { tries = 1, limit = 12000, stop } = {}) {
   if (demo) return keep(await demo.call(a, body));
   for (let i = 0; i < tries; i++) {
-    if (i) await wait(700 * i);
+    if (i) { await wait(Math.min(700 * i, 4000)); if (stop?.()) break; }
     try {
       const r = await fetch(new URL('api.php?a=' + a, BASE), { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'Content-Type': 'application/json', 'X-Turnir': '1' }, body: JSON.stringify(body), signal: AbortSignal.timeout?.(limit) });
       const j = await r.json().catch(() => null);
@@ -53,8 +53,9 @@ function enter() { return entering ??= doEnter().finally(() => { entering = null
 async function doEnter() {
   await me(); if (user) return user;
   const d = await sheet('tn-enter', 'Вход в турнир');
-  d.addEventListener('cancel', e => e.preventDefault());
+  // Esc и «Назад» на Android закрывают окно сами: вернуть false, иначе вход больше не откроется
   return new Promise(done => {
+    d.addEventListener('close', () => done(user ?? false));
     const leave = u => { d.close(); done(u); };
     let phone = '';
     const show = (mode, note = '') => {
@@ -83,7 +84,7 @@ async function doEnter() {
         if (reg && !fNick.value.trim()) return hello();
         leave(user);
       } } },
-        el('h2', {}, reg ? 'Регистрация' : 'Вход'),
+        el('div', { className: 'tn-top' }, el('h2', {}, reg ? 'Регистрация' : 'Вход'), el('button', { type: 'button', className: 'tn-text', on: { click: () => d.close() } }, 'Закрыть')),
         demoNote(),
         el('label', { htmlFor: 'tn-phone' }, 'Телефон'), fPhone,
         el('label', { htmlFor: 'tn-pass' }, 'Пароль', reg ? el('small', {}, ' от 8 знаков') : null), el('div', { className: 'tn-pass' }, fPass, eye),
@@ -103,6 +104,8 @@ async function doEnter() {
 
 // ---------- заезд. Запросы идут строго по очереди, игра их не ждёт
 let chain = Promise.resolve(), run = null;
+// обрыв связи посреди заезда не должен его губить: пробуем, пока заезд идёт, а после финиша ещё минуту
+const long = my => ({ tries: 90, limit: 5000, stop: () => my.off || Date.now() > my.end });
 const later = f => chain = chain.then(f, f).catch(e => { console.error(e); return OFF; });
 const turnir = {
   get user() { return user; },
@@ -118,14 +121,15 @@ const turnir = {
   drift(n) { const my = run; if (!my || !user) return Promise.resolve({ ok: false, kind: 'auth', text: 'Нет заезда', got: 0 }); return later(() => my.id && !my.off ? call('drift', { run: my.id, n: Math.round(n) }, { limit: 5000 }) : { ok: false, kind: 'net', text: 'Нет заезда', got: 0 }); },
   pay(n) { return call('pay', { n: Math.round(n) }); },
   async logout() { this.cancel(); const r = await call('logout'); if (r.ok) setUser(null); return r.ok; },
-  start({ track, car }) { this.cancel(); const my = run = { track, car, id: null, err: null, off: false }; if (!user) return; later(async () => { if (my.off) return; const r = await call('start', { track, car }, { tries: 3, limit: 5000 }); if (r.ok) my.id = r.run; else my.err = r; }); },
-  mark(i) { const my = run; if (my) later(() => my.id && call('mark', { run: my.id, i }, { tries: 3, limit: 5000 })); },
+  start({ track, car }) { this.cancel(); const my = run = { track, car, id: null, err: null, off: false, end: Infinity }; if (!user) return; later(async () => { if (my.off) return; const r = await call('start', { track, car }, long(my)); if (r.ok) my.id = r.run; else my.err = r; }); },
+  mark(i) { const my = run; if (my) later(() => my.id && call('mark', { run: my.id, i }, long(my))); },
   finish(ms) {
     const my = run; run = null;
     if (!my || !user) return Promise.resolve({ ok: false, kind: 'auth', text: 'Время не записано: вы не вошли' });
+    my.end = Date.now() + 60000;
     return later(async () => {
       if (!my.id) return { ok: false, kind: my.err?.kind ?? 'net', text: my.err && my.err.kind !== 'net' ? my.err.text : 'Время не записано: на старте не было связи' };
-      const r = await call('finish', { run: my.id, ms }, { tries: 4, limit: 6000 });
+      const r = await call('finish', { run: my.id, ms }, long(my));
       return r.ok && r.review ? { ...r, text: 'Время записано, его проверит организатор' } : r;
     });
   },

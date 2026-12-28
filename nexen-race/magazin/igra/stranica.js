@@ -10,13 +10,15 @@ const now = () => ({ user: nick(), demo: turnir.demo, shop: turnir.shop });
 const nick = () => turnir.user ? { nick: turnir.user.nick } : null;
 const can = {
   me: async () => { await turnir.me(); return nick(); },
-  enter: async () => { await turnir.enter(); return nick(); },
+  enter: async () => await turnir.enter() === false ? { closed: true } : nick(),
   logout: () => turnir.logout(),
   table: async t => { await turnir.table(TRACK.includes(t) ? t : 'elbrus'); return null; },
   start: o => { if (TRACK.includes(o?.track) && CAR.includes(o?.car)) turnir.start({ track: o.track, car: o.car }); },
   mark: i => { if (Number.isInteger(i) && i > 0 && i < 200) turnir.mark(i); },
   finish: ms => Number.isFinite(ms) && ms > 0 ? turnir.finish(ms) : { ok: false, text: 'Время не записано' },
   cancel: () => turnir.cancel(),
+  // изолированное окно ничего не кэширует, поэтому картинки игры берёт эта страница, у неё кэш есть
+  file: async f => { if (typeof f !== 'string' || !/^tex\/[\w-]+\.(?:jpg|png)$/.test(f)) return null; const r = await fetch('game/' + f); return r.ok ? r.blob() : null; },
   buy: k => typeof k === 'string' && k.length < 60 ? turnir.buy(k) : BAD,
   fit: (c, set) => CAR.includes(c) && set && typeof set === 'object' ? turnir.fit(c, set) : BAD,
   drift: n => Number.isInteger(n) && n >= 1 && n <= 50 ? turnir.drift(n) : BAD,
@@ -44,7 +46,7 @@ function open() {
   win = document.createElement('iframe'); win.id = 'okno'; win.title = 'Гонка nexen29.ru';
   win.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
   win.allow = 'fullscreen *; autoplay *; gamepad *; screen-wake-lock *';
-  win.name = 'igra:' + JSON.stringify({ ...now(), store });
+  win.name = 'igra:' + JSON.stringify({ ...now(), store, files: 1 });
   win.src = 'game/index.html'; win.addEventListener('load', () => { if (!win) return; turnir.cancel(); say(now()); win.focus(); });
   document.body.append(win); document.body.classList.add('igra');
 }
@@ -57,6 +59,6 @@ addEventListener('popstate', () => {
   backT = performance.now(); history.pushState({ igra: 1 }, ''); win.focus();
   $('nazad').hidden = false; clearTimeout(hintT); hintT = setTimeout(() => { $('nazad').hidden = true; }, 3500);
 });
-$('igrat').addEventListener('click', async () => { await turnir.me(); if (!turnir.user) await turnir.enter(); if (win) return; history.pushState({ igra: 1 }, ''); open(); });
+$('igrat').addEventListener('click', async () => { await turnir.me(); if (!turnir.user && await turnir.enter() === false) return; if (win) return; history.pushState({ igra: 1 }, ''); open(); });
 $('tabl').addEventListener('click', () => turnir.table());
 turnir.me().then(who);
