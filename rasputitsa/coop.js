@@ -1,12 +1,12 @@
 // Игра вдвоём по ссылке: машина друга на той же трассе, столкновения машин, общие колеи и поваленные деревья.
 // Каждый считает свою машину сам, машина друга досчитывается вперёд на время задержки, удар делится между обеими по массам.
 import * as THREE from './lib/three.module.js';
-import { connect } from './net.js?v=42';
-import { MAPS, MAP, heightAt, deformAt, surfaceAt, stamp } from './terrain.js?v=42';
-import { CFGS } from './physics.js?v=42';
-import { VEH } from './vehicles.js?v=42';
-import { carU } from './carmodel.js?v=42';
-import { dent, undent, createWheels } from './damage.js?v=42';
+import { connect } from './net.js?v=43';
+import { MAPS, MAP, heightAt, deformAt, surfaceAt, stamp } from './terrain.js?v=43';
+import { CFGS } from './physics.js?v=43';
+import { VEH } from './vehicles.js?v=43';
+import { carU } from './carmodel.js?v=43';
+import { dent, undent, createWheels } from './damage.js?v=43';
 const HOME = 'https://igihozomami6-source.github.io/avtoviktorina/rasputitsa/', DT = 1 / 240, $ = i => document.getElementById(i);
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mad = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const num = (x, m = 1e4) => Number.isFinite(x) ? clamp(x, -m, m) : 0, vec = (a, n, m) => Array.from({ length: n }, (_, i) => num(a?.[i], m)), rd = (x, k = 1000) => Math.round(x * k) / k;
@@ -83,6 +83,7 @@ export function createCoop(X) {
       else if (o.t === 'hit') { const { car } = ctx(), t = performance.now(); if (!solid() || t - F.hitAt < 400) return; const j = vec(o.j, 3, 40 * car.C.mass), r = vec(o.r, 3, 6), wj = toL(car.rot(), j), cr = cross(r, wj), I = car.C.I; const dv = Math.hypot(...j) / car.C.mass; if (dv > 30) return; for (let i = 0; i < 3; i++) car.v[i] += j[i] / car.C.mass; const dw = toW(car.R, cr.map((x, i) => x / I[i])); for (let i = 0; i < 3; i++) car.w[i] = clamp(car.w[i] + dw[i], -9, 9); F.hitAt = t; F.v = vec(o.v, 3, 90); F.w = vec(o.w, 3, 9); bang(car, num(o.eq, 60), r, wj.map(x => x / (Math.hypot(...wj) || 1))); }
       else if (o.t === 'dent') { const h = { sev: clamp(num(o.sev), 0, 1), at: vec(o.at, 3, 6), dir: vec(o.dir, 3, 1) }; (F.dents ??= []).push(h); if (F.dents.length > 40) F.dents.shift(); if (F.model) { dent(F.model, h, F.C); F.model.dented = true; } if (F.live) { const d = far(); if (d < 60) audio.crash(clamp((.2 + h.sev) * 10 / (10 + d), .05, .7), false); } }
       else if (o.t === 'bits') { F.bits = okIds(o.ids); F.skip.clear(); }
+      else if (o.t === 'fence') { const x = num(o.x), z = num(o.z), { car, world } = ctx(), f = car.grid.get(Math.floor(x / 8) * 1000 + Math.floor(z / 8))?.find(c => c.fence && !c.off && Math.hypot(c.fence.x - x, c.fence.z - z) < .3)?.fence; if (!f) return; f.off = f.mate = true; for (const q of f.c) q.off = true; f.dir = vec(o.dir, 2, 1); f.v = num(o.v, 40); car.broke.push(f); if (LOG.length < 80) LOG.push(o); }
       else if (o.t === 'tree') { const x = num(o.x), z = num(o.z), c = ctx().car.grid.get(Math.floor(x / 8) * 1000 + Math.floor(z / 8))?.find(c => c.tree && !c.off && Math.hypot(c.x - x, c.z - z) < .4); if (!c) return; if (!o.crack) c.off = true; else if (c.tree.hits) return; else { c.tree.hits = 1; c.tree.ht = performance.now() / 1000; } ctx().car.felled.push({ c, dir: vec(o.dir, 2, 1), v: num(o.v, 40), y: num(o.y), heavy: !!o.heavy, crack: !!o.crack, mate: true }); if (LOG.length < 80) LOG.push(o); }
       else if (o.t === 'map' && MAPS[o.map] && o.map >= 3 && o.map !== idx) go(o.map | 0, num(o.at, 1e15), `${nm()} выбрал трассу: ${MAPS[o.map | 0].n}. Переезжаем`); } };
   const turn = ([x, y, z, w], o, t) => { const [a, b, c] = o.map(k => k * t * .5), q = [x + a * w + b * z - c * y, y + b * w + c * x - a * z, z + c * w + a * y - b * x, w - a * x - b * y - c * z], l = 1 / Math.hypot(...q); return q.map(k => k * l); };
@@ -118,7 +119,7 @@ export function createCoop(X) {
     step, get on() { return !!F; }, get mate() { return F; }, get room() { return room; }, get net() { return net; },
     // до отрисовки: поставить машину друга, разослать своё
     frame(a, d) {
-      const { car } = ctx(); if (net && F) { net.state(state); for (const h of car.felled) if (!h.mate && !h.told) { h.told = true; const o = { t: 'tree', x: rd(h.c.x), z: rd(h.c.z), dir: h.dir.map(x => rd(x)), v: rd(h.v, 10), y: rd(h.y), heavy: !!h.heavy, crack: !!h.crack }; if (LOG.length < 80) LOG.push(o); net.send(o); } for (const h of car.hurts) net.send({ t: 'dent', sev: rd(h.sev), at: h.at.map(x => rd(x)), dir: h.dir.map(x => rd(x)) }); }
+      const { car } = ctx(); if (net && F) { net.state(state); for (const h of car.felled) if (!h.mate && !h.told) { h.told = true; const o = { t: 'tree', x: rd(h.c.x), z: rd(h.c.z), dir: h.dir.map(x => rd(x)), v: rd(h.v, 10), y: rd(h.y), heavy: !!h.heavy, crack: !!h.crack }; if (LOG.length < 80) LOG.push(o); net.send(o); } for (const f of car.broke) if (!f.mate) { const o = { t: 'fence', x: rd(f.x), z: rd(f.z), dir: f.dir.map(x => rd(x)), v: rd(f.v || 3, 10) }; if (LOG.length < 80) LOG.push(o); net.send(o); } for (const h of car.hurts) net.send({ t: 'dent', sev: rd(h.sev), at: h.at.map(x => rd(x)), dir: h.dir.map(x => rd(x)) }); }
       if (net && F) { const k = lost().join(); if (k !== O.bits) { O.bits = k; net.send({ t: 'bits', ids: lost() }); } } strip();
       audio.mate?.(solid() ? { veh: F.veh, rpm: F.rpm, thr: F.thr, p: F.p } : null);
       const m = F?.model; if (!m) { label.hidden = true; return; } const g = m.group, vis = F.live && F.on; g.visible = vis; if (!vis) { label.hidden = true; return; }

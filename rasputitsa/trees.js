@@ -1,7 +1,7 @@
 // Деревья под ударом: тяжёлая машина ломает сразу, лёгкая сперва надламывает. Ствол рвётся у бампера и падает по ходу удара.
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { heightAt } from './terrain.js?v=42';
+import { heightAt } from './terrain.js?v=43';
 const V = THREE.Vector3, UP = new V(0, 1, 0), rnd = Math.random, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), CAP = 48;
 const tint = (g, f) => { const p = g.attributes.position, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) c.set(f(p.getX(i), p.getY(i), p.getZ(i), i), i * 3); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; };
 // щепа: пучок острых лучин разной длины, радиус 1, основание в нуле; up - насколько торчит середина
@@ -26,7 +26,7 @@ export function buildTrees(T, scene, out, woodM, colliders, low) {
     const m = Math.round((low ? 26 : 95) * clamp(h / 1.5, .5, 1.6)); for (let i = 0; i < m; i++) { const b = .7 + rnd() * .7; out.emit(x + (rnd() - .5) * h * .8, y + .2 + rnd() * h, z + (rnd() - .5) * h * .8, dir[0] * sp * rnd() * .8 + (rnd() - .5) * 3, .6 + rnd() * 3, dir[1] * sp * rnd() * .8 + (rnd() - .5) * 3, .05 + rnd() * .08, c[0] * b, c[1] * b, c[2] * b, .95, 1.6 + rnd() * 2, 1.6 + rnd()); } };
   const pose = (t, th, px, py, pz) => { const q = new THREE.Quaternion().setFromAxisAngle(t.ax, th); M.makeTranslation(px, py, pz).multiply(new THREE.Matrix4().makeRotationFromQuaternion(q)).multiply(new THREE.Matrix4().makeTranslation(-t.x, -(t.y - .12), -t.z)).multiply(t.m0); t.m = M.toArray(); t.th = th; return q; };
   return {
-    ev, act,
+    ev, act, chip,
     tick(d, car) {
       ev.length = 0;
       for (const h of car.felled.splice(0)) { const t = h.c.tree, k = out.kinds[t.v], r = h.c.r; t.m0 ??= new THREE.Matrix4().fromArray(t.m); const dir = h.dir, l = Math.hypot(...dir) || 1; dir[0] /= l; dir[1] /= l;

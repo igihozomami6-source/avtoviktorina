@@ -1,21 +1,21 @@
 import * as THREE from './lib/three.module.js';
-import { buildTerrain, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=42';
-import { ZH } from './kili_land.js?v=42';
-import { Car, CFGS } from './physics.js?v=42';
-import { buildTrail } from './logs.js?v=42';
-import { buildWinter } from './winter.js?v=42';
-import { buildRepair, createWheels, dent, undent } from './damage.js?v=42';
-import { makeFire } from './fire.js?v=42';
-import { makeWinch } from './winch.js?v=42';
-import { makeWipers } from './wipers.js?v=42';
-import { createBreaks } from './breakoff.js?v=42';
-import { carU, LOW, setWinter } from './carmodel.js?v=42';
-import { VEH } from './vehicles.js?v=42';
-import { buildWorld, U, camp } from './world.js?v=42';
-import { Post } from './post.js?v=42';
-import { createAudio } from './sound.js?v=42';
-import { createGarage } from './garage.js?v=42';
-import { createCoop, roomMap } from './coop.js?v=42';
+import { buildTerrain, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=43';
+import { ZH } from './kili_land.js?v=43';
+import { Car, CFGS } from './physics.js?v=43';
+import { buildTrail } from './logs.js?v=43';
+import { buildWinter } from './winter.js?v=43';
+import { buildRepair, createWheels, dent, undent } from './damage.js?v=43';
+import { makeFire } from './fire.js?v=43';
+import { makeWinch } from './winch.js?v=43';
+import { makeWipers } from './wipers.js?v=43';
+import { createBreaks } from './breakoff.js?v=43';
+import { carU, LOW, setWinter } from './carmodel.js?v=43';
+import { VEH } from './vehicles.js?v=43';
+import { buildWorld, U, camp } from './world.js?v=43';
+import { Post } from './post.js?v=43';
+import { createAudio } from './sound.js?v=43';
+import { createGarage } from './garage.js?v=43';
+import { createCoop, roomMap } from './coop.js?v=43';
 const $ = i => document.getElementById(i), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('rasputitsa.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('rasputitsa.' + k, JSON.stringify(v)); } catch { } } };
 const touch = matchMedia('(pointer:coarse)').matches && !matchMedia('(pointer:fine)').matches;
@@ -212,6 +212,7 @@ let emT = 0;
 function live(d) { if (MAP.stones && !live.st) { const L = T.roads[0].p, q = L[MAP.stones[0] * L.length - 8 | 0]; if (Math.hypot(q[0] - car.p[0], q[1] - car.p[2]) < 12) { live.st = 1; toast(MAP.eve ? 'Гранитные глыбы. Сбавьте ход и едьте прямо по камням' : MAP.den ? 'Валуны ручья. Сбавьте ход и едьте прямо по камням' : MAP.kos ? 'Гранитные валуны. Сбавьте ход и едьте прямо по камням' : MAP.aco ? car.lowRange ? 'Каменный завал. Едьте медленно, прямо по камням' : 'Каменный завал. Включите понижайку и едьте медленно' : car.lowRange ? 'Каменная река. Едьте медленно, прямо по камням' : 'Каменная река. Включите понижайку и едьте медленно', 6); } }
   if (T.logs) { const L = T.roads[0].p; T.logs.forEach((q, i) => { if ((live.lg ||= {})[i]) return; const p = L[q.i - 70]; if (Math.hypot(p[0] - car.p[0], p[1] - car.p[2]) < 9) { live.lg[i] = 1; toast('Впереди брёвна через ручей. Едьте шагом: быстрее 20 км/ч они раскатываются', 5); } }); }
   if (T.jumps) { let up = true; for (const w of car.wh) if (w.contact) up = false; if (up && car.R[4] > .6) live.air = (live.air || 0) + d; else { if (live.air > .35 && T.jumps.some(j => Math.hypot(T.roads[0].p[j][0] - car.p[0], T.roads[0].p[j][1] - car.p[2]) < 45)) toast('Полёт ' + live.air.toFixed(1).replace('.', ',') + ' с', 2.5); live.air = 0; } }
+  world.fenceTick?.(d); for (const e of world.fenceEv || []) { audio.timber(e, car.p); shake = Math.max(shake, .3 / (1 + Math.hypot(e.x - car.p[0], e.z - car.p[2]) * .1)); }
   world.felling.tick(d, car); for (const e of world.felling.ev) { audio.timber(e, car.p); if (e.t === 'crack') { shake = Math.max(shake, .7); if (!live.told) { live.told = 1; toast('Дерево надломилось. Отъедьте и ударьте ещё раз'); } } else if (e.t === 'land') shake = Math.max(shake, Math.min(.8, 9 * e.r / (1 + Math.hypot(e.x - car.p[0], e.z - car.p[2]) * .12))); }
   for (const e of world.life.tick(U.uT.value, d, car, cam)) { if (e.t === 'kill') { audio.splat(Math.min(1, .3 + e.L * .45 + e.m / 1500), .5 + e.L); audio.cry(e); if (Math.abs(car.speed) > 1) { wip?.blood(clamp(.04 + e.L * (.3 + e.m / 700), .04, .8)); if (e.m > 150) car.hurt(Math.min(.22, e.m / car.C.mass * Math.abs(car.speed) * .03), [(Math.random() - .5) * car.C.half[0], .1, (car.speed > 0 ? 1 : -1) * car.C.half[2] + car.C.cz], [0, 0, car.speed > 0 ? -1 : 1], Math.abs(car.speed)); } shake = Math.max(shake, Math.min(1, .3 + e.m / 900)); } else if (e.t === 'tear') audio.tear(); else if (e.t === 'crush') { audio.splat(e.v * .6, .8); shake = Math.max(shake, .25); }
     else if (e.t === 'rage') { audio.cry(e); if (!live.r) { live.r = 1; toast(`${{ elephant: 'Слон', hippo: 'Бегемот', buffalo: 'Буйвол', moose: 'Лось', bear: 'Медведь', yak: 'Як' }[e.k] || 'Зверь'} разозлился и бросается на машину. Уезжайте!`, 5); } }

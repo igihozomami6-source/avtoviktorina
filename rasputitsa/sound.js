@@ -48,7 +48,7 @@ export function createAudio({ get, map }) {
   const wet = !map.kili; let V = null, loops = {}, cur = null, G = null, SL = null;
   const A = { c: null, on: false, spool: 0, bt: 0, pthr: 0, n: 0, lastGear: 1, hist: {},
     // считается заранее, до первого нажатия, чтобы «Поехали» не подвисало
-    prep(k) { const E = ENGINES[k] || ENGINES.suv; loops[k] ??= E.at.map(r => [engineLoop(E, r, 0), engineLoop(E, r, 1)]); if (!G) { G = {}; for (const t in COUNT) G[t] = Array.from({ length: COUNT[t] }, () => GRAINS[t](rnd)); SL = slush(); } import('./voices.js?v=42').then(m => { V = m.VOICES; if (this.c) this.decode(); }).catch(() => {}); },
+    prep(k) { const E = ENGINES[k] || ENGINES.suv; loops[k] ??= E.at.map(r => [engineLoop(E, r, 0), engineLoop(E, r, 1)]); if (!G) { G = {}; for (const t in COUNT) G[t] = Array.from({ length: COUNT[t] }, () => GRAINS[t](rnd)); SL = slush(); } import('./voices.js?v=43').then(m => { V = m.VOICES; if (this.c) this.decode(); }).catch(() => {}); },
     buf(a) { const b = this.c.createBuffer(1, a.length, SR); b.copyToChannel(a, 0); return b; },
     decode() { if (this.vo || !V) return; this.vo = {}; for (const k in V) { const s = atob(V[k]), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); const p = this.c.decodeAudioData(u.buffer, b => { this.vo[k] = b; }, () => {}); p?.catch?.(() => {}); } },
     init(c) { this.c = c; const g = this.g = c.createGain(), cp = c.createDynamicsCompressor(); cp.threshold.value = -14; cp.knee.value = 10; cp.ratio.value = 5; cp.attack.value = .004; cp.release.value = .18; g.connect(cp).connect(c.destination); g.gain.value = 0;
@@ -98,6 +98,9 @@ export function createAudio({ get, map }) {
     splat(v, wet = 1) { if (!this.c || !this.on) return; for (let i = 0, n = Math.round(1 + wet * 4); i < n; i++) this.grain(i % 2 ? 'suck' : 'splat', v * Math.max(.15, .7 - i * .1), .7, noise() * .4, i * .045); this.thump(v * .8); },
     // дерево: треск волокон, скрип падения, удар кроны о землю
     timber(e, p) { if (!this.c || !this.on) return; const D = Math.hypot(e.x - p[0], e.z - p[2]), v = clamp(9 / (D + 4), .15, 1), big = clamp(e.r / .3, .4, 1.6); if (e.t === 'land') { this.thump(v * big); this.hiss2(900, .5 * v, .9, .5); this.hiss2(2600, .3 * v, 1.3, .4); for (let i = 0; i < 6; i++) this.grain('knock', .35 * v, .6 + rnd() * .5, noise() * .5, i * .05 + rnd() * .04); return; }
+      if (e.t === 'clang') { this.thump(.7 * v); for (let i = 0; i < 6; i++) this.grain('knock', (.7 - i * .09) * v, 3.2 + rnd() * 1.8, noise() * .4, i * .03 + rnd() * .02); this.hiss2(5200, .3 * v, .5, .8); return; }
+      if (e.t === 'thud') { this.thump(.8 * v); return; }
+      if (e.t === 'rubble') { this.thump(.7 * v); for (let i = 0; i < 9; i++) this.grain('clod', (.7 - i * .05) * v, .8 + rnd() * .7, noise() * .4, i * .035 + rnd() * .03); this.hiss2(1100, .3 * v, .5, .5); return; }
       if (e.t === 'snap') { for (let i = 0; i < 7; i++) { this.grain('knock', (.55 - i * .05) * v * (e.r > .1 ? 1 : .6), 2.1 + rnd() * 1.6, noise() * .4, i * .016 + rnd() * .012); this.grain('peb', .4 * v * rnd(), 1 + rnd() * .7, noise() * .5, .02 + i * .02); } this.hiss2(3200, .3 * v, .25, .6); return; }
       const n = e.t === 'crack' ? 6 : 17; this.thump(.6 * big); for (let i = 0; i < n; i++) { const t = i < 5 ? i * .018 : .1 + (i - 5) ** 1.5 * .035 + rnd() * .03; this.grain('knock', (i < 5 ? .8 : .4) * v * (.6 + rnd() * .6), (1.5 + rnd() * 1.6) / Math.sqrt(big), noise() * .4, t); this.grain('peb', .5 * v * rnd(), .5 + rnd() * .4, noise() * .5, t + .004); } this.hiss2(1900, .45 * v, .22, .7); },
     tear() { if (!this.c || !this.on) return; this.grain('splat', .34, .8, noise() * .4); this.grain('suck', .3, 1.2, noise() * .4, .03); },

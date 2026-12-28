@@ -1,6 +1,6 @@
 // Физика внедорожника: твёрдое тело с 6 степенями свободы, 4 независимых колеса,
 // раздатка и блокировки, скольжение шин, продавливание грунта, вода, лебёдка, столкновения.
-import { HALF, WATER, BRIDGE, heightAt, deformAt, surfaceAt, stamp, inRiver, onBridge, brookAt } from './terrain.js?v=42';
+import { HALF, WATER, BRIDGE, heightAt, deformAt, surfaceAt, stamp, inRiver, onBridge, brookAt } from './terrain.js?v=43';
 const G = 9.81, DT = 1 / 240;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 // Машины: размеры, масса, подвеска, мотор. Колёса: x + влево, z + вперёд, сначала передняя ось
@@ -71,7 +71,7 @@ export class Car {
     this.wh = C.wheels.map((a, i) => ({ i, x: a[0], z: a[1], om: 0, ang: 0, comp: 0, pc: .1, N: 0, slip: 0, sx: 0, sy: 0, steer: 0, contact: false, surf: { key: 'dirt', mu: .6, sink: 0 }, cp: [0, 0, 0], depth: 0, water: 0, mu: 0, grip: 0, N0: C.mass * G / C.wheels.length, fy: 0, hp: 1, off: false }));
     this.gear = 1; this.rpm = 800; this.shift = 0; this.lowRange = false; this.lock = false; this.steer = 0; this.thr = 0; this.brk = 0; this.acc = 0; this.n = 0;
     this.winter = false; this.winch = null; this.speed = 0; this.dirty = []; this.water = 0; this.impact = 0; this.dir = 1; this.flood = 0; this.stalled = 0; this.scrape = 0; this.tm = 0;
-    this.dmg = 0; this.hurts = []; this.ht = -999; this.peak = { hit: 0, drop: 0, body: 0 }; this.grid = new Map(); for (const c of colliders) this.addCollider(c); this.R = new Float64Array(9);
+    this.dmg = 0; this.hurts = []; this.ht = this.fh = -999; this.peak = { hit: 0, drop: 0, body: 0 }; this.grid = new Map(); for (const c of colliders) this.addCollider(c); this.R = new Float64Array(9);
   }
   addCollider(c) { const r = c.r + 5; for (let i = Math.floor((c.x - r) / 8); i <= Math.floor((c.x + r) / 8); i++) for (let j = Math.floor((c.z - r) / 8); j <= Math.floor((c.z + r) / 8); j++) { const k = i * 1000 + j; if (!this.grid.has(k)) this.grid.set(k, []); this.grid.get(k).push(c); } }
   // поломки: sev 0..1 портит кузов и мотор, wheel - номер колеса, которому досталось, wd - сколько здоровья оно теряет (1 и больше: оторвало)
@@ -209,7 +209,9 @@ export class Car {
       const qx = clamp(l[0], -hx, hx), qz = clamp(l[2], -hz, hz); let dx = qx - l[0], dz = qz - l[2], dd = Math.hypot(dx, dz), pen;
       if (dd > 1e-4) { if (dd > rr) continue; pen = rr - dd; dx /= dd; dz /= dd; } else { const ax = hx - Math.abs(l[0]), az = hz - Math.abs(l[2]); if (ax < az) { dx = -Math.sign(l[0]) || 1; dz = 0; pen = ax + rr; } else { dx = 0; dz = -Math.sign(l[2]) || 1; pen = az + rr; } }
       let n = this.toW([dx, 0, dz]); n[1] = 0; const nl = Math.hypot(n[0], n[2]) || 1; n = [n[0] / nl, 0, n[2] / nl]; const r = this.toW([qx, .05, qz + C.cz]), vc = this.velAt(r), vn = vc[0] * n[0] + vc[2] * n[2];
-      if (c.fence && vn < -1.4) { c.fence.off = true; for (const q of c.fence.c) q.off = true; c.fence.dir = [-n[0], -n[2]]; this.broke.push(c.fence); for (let i = 0; i < 3; i++) v[i] *= 1 - .12 / ms; this.impact = Math.max(this.impact, .5); continue; }
+      // ограда: от удара или долгого нажима разваливается, машине достаётся немного
+      if (c.fence) { const f = c.fence, need = (f.min || 1.4) / Math.sqrt(Math.max(1, ms * .6)); if (this.thr > .5 && f.min < 3) f.push += DT; if (vn < -need || f.push > .5) { f.off = true; for (const q of f.c) q.off = true; const hv = Math.hypot(v[0], v[2]); f.dir = hv > .5 ? [v[0] / hv, v[2] / hv] : [-n[0], -n[2]]; f.v = Math.max(hv, 1.5); this.broke.push(f); const k = 1 - Math.min(.22, (f.kg || 60) * 1.6 / C.mass); v[0] *= k; v[2] *= k; this.impact = Math.max(this.impact, .5);
+        if (vn < -2.5 && !(this.n - this.fh < 110)) { this.fh = this.n; this.hurt(Math.min(.04, .008 + (-vn - 2.5) * .0026 * (f.hard || 1)) / Math.sqrt(Math.max(1, ms)), [qx, .05, qz + C.cz], [dx, 0, dz], -vn); } continue; } }
       // дерево: тяжёлая машина валит с первого удара или просто толкая, лёгкая сперва надламывает
       if (c.small) { if (-vn > 1 || this.thr > .3 && -vn > .15) { c.off = true; this.felled.push({ c, dir: [-n[0], -n[2]], v: -vn, y: this.p[1] - .1 }); const k = 1 - Math.min(.1, 70 * c.r / .15 / C.mass); v[0] *= k; v[2] *= k; this.impact = Math.max(this.impact, .22); } continue; } // тонкое деревце не держит никого
       if (c.tree && c.r < 1.2) { const t = c.tree, heavy = C.mass > 5000, now = performance.now() / 1000; if (heavy && this.thr > .5) t.push = (t.push || 0) + DT;

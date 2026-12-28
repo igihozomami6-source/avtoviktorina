@@ -1,16 +1,17 @@
 // «Килиманджаро»: деревья поясов, ворота парка, хижины, указатели, ледники, море облаков, знак на вершине и погода по высоте.
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { N, CELL, HALF, SIZE, FORD, MAP, groundH, noise, fbm, smooth, rimAt } from './terrain.js?v=42';
-import { CLOUD, ZH } from './kili_land.js?v=42';
-import { kosPlan, buildKos, kosTrees, gumKinds, KOS_KEY } from './kosciuszko.js?v=42';
-import { vinPlan, buildVin, VIN_KEY } from './vinson.js?v=42';
-import { evePlan, buildEve, eveTrees, EVE_KEY } from './everest.js?v=42';
-import { denPlan, buildDen, denTrees, DEN_KEY } from './denali.js?v=42';
-import { ringPlan, buildRing, ringTrees } from './ring.js?v=42';
-import { summitFlags } from './flags.js?v=42';
-import { elbPlan, buildElb } from './elbrus.js?v=42';
-import { acoPlan, buildAco, ACO_KEY } from './aconcagua.js?v=42';
+import { N, CELL, HALF, SIZE, FORD, MAP, groundH, noise, fbm, smooth, rimAt } from './terrain.js?v=43';
+import { CLOUD, ZH } from './kili_land.js?v=43';
+import { kosPlan, buildKos, kosTrees, gumKinds, KOS_KEY } from './kosciuszko.js?v=43';
+import { vinPlan, buildVin, VIN_KEY } from './vinson.js?v=43';
+import { evePlan, buildEve, eveTrees, EVE_KEY } from './everest.js?v=43';
+import { denPlan, buildDen, denTrees, DEN_KEY } from './denali.js?v=43';
+import { ringPlan, buildRing, ringTrees } from './ring.js?v=43';
+import { createFences } from './fences.js?v=43';
+import { summitFlags } from './flags.js?v=43';
+import { elbPlan, buildElb } from './elbrus.js?v=43';
+import { acoPlan, buildAco, ACO_KEY } from './aconcagua.js?v=43';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
 let plan;
 // место у дороги: доля пути, отступ вбок (плюс - слева), разворот лицом к дороге
@@ -96,6 +97,7 @@ function boardTex(w, h, lines, bg = '#33271b', ink = '#e9a01f') { // строк�
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 export function buildKiliWorld(T, X) {
   const { scene, Q, stat, bx, log, rnd, RDat, Zat, rockG, rockM, hT, out } = X, P = plan, S = P.S, side = new THREE.MeshStandardMaterial({ color: '#2b2118', roughness: .9 }), addS = (m, far = 300) => { m.castShadow = m.receiveShadow = true; m.userData.far = far; if (!m.isInstancedMesh) m.geometry.computeBoundingSphere(); m.updateMatrixWorld(); m.boundingSphere0 = 0; const b = (m.isInstancedMesh ? (m.computeBoundingSphere(), m.boundingSphere) : m.geometry.boundingSphere).clone(); if (!m.isInstancedMesh) { b.applyMatrix4(m.matrixWorld); m.userData.sph = b; } scene.add(m); stat.push(m); return m; };
+  const FN = X.fence = createFences(T, scene, out, addS, { rockG, rockM, low: Q.low });
   // доска с надписью: центр, разворот, крен
   const board = (w, h, lines, x, y, z, ry, rz = 0, d = .06, bg, ink) => { const f = new THREE.MeshStandardMaterial({ map: boardTex(w, h, lines, bg, ink), roughness: .82 }), m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [side, side, side, side, f, f]); m.position.set(x, y, z); m.rotation.set(0, ry, rz); m.castShadow = m.receiveShadow = true; m.frustumCulled = true; scene.add(m); return m; };
   const post = (x, z, h, r = .08, sh = 1) => { const y = groundH(T, x, z); log(r, h, x, y + h / 2 - .4, z, (rnd() - .5) * .03, rnd() * 6, (rnd() - .5) * .03, sh); out.colliders.push({ x, z, r: r + .06, y0: y - 1, y1: y + h }); return y; };
@@ -152,4 +154,8 @@ export function buildKiliWorld(T, X) {
   out.atmo = (y, U, sky, sun, hemi, scene, p, si, hi) => { if (out.halo) out.halo.value = Math.min(1, si / 5.6) * (1 - .8 * smooth(372, 384, y) * smooth(420, 404, y)); const [a, b, t] = mixK(KEY, y), k = p.lit, tint = p.fogK || [1.4, 1.4, 1.42], set = (c, i) => { c1.set(a[i]).lerp(c2.set(b[i]), t); c1.r *= tint[0]; c1.g *= tint[1]; c1.b *= tint[2]; c.copy(c1); }; scene.fog.density = lerp(a[1], b[1], t); set(scene.fog.color, 2); scene.background.copy(scene.fog.color); const s = sky.material.uniforms; set(s.a.value, 3); set(s.b.value, 4); s.c.value.copy(scene.fog.color); sun.intensity = si * lerp(a[5], b[5], t); hemi.intensity = hi * lerp(a[6], b[6], t); set(cu.uFog.value, 2); cu.uTop.value.setRGB(1.15 * tint[0], 1.14 * tint[1], 1.12 * tint[2]); cu.uBot.value.setRGB(.42 * tint[0], .5 * tint[1], .64 * tint[2]); out.snow.uK.value = MAP.vin ? .22 + 1.1 * smooth(362, 384, y) * smooth(424, 404, y) + .3 * smooth(480, 520, y) : smooth(ZH[3] - 11, ZH[3] + 34, y) * (MAP.aco && y > 428 && y < 482 ? 1.15 : MAP.eve ? .5 + .7 * smooth(735, 760, y) : MAP.den ? .5 + .75 * smooth(528, 546, y) * smooth(574, 558, y) : .75); out.snowM.visible = y > ZH[3] - 16; cu.uK.value = MAP.elb ? smooth(CLOUD - 26, CLOUD + 14, y) : 1; out.snow.uC.value.setRGB(.8 * tint[0], .82 * tint[1], .85 * tint[2]); };
   out.kiliTick = (t, d, car, cam) => { cu.uT.value = t; if (out.massif) out.massif.visible = cam.position.y < CLOUD + 2; if (out.lakeN) out.lakeN.offset.set(t * .006, t * .004); out.acoTick?.(t, d, cam);  };
   if (MAP.ring) { out.snowT = cu.uT; buildRing(T, X, { S, P, board, post, addS, wallI }); }
+  // деревянные заборы в долинах: [от, до, отступ, вид, краски]
+  const GREY = ['#8d8377', '#a3988a', '#978c7e', '#857b6f'], RAW = ['#8a6a48', '#a98558', '#9a774e', '#b08f63'], DARK = ['#5f4c39', '#75604a', '#6a5541', '#806a52'];
+  for (const [t0, t1, o, k, c] of MAP.ring || MAP.vin ? [] : MAP.eve ? [[.052, .0605, 8.2, 'poles', DARK], [.0705, .078, -8.2, 'poles', DARK], [.246, .253, 8.2, 'boards', DARK]] : MAP.den ? [[.011, .0185, 8.4, 'poles', GREY], [.0225, .031, -8.4, 'poles', GREY], [.052, .06, 8.4, 'poles', GREY]] : MAP.kos ? [[.019, .04, 7.8, 'boards', GREY], [.026, .047, -7.8, 'boards', GREY], [.1, .125, 7.8, 'boards', GREY]] : MAP.aco ? [[.0135, .023, 8, 'poles', RAW], [.018, .029, -8, 'poles', RAW], [.043, .052, 8, 'poles', RAW]] : MAP.elb ? [[.013, .027, 8, 'poles', RAW], [.021, .036, -8, 'boards', RAW], [.06, .074, 8, 'poles', RAW]] : [[.022, .034, 8.2, 'poles', DARK], [.027, .04, -8.2, 'poles', DARK], [.284, .2965, 7.6, 'picket', GREY], [.3035, .315, -7.6, 'picket', GREY]]) FN.run(S, RDat, t0, t1, o, k, c);
+  FN.end();
 }
