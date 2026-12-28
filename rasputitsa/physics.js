@@ -1,6 +1,6 @@
 // Физика внедорожника: твёрдое тело с 6 степенями свободы, 4 независимых колеса,
 // раздатка и блокировки, скольжение шин, продавливание грунта, вода, лебёдка, столкновения.
-import { HALF, WATER, BRIDGE, heightAt, deformAt, surfaceAt, stamp, inRiver, onBridge, brookAt } from './terrain.js?v=38';
+import { HALF, WATER, BRIDGE, heightAt, deformAt, surfaceAt, stamp, inRiver, onBridge, brookAt } from './terrain.js?v=39';
 const G = 9.81, DT = 1 / 240;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 // Машины: размеры, масса, подвеска, мотор. Колёса: x + влево, z + вперёд, сначала передняя ось
@@ -211,6 +211,7 @@ export class Car {
       let n = this.toW([dx, 0, dz]); n[1] = 0; const nl = Math.hypot(n[0], n[2]) || 1; n = [n[0] / nl, 0, n[2] / nl]; const r = this.toW([qx, .05, qz + C.cz]), vc = this.velAt(r), vn = vc[0] * n[0] + vc[2] * n[2];
       if (c.fence && vn < -1.4) { c.fence.off = true; for (const q of c.fence.c) q.off = true; c.fence.dir = [-n[0], -n[2]]; this.broke.push(c.fence); for (let i = 0; i < 3; i++) v[i] *= 1 - .12 / ms; this.impact = Math.max(this.impact, .5); continue; }
       // дерево: тяжёлая машина валит с первого удара или просто толкая, лёгкая сперва надламывает
+      if (c.small) { if (-vn > 1 || this.thr > .3 && -vn > .15) { c.off = true; this.felled.push({ c, dir: [-n[0], -n[2]], v: -vn, y: this.p[1] - .1 }); const k = 1 - Math.min(.1, 70 * c.r / .15 / C.mass); v[0] *= k; v[2] *= k; this.impact = Math.max(this.impact, .22); } continue; } // тонкое деревце не держит никого
       if (c.tree && c.r < 1.2) { const t = c.tree, heavy = C.mass > 5000, now = performance.now() / 1000; if (heavy && this.thr > .5) t.push = (t.push || 0) + DT;
         if (-vn > (heavy ? 1.6 : 3) || t.push > .7) { const fell = heavy || c.r < .17 || (t.hits && now - t.ht > .6);
           if (fell) { c.off = true; const dv = Math.min(-vn * .55, 15000 * (c.r / .3) ** 2 / C.mass); this.felled.push({ c, dir: [-n[0], -n[2]], v: -vn, y: this.p[1] - .1, heavy }); v[0] += n[0] * dv; v[2] += n[2] * dv; if (-vn > 5 && this.n - this.ht > 40) { this.ht = this.n; this.hurt(Math.min(.3, (-vn - 5) * .035 * Math.min(1, c.r / .3)) * (heavy ? .25 : 1), [qx, .05, qz + C.cz], [dx, 0, dz], -vn); } this.impact = Math.max(this.impact, clamp(-vn / 7, .35, 1)); continue; }
