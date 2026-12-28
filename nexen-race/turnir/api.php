@@ -155,7 +155,9 @@ function hit(string $what, string $who): void {
 function now_ms(): int { return (int)round(microtime(true) * 1000); }
 function set_cookie(string $v, int $exp): void {
     $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
-    setcookie('turnir', $v, ['expires' => $exp, 'path' => '/', 'secure' => $https, 'httponly' => true, 'samesite' => 'Lax']);
+    // папка игры: вход не уходит остальному сайту, если игра живёт в папке магазина
+    $dir = rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? '/', 2), '/.') . '/';
+    setcookie('turnir', $v, ['expires' => $exp, 'path' => $dir, 'secure' => $https, 'httponly' => true, 'samesite' => 'Lax']);
 }
 function session_new(int $uid): void {
     $t = bin2hex(random_bytes(32));
