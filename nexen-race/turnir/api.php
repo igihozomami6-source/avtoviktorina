@@ -45,7 +45,7 @@ function config(): array {
             'key_phone' => bin2hex(random_bytes(32)),
             'key_hash' => bin2hex(random_bytes(32)),
             // marks: сколько отметок на трассе без финиша; min_ms: быстрее этого проехать нельзя
-            'tracks' => ['elbrus' => ['marks' => 15, 'min_ms' => 330000], 'ring' => ['marks' => 11, 'min_ms' => 270000], 'arh' => ['marks' => 13, 'min_ms' => 240000]],
+            'tracks' => ['elbrus' => ['marks' => 15, 'min_ms' => 330000], 'ring' => ['marks' => 11, 'min_ms' => 230000], 'arh' => ['marks' => 13, 'min_ms' => 240000]],
         ];
         $tmp = $f . '.' . bin2hex(random_bytes(4));
         file_put_contents($tmp, "<?php\nreturn " . var_export($new, true) . ";\n");
@@ -308,6 +308,14 @@ function award(string $run, bool $record): int {
     return $n;
 }
 
+// ---------- страница результатов nexen29.ru/rezultaty/. Открыта всем: только ник, машины, места и время
+function car_bests(string $track, array $ids): array {
+    if (!$ids) return [];
+    $out = [];
+    foreach (q("SELECT user_id, car, MIN(ms) ms FROM runs WHERE track=? AND status='ok' AND user_id IN (" . implode(',', array_map('intval', $ids)) . ') GROUP BY user_id, car', [$track]) as $r) $out[$r['user_id']][$r['car']] = (int)$r['ms'];
+    return $out;
+}
+
 function track_of(array $in): string {
     $t = $in['track'] ?? '';
     if (!is_string($t) || !isset(config()['tracks'][$t])) throw new Fail('Нет такой трассы');
@@ -561,6 +569,26 @@ function handle(string $a, array $in, string $ip): array {
             $b = best($uid, $r['track']);
             return ['ms' => $ms, 'review' => false, 'best' => $b, 'place' => place($r['track'], $b), 'record' => $was === null || $ms < $was, 'coins' => $got ?: (int)q('SELECT coins FROM runs WHERE id=?', [$r['id']])->fetchColumn(), 'shop' => shop($uid)];
 
+        case 'stats': // вся трасса: у каждого лучшее время на каждой машине
+            $t = track_of($in);
+            $rows = q("SELECT u.id, u.nick, MIN(r.ms) ms, r.finished FROM runs r JOIN users u ON u.id=r.user_id WHERE r.track=? AND r.status='ok' GROUP BY r.user_id ORDER BY ms, r.finished LIMIT 200", [$t])->fetchAll();
+            $cars = car_bests($t, array_column($rows, 'id'));
+            $out = [];
+            foreach ($rows as $i => $r) $out[] = ['place' => $i && $r['ms'] === $rows[$i - 1]['ms'] ? $out[$i - 1]['place'] : $i + 1, 'nick' => $r['nick'], 'best' => (object)($cars[$r['id']] ?? [])];
+            return ['rows' => $out, 'total' => (int)q("SELECT COUNT(DISTINCT user_id) FROM runs WHERE track=? AND status='ok'", [$t])->fetchColumn()];
+
+        case 'find': // по нику или его части
+            $k = nick_key(str($in, 'nick'));
+            if ($k === '') return ['rows' => []];
+            $like = '%' . addcslashes($k, '%_\\') . '%';
+            $us = q("SELECT id, nick FROM users u WHERE nick_key LIKE ? ESCAPE '\\' AND EXISTS(SELECT 1 FROM runs r WHERE r.user_id=u.id AND r.status='ok') ORDER BY nick_key<>?, length(nick_key), nick_key LIMIT 20", [$like, $k])->fetchAll();
+            $out = [];
+            foreach ($us as $u) $out[$u['id']] = ['nick' => $u['nick'], 'tracks' => []];
+            foreach (array_keys(config()['tracks']) as $t)
+                foreach (car_bests($t, array_keys($out)) as $id => $b)
+                    $out[$id]['tracks'][$t] = ['place' => place($t, min($b)), 'best' => $b, 'runs' => (int)q("SELECT COUNT(*) FROM runs WHERE user_id=? AND track=? AND status='ok'", [$id, $t])->fetchColumn()];
+            return ['rows' => array_values(array_map(fn($p) => ['tracks' => (object)$p['tracks']] + $p, $out))];
+
         case 'table':
             $t = track_of($in);
             $c = isset($in['car']) && $in['car'] !== '' ? car_of($in) : null;
@@ -569,6 +597,8 @@ function handle(string $a, array $in, string $ip): array {
             // в SQLite при MIN() остальные столбцы берутся из той же строки, что и минимум
             $rows = q("SELECT u.id, u.nick, r.car, MIN(r.ms) ms, r.finished FROM runs r JOIN users u ON u.id=r.user_id
                        WHERE r.track=? AND r.status='ok'$w GROUP BY r.user_id ORDER BY ms, r.finished LIMIT 100", $a)->fetchAll();
+            $more = [];
+            if (!$c) foreach (q("SELECT user_id, car, MIN(ms) ms FROM runs WHERE track=? AND status='ok' GROUP BY user_id, car ORDER BY ms", [$t]) as $m) $more[$m['user_id']][] = $m;
             $u = user(false);
             $out = [];
             $me = null;
@@ -579,6 +609,9 @@ function handle(string $a, array $in, string $ip): array {
                 $row = ['place' => $pl, 'nick' => $r['nick'], 'car' => $r['car'], 'ms' => (int)$r['ms'], 'me' => $mine];
                 if ($mine) $me = $row;
                 $out[] = $row;
+                // без выбора машины под лучшим временем идут лучшие на остальных машинах, место и ник пишем один раз
+                foreach ($more[$r['id']] ?? [] as $m)
+                    if ($m['car'] !== $r['car']) $out[] = ['place' => '', 'nick' => '', 'car' => $m['car'], 'ms' => (int)$m['ms'], 'me' => $mine];
             }
             if ($u && !$me) {
                 $r = q("SELECT car, MIN(ms) ms FROM runs r WHERE track=? AND status='ok'$w AND user_id=?", array_merge($a, [$u['id']]))->fetch();
