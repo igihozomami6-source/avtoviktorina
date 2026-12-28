@@ -40,7 +40,7 @@ export class Plane {
     // обледенение: облако и мороз
     const wet = e.cloud(P.y) * ss(2, -2, e.temp) * ss(-28, -14, e.temp); this.icing = wet > .3; if (this.icing) this.ice = Math.min(1, this.ice + wet * h / 55); if (this.boots) { this.bootT += h; if (this.bootT > 4) { this.bootT = 0; this.ice = Math.max(.03, this.ice * .35); } }
     // подъёмная сила со срывом
-    const f1 = cl(this.flap / 18, 0, 1), f2 = cl((this.flap - 18) / 24, 0, 1), cl0 = .35 + .55 * f1 + .5 * f2, aS = (13.4 + .4 * f1 + .4 * f2) * D * (1 - .24 * this.ice), a0 = 5.2; this.aStall = aS;
+    const f1 = cl(this.flap / 18, 0, 1), f2 = cl((this.flap - 18) / 24, 0, 1), cl0 = .35 + .38 * f1 + .67 * f2, aS = (13.4 + .4 * f1 + .4 * f2) * D * (1 - .24 * this.ice), a0 = 5.2; this.aStall = aS;
     const wash = cl(Tsum / (qd * A.S + 2500), -.1, .6), st = ss(aS, aS + 5 * D, al), stn = ss(-12 * D, -17 * D, al); let CL = cl0 + a0 * al; CL = lerp(CL, .9 * Math.sin(2 * al) + .35, st); CL = lerp(CL, -.6, stn); CL *= 1 + .16 * wash; this.CL = CL; const hb = cl((agl + 1.2) / A.b, .05, 2), ge = 33 * hb ** 1.5 / (1 + 33 * hb ** 1.5);
     const CD = .030 + .0374 * ge * CL * CL + .016 * f1 + .055 * f2 + .017 * gd + .03 * this.ice + st * .28 + Math.abs(be) * .12 + (this.contacts > 1 && this.rev > 0 ? .05 : 0), spoil = this.contacts > 1 && this.lever < .06 ? .45 : 1; // интерцепторы на пробеге
     // рули

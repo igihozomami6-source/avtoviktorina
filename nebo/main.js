@@ -1,17 +1,17 @@
 import * as THREE from './lib/three.module.js';
-import { U, Post, skyDome, noiseTex, precip } from './sky.js?v=10';
-import { World, PORTS } from './world.js?v=10';
-import { Plane, ils, L410, KMH } from './physics.js?v=10';
-import { buildPlane, animPlane } from './plane.js?v=10';
-import { buildCockpit, drawPanel, animCockpit } from './cabin.js?v=10';
-import { MISSIONS, weather } from './missions.js?v=10';
-import { applyWx } from './scene.js?v=10';
-import { Stage, airliner, heli } from './stage.js?v=10';
-import { seated, loadHeads } from './human.js?v=10';
-import { Audio3 } from './audio.js?v=10';
-import { copilot } from './copilot.js?v=10';
-import { simple } from './simple.js?v=10';
-import { Beacons, route } from './beacons.js?v=10';
+import { U, Post, skyDome, noiseTex, precip } from './sky.js?v=11';
+import { World, PORTS } from './world.js?v=11';
+import { Plane, ils, L410, KMH } from './physics.js?v=11';
+import { buildPlane, animPlane } from './plane.js?v=11';
+import { buildCockpit, drawPanel, animCockpit } from './cabin.js?v=11';
+import { MISSIONS, weather } from './missions.js?v=11';
+import { applyWx } from './scene.js?v=11';
+import { Stage, airliner, heli } from './stage.js?v=11';
+import { seated, loadHeads } from './human.js?v=11';
+import { Audio3 } from './audio.js?v=11';
+import { copilot } from './copilot.js?v=11';
+import { simple } from './simple.js?v=11';
+import { Beacons, route } from './beacons.js?v=11';
 const $ = i => document.getElementById(i), D = Math.PI / 180, cl = (x, a, b) => Math.min(b, Math.max(a, x)), T = !!window.__test, V3 = THREE.Vector3, touch = matchMedia('(pointer:coarse)').matches || new URLSearchParams(location.search).has('touch');
 const LS = { get(k, d) { try { const v = localStorage.getItem('nebo.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('nebo.' + k, JSON.stringify(v)); } catch { } } };
 const opt = { ctl: LS.get('ctl', 0), get assist() { return this.ctl < 2; }, fail: LS.get('stall', true), inv: LS.get('inv', false), low: LS.get('low', touch), snd: LS.get('snd', true) }; document.body.classList.toggle('touch', touch);
@@ -87,7 +87,7 @@ const cp = new V3(), ct = new V3(), cu = new V3(), q1 = new THREE.Quaternion(), 
 function camera(dt) { const p = P.pos, st = G.st; let inside = false; PM.fus.visible = true; CK.g.visible = false; G.look = Math.max(0, (G.look || 0) - dt); if (st === 'menu' || st === 'load' || st === 'unload' || st === 'wait' || st === 'res' && !P.dead) { G.ct = (G.ct || 0) + dt; const s = G.w.stand, a0 = -s.hdg * D, a = a0 - (st === 'menu' ? 2.5 : 2.0) + Math.sin(G.ct * .11) * .2 + (st === 'unload' ? .15 : 0) + G.yaw, r = (st === 'menu' ? 17 : 14.5) * (W < H ? 1.5 : 1) * cl(G.zoom, .6, 1.6), h = 3.2 + (st === 'menu' ? .2 : .6) + Math.max(0, G.pit - .12) * 12; cp.set(p.x - Math.sin(a) * r * -1, s.h + h, p.z - Math.cos(a) * r * -1); cp.set(p.x + Math.sin(a - Math.PI) * -r, s.h + h, p.z + Math.cos(a - Math.PI) * -r); ct.set(p.x, s.h + 1.7, p.z); if (st === 'load' || st === 'unload') { ct.set(-3.6, 1.35, .3); stage.root.localToWorld(ct); cp.x += ct.x - p.x; cp.z += ct.z - p.z; } if (st === 'menu' && W > 1080) { cu.subVectors(ct, cp).cross(new V3(0, 1, 0)).normalize(); ct.addScaledVector(cu, 0); } cam.fov = W < H ? 58 : 44; cam.near = .5; cam.up.set(0, 1, 0); if (st === 'unload' && stage.shot) { const q = stage.shot; cp.set(...q.p); ct.set(...q.l); stage.root.localToWorld(cp); stage.root.localToWorld(ct); cam.fov = q.fov * (W < H ? 1.35 : 1); cam.near = .15; } cam.position.copy(cp); cam.lookAt(ct); }
   else if (G.cam === 0 && !P.dead) { inside = true; PM.fus.visible = false; CK.g.visible = true; cam.near = .1; cam.fov = (W < H ? 86 : 66) * cl(G.zoom, .35, 1.1); cp.copy(CK.eye).applyQuaternion(P.q).add(p); if (!G.look) { G.yaw *= 1 - Math.min(1, dt * 3); G.pit += (.12 - G.pit) * Math.min(1, dt * 3); } q1.setFromEuler(e1.set(-.20 - (G.pit - .12), G.yaw, 0, 'YXZ')); cam.quaternion.copy(P.q).multiply(q1); cam.position.copy(cp); }
   else { const hd = P.vel.lengthSq() > 30 ? Math.atan2(P.vel.x, -P.vel.z) : P.hdg * D; if (!sm.init) { sm.h = hd; sm.init = true; } let dh = ((hd - sm.h + Math.PI * 3) % (Math.PI * 2)) - Math.PI; sm.h += dh * Math.min(1, dt * 2.6); if (G.st === 'to' && G.insp && (P.lever > .03 || G.ap || P.vel.lengthSq() > 2)) { G.insp = 0; G.zoom = 1; G.look = 0; G.hint(); } const I = G.iv = lerp(G.iv || 0, G.insp ? 1 : 0, Math.min(1, dt * 2.2));
-    if (G.insp && !G.turned) G.yaw += dt * .10; if (!G.insp && !G.look) { G.yaw = Math.atan2(Math.sin(G.yaw), Math.cos(G.yaw)); G.yaw *= 1 - Math.min(1, dt * 1.7); G.pit += (.12 - G.pit) * Math.min(1, dt * 1.7); } G.zs = lerp(G.zs || 1, G.zoom, Math.min(1, dt * 9)); const a = sm.h + G.yaw, r = 27 * (W < H ? 1.35 : 1) * Math.max(G.zs, .46), pt = G.pit + .03 * (1 - I) - cl(P.vel.y / Math.max(P.tas || 1, 20), -.25, .25) * .7; cp.set(p.x - Math.sin(a) * r * Math.cos(pt), p.y + lerp(2.6, .2, I) + Math.sin(pt) * r, p.z + Math.cos(a) * r * Math.cos(pt)); cp.y = Math.max(cp.y, G.w.H(cp.x, cp.z) + lerp(1.2, .35, I)); cam.near = .4; cam.fov = 2 * Math.atan(Math.tan((W < H ? 66 : 52) * D / 2) * Math.min(1, G.zs / .46)) / D; cam.up.set(0, 1, 0); cam.position.copy(cp); cam.lookAt(p.x, p.y + lerp(2.2, .55, I), p.z); }
+    if (G.insp && !G.turned) G.yaw += dt * .10; if (!G.insp && !G.look) { G.yaw = Math.atan2(Math.sin(G.yaw), Math.cos(G.yaw)); G.yaw *= 1 - Math.min(1, dt * 1.7); G.pit += (.12 - G.pit) * Math.min(1, dt * 1.7); } G.zs = lerp(G.zs || 1, G.zoom, Math.min(1, dt * 9)); sm.th = lerp(sm.th || 0, P.contacts || G.insp ? 0 : cl(P.pitch - .03, -.2, .2), Math.min(1, dt * 1.1)); const a = sm.h + G.yaw + sm.th * 1.5, r = 27 * (W < H ? 1.35 : 1) * Math.max(G.zs, .46), pt = G.pit + .03 * (1 - I); cp.set(p.x - Math.sin(a) * r * Math.cos(pt), p.y + lerp(2.6, .2, I) + Math.sin(pt) * r, p.z + Math.cos(a) * r * Math.cos(pt)); cp.y = Math.max(cp.y, G.w.H(cp.x, cp.z) + lerp(1.2, .35, I)); cam.near = .4; cam.fov = 2 * Math.atan(Math.tan((W < H ? 66 : 52) * D / 2) * Math.min(1, G.zs / .46)) / D; cam.up.set(0, 1, 0); cam.position.copy(cp); cam.lookAt(p.x, p.y + lerp(2.2, .55, I), p.z); }
   if (G.shake > 0) { G.shake *= Math.exp(-dt * 4); if (G.shake < .01) G.shake = 0; cam.position.y += (Math.random() - .5) * G.shake * .12; } if (P.buffet > 0 || (P.contacts && P.wheels.some(w => w.on && w.g.rough) && P.vel.lengthSq() > 40)) cam.position.y += (Math.random() - .5) * .04; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); return inside; }
 // ---------- экранные приборы
 const ix = $('ils').getContext('2d'), num = (id, v, c) => { const e = $(id); if (e.textContent !== v) e.textContent = v; e.className = c || ''; };
