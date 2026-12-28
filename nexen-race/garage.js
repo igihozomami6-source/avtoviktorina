@@ -2,11 +2,11 @@
 // Монеты, покупки и что стоит на машине хранит сервер (turnir.shop). Цены проверяет он же по файлу ceny.json:
 // меняете цену здесь, поменяйте и там (node tools не нужен, ключи «машина:часть:id», цвета «paint:id»).
 import * as THREE from './lib/three.module.js';
-import { kit, makeWheel } from './carmodel.js?v=67';
-import { VEH } from './vehicles.js?v=67';
-import * as base from './stock.js?v=67';
-import { topOf } from './physics.js?v=67';
-import { turnir } from './turnir/turnir.js?v=67';
+import { kit, makeWheel } from './carmodel.js?v=68';
+import { VEH } from './vehicles.js?v=68';
+import * as base from './stock.js?v=68';
+import { topOf } from './physics.js?v=68';
+import { turnir } from './turnir/turnir.js?v=68';
 
 const PAINT = [
   { id: 'stock', n: 'Заводской', p: 0 },
@@ -60,7 +60,8 @@ const CSS = `
 #gd{flex:none;min-height:48px;font-size:17px}#gd b{display:block}#gb{background:var(--a);color:#1a1204;min-height:52px;font-size:21px}#gb:hover{background:#ffc357}#gb:disabled{background:#2c3328;color:#c9cdbf;cursor:default}
 
 #gf{min-height:46px}#gf:disabled{opacity:.55;cursor:default}#gmsg{color:var(--a)}
-@media(max-aspect-ratio:1/1){#gar{top:auto;width:auto;right:max(10px,env(safe-area-inset-right));left:max(10px,env(safe-area-inset-left));height:64%;gap:8px;padding:12px}#gl{min-height:112px}#gar.whole #gf{display:none}#gar h2{font-size:25px}#gd{min-height:0;font-size:16px}#gl button{min-height:52px}#gs{grid-template-columns:repeat(3,1fr);gap:4px 10px;font-size:14px}#gs div{grid-template-columns:1fr;gap:3px}}
+@media(max-aspect-ratio:1/1){#gar{top:auto;width:auto;right:max(10px,env(safe-area-inset-right));left:max(10px,env(safe-area-inset-left));height:70%;gap:8px;padding:12px}#gl{min-height:60px}#gb{flex:none}#gar.whole #gf{display:none}#gar h2{font-size:25px}#gd{min-height:0;font-size:16px}#gl button{min-height:52px}#gs{grid-template-columns:repeat(3,1fr);gap:4px 10px;font-size:14px}#gs div{grid-template-columns:1fr;gap:3px}}
+@media(max-aspect-ratio:1/1) and (max-height:720px){#gs{display:none!important}}
 @media(max-height:500px){#gar.whole #gf{display:none}#gb,#gf{min-height:38px!important}#gar{gap:7px 10px;padding:10px;top:8px;bottom:8px;width:min(430px,52vw)}#gar.on{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto auto 1fr auto auto auto auto}#gl{grid-row:4}#gr{min-height:38px!important;font-size:14px!important;padding:3px 10px!important}#gar>*{grid-column:1/3}#gar h2{display:none}#gcar{grid-area:1/1!important;gap:2px}#gcar b{font-size:16px;line-height:1.05}#gar .gt{grid-area:1/2!important}.coin{font-size:17px}#gcar button,.gtabs button,#gx{min-height:38px}#gcar button{width:36px}#gl button{min-height:46px;padding:4px 10px}#gs{grid-template-columns:repeat(3,1fr);gap:3px 10px;font-size:14px}#gs div{grid-template-columns:56px 1fr;gap:5px}#gd{min-height:0;font-size:14px;line-height:1.2}#gd b{display:inline}#gb{min-height:42px;font-size:18px}}`;
 
 export function createGarage({ ctx, heightAt, pick, changed, cfgs, broken, fix, racing, toast }) {
