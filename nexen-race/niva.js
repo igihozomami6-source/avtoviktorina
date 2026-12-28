@@ -1,13 +1,13 @@
 // Lada Niva Legend, трёхдверная, постоянный полный привод: 3740 × 1680 × 1640, база 2200. По фото заказчика (бордовая и оранжевая машины).
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { makeDriver } from './driver.js?v=55';
-import { kit, makeWheel } from './carmodel.js?v=55';
-import { tools } from './vehicles.js?v=55';
-import { detail } from './detail.js?v=55';
-import { Shell, rp, circ, ring, strip } from './shell.js?v=55';
-import { roofAd } from './ads.js?v=55';
-import { text } from './gazel.js?v=55';
+import { makeDriver } from './driver.js?v=56';
+import { kit, makeWheel } from './carmodel.js?v=56';
+import { tools } from './vehicles.js?v=56';
+import { detail } from './detail.js?v=56';
+import { Shell, rp, circ, ring, strip } from './shell.js?v=56';
+import { roofAd } from './ads.js?v=56';
+import { text } from './gazel.js?v=56';
 const PI = Math.PI, H = PI / 2, ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, cl = (x, a, b) => Math.min(b, Math.max(a, x)), P = (s, x, y, z) => [s * x, y, z];
 // овал с ладьёй: общий для Нивы и Весты
 export function boat(K, m, x, y, z, k = 1, back = 0) { const { add, tube } = K, d = back ? -1 : 1, e = new THREE.TorusGeometry(.05, .0055, 10, 44).scale(1.35, .82, 1); add(K.black, new THREE.CylinderGeometry(.05, .05, .008, 40).rotateX(H).scale(1.3 * k, .8 * k, 1), x, y, z); add(m, e.scale(k, k, k), x, y, z + d * .005);
