@@ -1,8 +1,8 @@
 // Груз в кузове бортовой ГАЗели: шесть колёс, два диска и новогодняя ёлка. Лежит без верёвок: гремит, скользит и на кочках по одному вылетает за борт.
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { shove, wheelExt } from './bump.js?v=65';
-import { heightAt } from './terrain.js?v=65';
+import { shove, wheelExt } from './bump.js?v=66';
+import { heightAt } from './terrain.js?v=66';
 const V = THREE.Vector3, PI = Math.PI, TAU = PI * 2, rnd = Math.random, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), Y = new V(0, 1, 0);
 // кузов внутри: пол, верх бортов, полуширина, передний и задний борт (координаты машины)
 const FL = .175, TOP = .57, HW = 1, ZF = -.1, ZB = -3.05;

@@ -9,12 +9,13 @@ let demo = null, user = null, known = false, shop = null;
 // ---------- связь
 const OFF = { ok: false, kind: 'net', text: 'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз' };
 const wait = ms => new Promise(r => setTimeout(r, ms));
+// keepalive досылает запрос при закрытии страницы, но больше 64 КБ браузер так не отправит, а снимок отзыва больше
 async function call(a, body = {}, { tries = 1, limit = 12000, stop } = {}) {
   if (demo) return keep(await demo.call(a, body));
   for (let i = 0; i < tries; i++) {
     if (i) { await wait(Math.min(700 * i, 4000)); if (stop?.()) break; }
     try {
-      const r = await fetch(new URL('api.php?a=' + a, BASE), { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'Content-Type': 'application/json', 'X-Turnir': '1' }, body: JSON.stringify(body), signal: AbortSignal.timeout?.(limit) });
+      const r = await fetch(new URL('api.php?a=' + a, BASE), { method: 'POST', credentials: 'same-origin', keepalive: a !== 'review', headers: { 'Content-Type': 'application/json', 'X-Turnir': '1' }, body: JSON.stringify(body), signal: AbortSignal.timeout?.(limit) });
       const j = await r.json().catch(() => null);
       if (j && 'ok' in j) { if (j.kind === 'auth') setUser(null); if (j.kind !== 'server') return keep(j); continue; }
       if (!LIVE) { demo = (await import('./demo.js')).makeDemo(); return keep(await demo.call(a, body)); }
