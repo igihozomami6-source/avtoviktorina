@@ -1,8 +1,8 @@
 // Модель внедорожника: всё собрано из кода, без готовых моделей.
-import { detail } from './detail.js?v=49';
+import { detail } from './detail.js?v=50';
 import * as THREE from './lib/three.module.js';
-import { makeDriver } from './driver.js?v=49';
-import { RIMS } from './rims.js?v=49';
+import { makeDriver } from './driver.js?v=50';
+import { RIMS } from './rims.js?v=50';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from './lib/addons/geometries/RoundedBoxGeometry.js';
 export const LOW = { v: false };   // упрощённая геометрия для телефонов
