@@ -1,8 +1,8 @@
 // Модель внедорожника: всё собрано из кода, без готовых моделей.
-import { detail } from './detail.js?v=37';
+import { detail } from './detail.js?v=38';
 import * as THREE from './lib/three.module.js';
-import { makeDriver } from './driver.js?v=37';
-import { RIMS } from './rims.js?v=37';
+import { makeDriver } from './driver.js?v=38';
+import { RIMS } from './rims.js?v=38';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from './lib/addons/geometries/RoundedBoxGeometry.js';
 export const LOW = { v: false };   // упрощённая геометрия для телефонов
@@ -38,7 +38,7 @@ export function dirtyM(m, k = 1, wheel = false, kind = 0, ms = 1) {
       {float n=n3(vOP*3.1)*.5+n3(vOP*9.)*.3+n3(vOP*34.)*.2; float lo=${wheel ? '.62' : `smoothstep(.62,-.42,vOP.y*${ms.toFixed(2)})*.95+smoothstep(-1.2,-2.05,vOP.z*${ms.toFixed(2)})*.28*step(vOP.y,.95)+smoothstep(.5,1.,vON.y)*.05`};
       gMud=smoothstep(.0,.2,(lo*uMud${gls ? '*uWin' : ''}*1.75-n+.06)*${k.toFixed(2)}); float sp=smoothstep(.69,.75,n3(vOP*46.)*.7+n3(vOP*19.)*.3)*smoothstep(.1,.6,uMud*lo*1.6); gMud=max(gMud,sp*.85);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.082,.052,.031)*(.65+n*.8),gMud);
-      if(uSnow>.002){float sl=${wheel ? '.62' : `lo*.95+smoothstep(.55,.95,vON.y)*.34+smoothstep(-.6,-2.,vOP.z*${ms.toFixed(2)})*.2`},s2=smoothstep(.0,.13,(sl*uSnow*1.5-n*1.05+.05)*${k.toFixed(2)});diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.68,.75)*(.8+.4*n),s2);gMud=max(gMud,s2);}
+      if(uSnow>.002){float fs=gl_FrontFacing?1.:-1.,fu=vON.y*fs,sl=${wheel ? '.62' : `max(lo*.55,0.)+.32+smoothstep(.3,.8,fu)*.75+smoothstep(.4,.95,-vON.z*fs)*.3+smoothstep(.4,.95,vON.z*fs)*.14`},s2=smoothstep(.0,.16,(sl*uSnow*1.5-n*1.05-.02)*${gls ? '.34*mix(uWin,1.,.35)' : k.toFixed(2)});diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.68,.75)*(.8+.4*n),s2);gMud=max(gMud,s2);}
       if(uBlood>.001){float fz=${gls ? 'uWin*' : ''}${wheel ? '.55' : `smoothstep(-.2,1.9,vOP.z*${ms.toFixed(2)})`},bn=n3(vOP*5.3)*.55+n3(vOP*vec3(17.,8.,17.))*.45,bd=smoothstep(.0,.07,uBlood*fz*.62-.72+bn*.75)+smoothstep(.70,.74,n3(vOP*31.)*.75+n3(vOP*13.)*.25+uBlood*.09)*step(.12,uBlood*fz);bd=min(1.,bd);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.006,.005)*(.6+n*.8),bd*.93);gMud=max(gMud*(1.-bd),bd*.5);}}`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif(uChar>0.){float ch=smoothstep(0.,.25,uChar*1.25-n3(vOP*2.3)*.6-n3(vOP*8.)*.3+.1*uChar);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.012,.011,.01)*(.6+1.6*n3(vOP*17.)),ch);gMud=max(gMud,ch);}roughnessFactor=mix(roughnessFactor,.62,gMud);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor*=1.-gMud;')
@@ -53,7 +53,7 @@ export function dirtyM(m, k = 1, wheel = false, kind = 0, ms = 1) {
       vec3 base=normalize(normalMatrix*normalize(q));if(dot(base,normal)<0.)base=-base;normal=base;nonPerturbedNormal=normalize(base+normalize(normalMatrix*vec3(1.,0.,0.))*dv.x+normalize(normalMatrix*vec3(0.,1.,0.))*dv.y+normalize(normalMatrix*vec3(0.,0.,1.))*dv.z);
       ${gls ? 'normal=nonPerturbedNormal;diffuseColor.a=mix(diffuseColor.a,min(1.,diffuseColor.a+.12),gl);' : ''}}` : '#include <normal_fragment_maps>')
     if (m.isMeshPhysicalMaterial) s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=1.-gMud;');
-  }; m.customProgramCacheKey = () => 'dirty5' + k + wheel + kind + ms + m.type; return m;
+  }; m.customProgramCacheKey = () => 'dirty6' + k + wheel + kind + ms + m.type; return m;
 }
 // Фары: корка грязи на стекле и на самих лампах, рисунок у них общий, поэтому свет пробивается там, где стекло ещё чистое. Нижние фары пачкаются раньше люстры на крыше.
 function lampM(m, glass) {
