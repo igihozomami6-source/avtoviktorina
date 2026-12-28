@@ -1,6 +1,6 @@
 // Поломки: вмятины на кузове, оторванное колесо, которое катится само, и точки ремонта сбоку от дороги.
 import * as THREE from './lib/three.module.js';
-import { groundH, surfaceAt } from './terrain.js?v=51';
+import { groundH, surfaceAt } from './terrain.js?v=52';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), rnd = Math.random;
 
 // ---------- вмятины: сдвигаем вершины кузова у места удара, исходные держим для ремонта
@@ -56,5 +56,5 @@ export function buildRepair(T, scene, colliders, avoid = []) {
   return { pts, cool: 0,
     // ближайшая точка: метры вдоль дороги, вперёд со знаком плюс
     next(i) { let b = null; for (const q of pts) { const m = (q.i - i) * st; if (m > -12 && (!b || m < b.m)) b = { q, m }; } if (!b) for (const q of pts) { const m = (q.i - i) * st; if (!b || Math.abs(m) < Math.abs(b.m)) b = { q, m }; } return b; },
-    tick(t, d, car) { uT.value = t; this.cool -= d; let r = null; for (const q of pts) { const far = (car.p[0] - q.x) ** 2 + (car.p[2] - q.z) ** 2; q.G.visible = far < 72900; if (!q.G.visible) continue; q.W.forEach((w, i) => { w.rotation.y = t * 1.1 + i * 1.57; w.position.y = 1.02 + Math.sin(t * 2 + i) * .1; }); q.K.rotation.y = -t * 1.4; q.K.rotation.z = .35; if (far < 9.6 && Math.abs(car.p[1] - q.y) < 4 && this.cool <= 0) r = q; } return r; } };
+    tick(t, d, car) { uT.value = t; this.cool -= d; let r = null; const P = car.p, o = this.was ?? P, ex = P[0] - o[0], ez = P[2] - o[2], l2 = ex * ex + ez * ez; this.was = [...P]; for (const q of pts) { const far = (car.p[0] - q.x) ** 2 + (car.p[2] - q.z) ** 2; q.G.visible = far < 72900; if (!q.G.visible) continue; q.W.forEach((w, i) => { w.rotation.y = t * 1.1 + i * 1.57; w.position.y = 1.02 + Math.sin(t * 2 + i) * .1; }); q.K.rotation.y = -t * 1.4; q.K.rotation.z = .35; /* ближайшее место за кадр: на скорости машина не перескакивает колёса */ const k = l2 > 0 && l2 < 25 ? Math.min(1, Math.max(0, ((P[0] - q.x) * ex + (P[2] - q.z) * ez) / l2)) : 0; if ((P[0] - ex * k - q.x) ** 2 + (P[2] - ez * k - q.z) ** 2 < 9.6 && Math.abs(car.p[1] - q.y) < 4 && this.cool <= 0) r = q; } return r; } };
 }

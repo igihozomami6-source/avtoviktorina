@@ -1,22 +1,22 @@
 import * as THREE from './lib/three.module.js';
-import { buildTerrain, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=51';
-import { ZH } from './kili_land.js?v=51';
-import { Car, CFGS } from './physics.js?v=51';
-import { buildTrail } from './logs.js?v=51';
-import { buildWinter } from './winter.js?v=51';
-import { buildRepair, createWheels, dent, undent } from './damage.js?v=51';
-import { makeFire } from './fire.js?v=51';
-import { makeWinch } from './winch.js?v=51';
-import { makeWipers } from './wipers.js?v=51';
-import { createBreaks } from './breakoff.js?v=51';
-import { carU, LOW, setWinter } from './carmodel.js?v=51';
-import { VEH } from './vehicles.js?v=51';
-import { buildWorld, U, camp } from './world.js?v=51';
-import { Post } from './post.js?v=51';
-import { createAudio } from './sound.js?v=51';
-import { createGarage } from './garage.js?v=51';
-import { createCoop, roomMap } from './coop.js?v=51';
-import { createGhost } from './ghost.js?v=51';
+import { buildTerrain, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=52';
+import { ZH } from './kili_land.js?v=52';
+import { Car, CFGS } from './physics.js?v=52';
+import { buildTrail } from './logs.js?v=52';
+import { buildWinter } from './winter.js?v=52';
+import { buildRepair, createWheels, dent, undent } from './damage.js?v=52';
+import { makeFire } from './fire.js?v=52';
+import { makeWinch } from './winch.js?v=52';
+import { makeWipers } from './wipers.js?v=52';
+import { createBreaks } from './breakoff.js?v=52';
+import { carU, LOW, setWinter } from './carmodel.js?v=52';
+import { VEH } from './vehicles.js?v=52';
+import { buildWorld, U, camp } from './world.js?v=52';
+import { Post } from './post.js?v=52';
+import { createAudio } from './sound.js?v=52';
+import { createGarage } from './garage.js?v=52';
+import { createCoop, roomMap } from './coop.js?v=52';
+import { createGhost } from './ghost.js?v=52';
 const $ = i => document.getElementById(i), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('rasputitsa.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('rasputitsa.' + k, JSON.stringify(v)); } catch { } } };
 const touch = matchMedia('(pointer:coarse)').matches && !matchMedia('(pointer:fine)').matches;
@@ -113,9 +113,9 @@ function harm(d) {
     if (h.off) { loose.fling(model, car, h.wheel, h.dir); loose.sync(model, car); } const nx = repair?.next(mission.at ?? 0), far = nx ? ` ${nx.m < 0 ? 'Ближайший ремонт позади' : 'Ремонт'} через ${Math.max(10, Math.round(Math.abs(nx.m) / 10) * 10)} м${nx.m < 0 ? '' : nx.q.s > 0 ? ', справа' : ', слева'}` : ''; { const nm = [...new Set(br.map(q => bits.name(q)))], tx = nm.length ? (nm.length === 1 && nm[0] === 'трещина' ? 'Лобовое стекло треснуло.' : 'Отлетело: ' + nm.filter(q => q !== 'трещина').join(', ') + '.') : ''; if (h.off) toast('Оторвало колесо! ' + tx + far, 7); else if (tx) toast(tx + far, 5); else if (h.sev > .12) toast(`Машина повреждена на ${Math.round(car.dmg * 100)}%.${far}`, 5); } told = null; }
   if (car.hurts.length) { car.hurts.length = 0; saveHarm(); }
   const k1 = loose.tick(d), k2 = bits.tick(d); if (k1 || k2) audio.knock();
-  if (car.lost() && Math.abs(car.speed) > .8) { scT += d; if (scT > .09) { scT = 0; const w = car.wh.find(w => w.off), k = w.surf.key; audio.scrape(Math.min(1, .3 + Math.abs(car.speed) * .14)); if (k !== 'mud' && k !== 'snow' && rn() < .7) sparks([w.x, car.C.attachY - car.C.L + car.C.R * .3, w.z], 3, 3); } }
+  if (car.lost() && Math.abs(car.speed) > .8) { scT += d; if (scT > .09) { scT = 0; const w = car.wh.find(w => w.off), k = w.surf.key; if (k !== 'mud' && k !== 'snow' && rn() < .7) sparks([w.x, car.C.attachY - car.C.L + car.C.R * .3, w.z], 3, 3); } }
   if (car.dmg > .45 && rn() < (car.dmg - .3) * 60 * d * .5) { const rear = veh === 'sedan' || veh === 'buggy', dk = car.dmg > .75 ? .05 : .4; v1.set((rn() - .5) * .5, .35, car.C.half[2] * (rear ? -.85 : .75)).applyQuaternion(model.group.quaternion).add(model.group.position); E(v1.x, v1.y, v1.z, car.v[0] * .55, .7 + rn() * .5, car.v[2] * .55, .14, dk, dk, dk * 1.05, .1 + car.dmg * .14, 1.7, -.5, .9); }
-  if (repair) { let q = repair.tick(U.uT.value, d, car); if (MAP.lap && Math.abs(car.speed) > 6) q = null; /* на круге чинят только того, кто притормозил: иначе минута штрафа на ходу */ if (playing && q && !broken() && carU.uLamp.value > .15) { washLamps(); wip?.clean(); repair.cool = 10; audio.swish(true); toast('Механик протёр фары и стекло. Бесплатно'); }
+  if (repair) { const q = repair.tick(U.uT.value, d, car); if (playing && q && !broken() && carU.uLamp.value > .15) { washLamps(); wip?.clean(); repair.cool = 10; audio.swish(true); toast('Механик протёр фары и стекло. Бесплатно'); }
     if (playing && broken()) {
       if (q) { const p = price(), got = garage.pay(p); if (mission.on) { mission.t += 60; const g = store.get('go.' + MAP.id, null); if (g) saveGo( { ...g, t: mission.t }); } fixCar(); repair.cool = 10; audio.wrench(); sparks([0, .2, 0], 60, 6); toast(got < p ? `Машина цела. Монет не хватило, механик взял ${garage.word(got)} и починил так. +1 минута ко времени` : `Машина как новая: −${garage.word(got)}, +1 минута ко времени`, 6); }
       else { const nx = repair.next(mission.at ?? 0); if (nx && nx.m > 5 && nx.m < 70 && told !== nx.q && (car.dmg > .12 || car.lost())) { told = nx.q; toast(`${nx.q.s > 0 ? 'Справа' : 'Слева'} ремонт: ${garage.word(price())} и +1 минута. Проедьте по колёсам`, 5); } } } }
