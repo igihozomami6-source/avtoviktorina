@@ -1,25 +1,25 @@
 import * as THREE from './lib/three.module.js';
-import { ADV } from './adv.js?v=66';
-import { buildTerrain, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=66';
-import { ZH } from './kili_land.js?v=66';
-import { Car, CFGS } from './physics.js?v=66';
-import { buildTrail } from './logs.js?v=66';
-import { buildWinter } from './winter.js?v=66';
-import { buildRepair, createWheels, dent, undent } from './damage.js?v=66';
-import { makeFire } from './fire.js?v=66';
-import { makeWinch } from './winch.js?v=66';
-import { makeWipers } from './wipers.js?v=66';
-import { createBreaks } from './breakoff.js?v=66';
-import { carU, LOW, setWinter } from './carmodel.js?v=66';
-import { VEH } from './vehicles.js?v=66';
-import { buildWorld, U, camp } from './world.js?v=66';
-import { Post } from './post.js?v=66';
-import { createAudio } from './sound.js?v=66';
-import { createGarage } from './garage.js?v=66';
-import { turnir } from './turnir/turnir.js?v=66';
-import { createCargo } from './cargo.js?v=66';
-import { createDrift } from './drift.js?v=66';
-import { createGhost } from './ghost.js?v=66';
+import { ADV } from './adv.js?v=67';
+import { buildTerrain, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=67';
+import { ZH } from './kili_land.js?v=67';
+import { Car, CFGS } from './physics.js?v=67';
+import { buildTrail } from './logs.js?v=67';
+import { buildWinter } from './winter.js?v=67';
+import { buildRepair, createWheels, dent, undent } from './damage.js?v=67';
+import { makeFire } from './fire.js?v=67';
+import { makeWinch } from './winch.js?v=67';
+import { makeWipers } from './wipers.js?v=67';
+import { createBreaks } from './breakoff.js?v=67';
+import { carU, LOW, setWinter } from './carmodel.js?v=67';
+import { VEH } from './vehicles.js?v=67';
+import { buildWorld, U, camp } from './world.js?v=67';
+import { Post } from './post.js?v=67';
+import { createAudio } from './sound.js?v=67';
+import { createGarage } from './garage.js?v=67';
+import { turnir } from './turnir/turnir.js?v=67';
+import { createCargo } from './cargo.js?v=67';
+import { createDrift } from './drift.js?v=67';
+import { createGhost } from './ghost.js?v=67';
 const $ = i => document.getElementById(i), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('nexen.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('nexen.' + k, JSON.stringify(v)); } catch { } } };
 const touch = matchMedia('(pointer:coarse)').matches && !matchMedia('(pointer:fine)').matches;
@@ -36,7 +36,7 @@ if (MAP.kili) Object.assign(TIMES, {
   night: { ...TIMES.night, n: 'Лунная ночь', sun: '#9db8e4', si: .9, hs: '#40587e', hg: '#14130f', hi: .8, exp: 1.45, lit: .16, fogK: [.05, .075, .12] }
 });
 if (MAP.elb) TIMES.day.head = 50;
-let T, world, car, model, scene, cam, renderer, post, sun, hemi, spot, tail, cone, envs = {}, preset, playing = false, camMode = 0;
+let lampN = 0, T, world, car, model, scene, cam, renderer, post, sun, hemi, night = false, spot, spot2, tail, cone, envs = {}, preset, playing = false, camMode = 0;
 const say = (t, p) => { $('ltext').textContent = t; $('lbar').style.width = p + '%'; return new Promise(r => setTimeout(r, 30)); };
 
 function skyEnv(p) { const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, p.sky[0]); gr.addColorStop(.55, p.sky[1]); gr.addColorStop(1, p.fog); g.fillStyle = gr; g.fillRect(0, 0, 1024, 256); g.fillStyle = MAP.kili ? '#7d6a4a' : '#1a1a14'; g.fillRect(0, 256, 1024, 256);
@@ -45,11 +45,11 @@ function skyEnv(p) { const c = document.createElement('canvas'); c.width = 1024;
   const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; return t; }
 // грязные фары: свет слабее, желтее и короче
 let coneK = 0, lampSay = false; const LAMP = [new THREE.Color('#ffdfb0'), new THREE.Color('#d99a55')];
-function lampLight() { if (!preset) return; const [L, R] = bits && model ? bits.lamps(model) : [true, true], n = L && R ? 1 : L || R ? .55 : .02, v = carU.uLamp.value, q = v * v * (3 - 2 * v); spot.intensity = preset.head * (1 - .86 * q) * n; if (view) { const x = L === R ? 0 : view.lamps[0] * (L ? 1 : -1); spot.position.x = x; spot.target.position.x = x * 1.5; } cone.children[0].visible = L; cone.children[1].visible = R; spot.distance = 80 - 38 * q; spot.color.lerpColors(LAMP[0], LAMP[1], q); cone.material.uniforms.k.value = coneK * (1 - .9 * q); }
+function lampLight() { if (!preset) return; const [L, R] = bits && model ? bits.lamps(model) : [true, true], v = carU.uLamp.value, q = v * v * (3 - 2 * v); [spot, spot2].forEach((s, i) => { s.intensity = preset.head * .62 * (1 - .86 * q) * ((i ? R : L) ? 1 : .02); s.distance = 80 - 38 * q; s.color.lerpColors(LAMP[0], LAMP[1], q); }); cone.children[0].visible = L; cone.children[1].visible = R; cone.material.uniforms.k.value = coneK * (1 - .9 * q); }
 function washLamps() { carU.uLamp.value = 0; lampSay = false; lampLight(); }
 function setTime(k) { const p = preset = TIMES[k]; store.set('time', k); if (!envs[k]) { const t = skyEnv(p), pm = new THREE.PMREMGenerator(renderer); envs[k] = pm.fromEquirectangular(t).texture; t.dispose(); pm.dispose(); }
   scene.environment = envs[k]; scene.environmentIntensity = p.env / Math.max(.05, { day: 1, dusk: .55, night: .16 }[k]) * 1; scene.fog.color.set(p.fog); scene.fog.density = p.den * (MAP.city ? .6 : 1); scene.background = new THREE.Color(p.fog); sky.material.uniforms.a.value.set(p.sky[0]); sky.material.uniforms.b.value.set(p.sky[1]); sky.material.uniforms.c.value.set(p.fog);
-  sun.color.set(p.sun); sun.intensity = p.si; hemi.color.set(p.hs); hemi.groundColor.set(p.hg); hemi.intensity = p.hi; coneK = { day: .05, dusk: .1, night: .13 }[k]; post.fin.uniforms.uE.value = p.exp; post.fin.uniforms.uSat.value = p.sat; world.lit.v = p.lit; world.rain.material.uniforms.uC.value.set(p.sun).multiplyScalar(p.lit * .8 + .1); if (MAP.kili) { if (!MAP.ring) { U.uRain.value = 0; carU.uWet.value = 0; } coneK *= k === 'night' ? .7 : k === 'dusk' ? .3 : 0; } spot.shadow.intensity = k === 'day' ? 0 : 1; spot.shadow.autoUpdate = k !== 'day'; lampLight(); $('btime').textContent = p.n; }
+  sun.color.set(p.sun); sun.intensity = p.si; hemi.color.set(p.hs); hemi.groundColor.set(p.hg); hemi.intensity = p.hi; coneK = { day: .05, dusk: .1, night: .13 }[k]; post.fin.uniforms.uE.value = p.exp; post.fin.uniforms.uSat.value = p.sat; world.lit.v = p.lit; world.rain.material.uniforms.uC.value.set(p.sun).multiplyScalar(p.lit * .8 + .1); if (MAP.kili) { if (!MAP.ring) { U.uRain.value = 0; carU.uWet.value = 0; } coneK *= k === 'night' ? .7 : k === 'dusk' ? .3 : 0; } for (const s of [spot, spot2]) { s.shadow.intensity = k === 'day' ? 0 : 1; s.shadow.autoUpdate = false; s.shadow.needsUpdate = true; } night = k !== 'day'; lampLight(); $('btime').textContent = p.n; }
 let sky;
 async function init() {
   await Promise.race([Promise.all(['ОГАЗ', 'nexen29'].map(x => document.fonts.load('700 100px Oswald', x))), new Promise(r => setTimeout(r, 4000))]).catch(() => 0); // шрифт нужен для надписей на крышах
@@ -60,7 +60,8 @@ async function init() {
   await say(MAP.dvina ? 'Навожу мосты через Двину' : MAP.ring ? 'Замыкаю кольцо: город, лес, перевал и пляж' : MAP.eve ? 'Поднимаю Эверест до 8849 метров' : MAP.den ? 'Поднимаю Денали над тундрой Аляски' : MAP.vin ? 'Намораживаю ледяной щит Антарктиды' : MAP.kos ? 'Поднимаю Снежные горы Австралии' : MAP.aco ? 'Поднимаю Аконкагуа на семь километров' : MAP.elb ? 'Поднимаю Эльбрус и заливаю ледник' : MAP.kili ? 'Поднимаю вулкан на пять километров' : MAP.city ? 'Мощу улицы булыжником' : 'Поднимаю рельеф и размываю дорогу', 12); T = buildTerrain();
   await say(MAP.dvina ? 'Строю набережную, собор и речной вокзал' : MAP.ring ? 'Строю город, наливаю море и сею пшеницу' : MAP.eve ? 'Развешиваю молитвенные флаги и веду яков' : MAP.den ? 'Крашу осеннюю тундру и бужу гризли' : MAP.vin ? 'Ставлю лагеря и зову пингвинов' : MAP.kos ? 'Сажаю эвкалипты и выпускаю кенгуру' : MAP.aco ? 'Ставлю лагеря и вывожу мулов' : MAP.elb ? 'Ставлю палатки на поляне Эммануэля' : MAP.kili ? 'Сажаю акации и выпускаю слонов' : MAP.city ? 'Строю Архангельск 1942 года' : 'Сажаю лес', 38); world = await buildWorld(T, scene, renderer, Q);
   await say('Собираю машину', 72); 
-  spot = new THREE.SpotLight('#ffdfb0', 500, 80, .66, .95, 1.5); spot.castShadow = !Q.low; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -.002; spot.shadow.camera.near = .6; tail = new THREE.PointLight('#ff2a14', 1.2, 8, 1.8);
+  [spot, spot2] = [0, 1].map(() => { const s = new THREE.SpotLight('#ffdfb0', 500, 80, .37, .85, 1.5); s.castShadow = !Q.low; s.shadow.mapSize.set(1024, 1024); s.shadow.bias = -.002; s.shadow.camera.near = .6; return s; }); // по прожектору на каждую фару
+  tail = new THREE.PointLight('#ff2a14', 1.2, 8, 1.8);
   cone = new THREE.Group(); const cm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: .1 } }, vertexShader: 'varying float t;varying vec3 n,v;void main(){t=uv.y;vec4 m=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-m.xyz;gl_Position=projectionMatrix*m;}', fragmentShader: 'varying float t;varying vec3 n,v;uniform float k;void main(){float f=pow(abs(dot(normalize(n),normalize(v))),1.6);gl_FragColor=vec4(vec3(1.,.82,.56)*k*f*t*t*t*smoothstep(1.,.93,t),1.);}' }); cone.material = cm; for (const x of [.6, -.6]) { const g = new THREE.ConeGeometry(2.3, 11, 28, 1, true).translate(0, -5.5, 0).rotateX(-Math.PI / 2), m = new THREE.Mesh(g, cm); m.rotation.x = .06; m.renderOrder = 7; cone.add(m); }
   if (T.keep) buildTrail(T, scene, world.colliders); tyres = MAP.kili ? buildWinter(T, scene, world.colliders) : null; repair = MAP.kili ? buildRepair(T, scene, world.colliders, [...(T.keep || []), ...(tyres ? [tyres.i, tyres.back] : [])]) : null; sweepLanes(); loose = createWheels(T, scene); bits = createBreaks(T, scene); blaze = makeFire(T, scene, world.emit); setVehicle(veh); mission.init(); spawn(MAP.lap ? T.marks[0].i - 44 : MAP.start);
   post = new Post(renderer, Q); setTime(store.get('time', 'day')); resize(); addEventListener('resize', () => { sizeUp = true; });
@@ -76,7 +77,7 @@ const models = {}; const colorOf = k => VEH[k].col;
 function setVehicle(k) {
   noFire(); const old = car, place = old && { x: old.p[0], z: old.p[2], yaw: yawOf(), safe: old.safe }; if (model) scene.remove(model.group);
   veh = k; store.set('veh', k); model = models[k] ??= VEH[k].build(colorOf(k)); view = model.view; scene.add(model.group);
-  const [lx, ly, lz] = view.lamps; spot.position.set(0, ly + .19, lz + .12); spot.target.position.set(0, ly - 1.66, lz + 14); tail.position.set(...view.tail); cone.children.forEach((m, i) => { m.position.set(i ? -lx : lx, ly, lz); m.scale.setScalar(view.beam); }); model.group.add(spot, spot.target, tail, cone); model.lampW.emissiveIntensity = spot.visible ? 5 : .1;
+  const [lx, ly, lz] = view.lamps; [spot, spot2].forEach((s, i) => { const x = i ? -lx : lx; s.position.set(x, ly + .02, lz + .14); s.target.position.set(x * 2.5, ly - 1.75, lz + 14); model.group.add(s, s.target); }); tail.position.set(...view.tail); cone.children.forEach((m, i) => { m.position.set(i ? -lx : lx, ly, lz); m.scale.setScalar(view.beam); }); model.group.add(tail, cone); model.lampW.emissiveIntensity = spot.visible ? 5 : .1;
   car = new Car(T, world.colliders, garage.cfg(CFGS[k], k)); car.tyre = garage.grip(k); garage.sync(); if (place) { car.reset(place.x, place.z, place.yaw); car.safe = place.safe; } setTyres(winter); snapCam = true; wheelIcons(); marks(); wip = model.wip ??= makeWipers(model); model.wnc ??= makeWinch(model, k); if (model.spare) model.cargo ??= createCargo(T, scene, model, Q.low); loadHarm();
 }
 // зимняя резина: надевается у светящихся колёс перед снегом
@@ -166,7 +167,7 @@ const fmt = t => `${t / 60 | 0}:${String(t % 60 | 0).padStart(2, '0')}`;
 let tT = 0; const toast = (s, t = 4) => { $('toast').textContent = s; $('toast').classList.add('on'); tT = t; };
 // ---------- управление
 const K = {}, inp = { gas: 0, steer: 0, hand: false, reel: false }, tch = { gas: 0, steer: 0 };
-const act = { KeyQ() { car.lowRange = !car.lowRange; toast(car.lowRange ? 'Понижайка включена: медленно, но сильно' : 'Повышенная передача'); }, KeyF() { car.lock = !car.lock; toast(car.lock ? 'Блокировки включены: все колёса крутятся вместе' : 'Блокировки выключены'); }, KeyR() { rescue(); }, KeyG() { flip(); }, KeyC() { camMode = (camMode + 1) % 3; snapCam = true; }, KeyE() { winch(); }, KeyT() { const k = Object.keys(TIMES); setTime(k[(k.indexOf(store.get('time', 'day')) + 1) % 3]); toast(preset.n); }, KeyL() { spot.visible = cone.visible = !spot.visible; toast(spot.visible ? 'Фары включены' : 'Фары выключены'); model.lampW.emissiveIntensity = spot.visible ? 5 : .1; }, KeyN() { if (MAP.lap) mission.start(); }, KeyM() { $('map').classList.toggle('big'); }, Escape() { pause(); } };
+const act = { KeyQ() { car.lowRange = !car.lowRange; toast(car.lowRange ? 'Понижайка включена: медленно, но сильно' : 'Повышенная передача'); }, KeyF() { car.lock = !car.lock; toast(car.lock ? 'Блокировки включены: все колёса крутятся вместе' : 'Блокировки выключены'); }, KeyR() { rescue(); }, KeyG() { flip(); }, KeyC() { camMode = (camMode + 1) % 3; snapCam = true; }, KeyE() { winch(); }, KeyT() { const k = Object.keys(TIMES); setTime(k[(k.indexOf(store.get('time', 'day')) + 1) % 3]); toast(preset.n); }, KeyL() { spot.visible = spot2.visible = cone.visible = !spot.visible; toast(spot.visible ? 'Фары включены' : 'Фары выключены'); model.lampW.emissiveIntensity = spot.visible ? 5 : .1; }, KeyN() { if (MAP.lap) mission.start(); }, KeyM() { $('map').classList.toggle('big'); }, Escape() { pause(); } };
 addEventListener('keydown', e => { if (e.repeat) { if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); return; } K[e.code] = 1; if (!playing && went && e.code === 'Escape' && e.target.tagName !== 'INPUT') { start(); return; } if (playing) { if (act[e.code]) act[e.code](); if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); } });
 document.addEventListener('visibilitychange', () => { const c = audio.c; if (!c) return; if (document.hidden) c.suspend(); else if (audio.on) c.resume(); });
 addEventListener('keyup', e => { K[e.code] = 0; }); addEventListener('blur', () => { for (const k in K) K[k] = 0; });
@@ -211,7 +212,7 @@ function syncCar(a) { const g = model.group; g.position.set(lerp(car.pp[0], car.
   car.wh.forEach((w, i) => { const m = model.wheels[i], c = Math.min(w.comp, car.C.travel); w.vy = lerp(w.vy ?? .1, w.off ? car.C.R * .62 : c, .5); m.position.set(w.x, car.C.attachY - car.C.L + w.vy, w.z); m.rotation.y = w.steer; m.userData.spin.rotation.x = w.ang * m.userData.side; const s = model.springs[i]; if (!s) return; const top = .02, y = m.position.y; s.position.set(w.x * .68, (top + y) / 2, w.z); s.scale.y = Math.max(.1, top - y); });
   for (let i = 0; i < model.axles.length; i++) { const l = model.wheels[i * 2], r = model.wheels[i * 2 + 1], x = model.axles[i]; x.position.set(0, (l.position.y + r.position.y) / 2, l.position.z); x.rotation.z = Math.atan2(l.position.y - r.position.y, car.C.wheels[0][0] * 2); }
   // руль в кабине идёт плавно: пружина без перелёта и не быстрее руки водителя
-  { const w = model.wst ??= { x: 0, v: 0, t: 0 }, d = clamp(U.uT.value - w.t, 0, .05); w.t = U.uT.value; w.v = clamp(w.v + ((car.steer - w.x) * 110 - 21 * w.v) * d, -.95, .95); w.x += w.v * d; model.update(w.x); } if (camMode === 2) model.group.userData.sal?.tick(car); carU.uT.value = U.uT.value; const br = car.brk > .05 || inp.hand; model.lampR.emissiveIntensity = br ? 4.5 : .9; tail.intensity = br ? 1.3 : .4; model.revL.emissiveIntensity = car.dir < 0 && car.thr > .05 ? 3 : 0;
+  { const w = model.wst ??= { x: 0, v: 0, t: 0 }, d = clamp(U.uT.value - w.t, 0, .05); w.t = U.uT.value; w.v = clamp(w.v + ((car.steer - w.x) * 110 - 21 * w.v) * d, -.95, .95); w.x += w.v * d; model.update(w.x); } if (camMode === 2) model.group.userData.sal?.tick(car); carU.uT.value = U.uT.value; const br = car.brk > .05 || inp.hand; model.lampR.emissiveIntensity = br ? 4.5 : .9; if (night) (lampN ^= 1, lampN ? spot : spot2).shadow.needsUpdate = true; /* тени от фар по очереди: одна за кадр */ tail.intensity = 0; /* светит только при пожаре: фонари светятся сами */ model.revL.emissiveIntensity = car.dir < 0 && car.thr > .05 ? 3 : 0;
   { const f = model.wnc.far; model.wnc.tick(car.winch); if (car.winch) scene.add(f); f.visible = !!car.winch; for (const q in models) if (models[q] !== model && models[q].wnc) models[q].wnc.far.visible = false; }
   if (car.winch) { v1.set(...view.hook).applyQuaternion(g.quaternion).add(g.position); const b = new THREE.Vector3(car.winch.x, car.winch.y, car.winch.z), d = b.clone().sub(v1); winchLine.visible = true; winchLine.position.copy(v1).addScaledVector(d, .5); winchLine.scale.y = d.length(); winchLine.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); model.wnc.far.position.copy(b).addScaledVector(d, -.17); model.wnc.far.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d); } else winchLine.visible = false; }
 let snapCam = true, cy = 0, upK = 1, shp = 0; const cp = new THREE.Vector3(), ct = new THREE.Vector3(); let shake = 0;

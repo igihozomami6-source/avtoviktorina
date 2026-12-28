@@ -2,11 +2,11 @@
 // Монеты, покупки и что стоит на машине хранит сервер (turnir.shop). Цены проверяет он же по файлу ceny.json:
 // меняете цену здесь, поменяйте и там (node tools не нужен, ключи «машина:часть:id», цвета «paint:id»).
 import * as THREE from './lib/three.module.js';
-import { kit, makeWheel } from './carmodel.js?v=66';
-import { VEH } from './vehicles.js?v=66';
-import * as base from './stock.js?v=66';
-import { topOf } from './physics.js?v=66';
-import { turnir } from './turnir/turnir.js?v=66';
+import { kit, makeWheel } from './carmodel.js?v=67';
+import { VEH } from './vehicles.js?v=67';
+import * as base from './stock.js?v=67';
+import { topOf } from './physics.js?v=67';
+import { turnir } from './turnir/turnir.js?v=67';
 
 const PAINT = [
   { id: 'stock', n: 'Заводской', p: 0 },

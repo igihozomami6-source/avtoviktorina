@@ -1,6 +1,6 @@
 // Надписи дилера на крышах: одна картинка по крыше, читается сзади-сверху, как смотрит камера в езде.
 import * as THREE from './lib/three.module.js';
-import { ADV } from './adv.js?v=66';
+import { ADV } from './adv.js?v=67';
 export function adTexture(kind, w, h, ink = '#fff', accent = '#ffcf3a') {
   const a = ADV[kind], c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w); const q = c.getContext('2d'), W = c.width, H = c.height;
   const L = [...a.title.map((t, i) => [t, i ? ink : kind === 'gaz' ? ink : accent, i ? 1 : kind === 'gaz' ? .62 : 1.1]), ...(a.phone ? [[a.phone, accent, .85]] : [])], F = 'Oswald,"Arial Narrow",Arial,sans-serif', sz = L.map(([t]) => { q.font = `700 100px ${F}`; return 100 * W * .95 / q.measureText(t).width; });
