@@ -1,8 +1,8 @@
 // Мелкие детали самолёта: заклёпки и стыки листов, шасси, выхлоп, антенны, лючки, следы работы.
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { paint } from './world.js?v=13';
-import { hook } from './sky.js?v=13';
+import { paint } from './world.js?v=14';
+import { hook } from './sky.js?v=14';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, cl = (x, a, b) => Math.min(b, Math.max(a, x));
 const merge = a => mergeGeometries(a.map(g => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); return g; }));
 const B = (w, h, d, x, y, z, c, rx = 0, ry = 0, rz = 0) => paint(new THREE.BoxGeometry(w, h, d).applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z)), c);
@@ -60,19 +60,36 @@ export function wheel(r, w, low) {
   return merge(o);
 }
 // основная стойка в осях узла: рычаг, амортизатор, тормоз, шланги, створка на стойке; s сторона
+// Основная стойка и её обтекатель. Размеры сняты со справочной модели Л-410 и фото RA-67062:
+// колесо уходит внутрь, к оси самолёта, и ложится плашмя в круглую нишу; створка откидывается наружу.
+export const MG = { hx: 1.4725, hy: -.6175, wx: 1.83, wy: -1.19, z: .42, sx: .90, r: .41, x0: 1.12, x1: 1.66, z0: -.20, z1: .84 };
+const LOW = [[.2, -1.03], [.45, -1.05], [.7, -1.055], [1.0, -1.045], [1.25, -1.0], [1.48, -.925], [1.59, -.875], [1.65, -.845], [1.69, -.80], [1.70, -.75]], TOP = [[1.695, -.70], [1.66, -.62], [1.60, -.565], [1.49, -.52], [1.25, -.50], [1.01, -.48], [.9, -.40]];
+export const podLow = x => { let i = 0; while (i < LOW.length - 2 && LOW[i + 1][0] < x) i++; const a = LOW[i], b = LOW[i + 1]; return a[1] + (b[1] - a[1]) * cl((x - a[0]) / (b[0] - a[0]), 0, 1); };
+export function pod(s) {
+  const R = [[-.66, .70, .02], [-.65, .90, .30], [-.61, .955, .58], [-.52, .98, .82], [-.40, .995, .95], [-.28, 1, 1], [.30, 1, 1], [.92, 1, 1], [1.12, .985, .80], [1.30, .965, .52], [1.45, .93, .26], [1.56, .88, .05]], C = [...LOW, ...TOP]; if (s < 0) C.reverse(); const Q = []; for (let i = 0; i < R.length - 1; i++) { const m = i === 5 || i === 6 ? 2 : 5, a = R[Math.max(0, i - 1)], b = R[i], c = R[i + 1], d = R[Math.min(R.length - 1, i + 2)]; for (let k = 0; k < m; k++) { const t = k / m, t2 = t * t, t3 = t2 * t, h = c[0] - b[0]; Q.push(b.map((v, j) => { if (!j) return b[0] + h * t; const ml = b[j] === 1 ? 0 : (c[j] - a[j]) / (c[0] - a[0] || 1) * h, mr = c[j] === 1 ? 0 : (d[j] - b[j]) / (d[0] - b[0]) * h; return (2 * t3 - 3 * t2 + 1) * v + (t3 - 2 * t2 + t) * ml + (3 * t2 - 2 * t3) * c[j] + (t3 - t2) * mr; })); } } Q.push(R[R.length - 1]);
+  const P = [], ix = [], n = C.length; for (const [z, w, t] of Q) for (const [x, y] of C) P.push(s * x * w, -.75 + (y + .75) * t, z); for (let i = 0; i < Q.length - 1; i++) for (let k = 0; k < n - 1; k++) { const q = i * n + k; ix.push(q, q + 1, q + n, q + 1, q + n + 1, q + n); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(ix); g.computeVertexNormals(); return g.toNonIndexed();
+}
+// лоскут по обшивке: x от a(z) до b(z), высота y(x, z), o отступ наружу; (ox, oy) начало координат
+export function patch(a, b, z0, z1, y, o, c, ox = 0, oy = 0, m = 44, n = 8) { const P = [], ix = []; for (let i = 0; i <= m; i++) { const z = z0 + (z1 - z0) * i / m, A = a(z), D = b(z); for (let j = 0; j <= n; j++) { const x = A + (D - A) * j / n; P.push(x - ox, y(x, z) - o - oy, z); } } for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) { const q = i * (n + 1) + j; ix.push(q, q + 1, q + n + 1, q + 1, q + n + 2, q + n + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(ix); g.computeVertexNormals(); return paint(g, c); }
+const mirror = (g, s) => { if (s > 0) return g; g.scale(-1, 1, 1); for (const k in g.attributes) { const v = g.attributes[k].array; for (let i = 0; i < v.length; i += 9) for (let j = 0; j < 3; j++) { const a = v[i + j]; v[i + j] = v[i + 3 + j]; v[i + 3 + j] = a; } } return g; };
+const well = z => { const d = z - MG.z; return Math.abs(d) < MG.r ? Math.sqrt(MG.r ** 2 - d * d) : 0; };
+export function mainWell(s) { const y = x => podLow(x); return mirror(patch(z => well(z) ? Math.min(MG.sx - well(z), MG.x0 - .012) : MG.x0 - .012, () => MG.x1 + .004, MG.z0 - .012, MG.z1 + .012, y, .004, '#0b0c0e', 0, 0, 88, 12), s); }
+// створка с вырезом под колесо, начало координат на петле
+export function mainDoor(s, low) { const y = x => podLow(x), a = z => Math.max(MG.x0, well(z) ? MG.sx + well(z) + .004 : 0), hy = podLow(MG.x1), g = [mirror(patch(a, () => MG.x1, MG.z0, MG.z1, y, .010, '#c3c8cb', MG.x1, hy), s)]; if (!low) for (const z of [-.16, .02, .82]) g.push(rod([s * (a(z) + .02 - MG.x1), podLow(a(z)) - hy + .012, z], [s * -.03, .006, z], .010, '#8f969b', 6)); return merge(g); }
 export function mainGear(s, low) {
-  const q = a => a.map(p => [p[0] * s, p[1], p[2]]), R = (a, b, ...z) => rod([a[0] * s, a[1], a[2]], [b[0] * s, b[1], b[2]], ...z), G = '#b4babe', K = '#6c747a', o = [R([.0, .02, -.20], [.0, .02, .22], .055, K), R([.02, .02, .0], [.54, -.36, .0], .058, G, 16, .048), R([.06, .03, .14], [.50, -.34, .03], .030, G), R([.10, .10, -.10], [.30, -.09, -.075], .046, '#9aa1a6', 16), X(.052, .10, .56 * s, -.41, 0, K, 16), X(.030, .26, .66 * s, -.41, 0, '#8d9499', 12)], ch = [R([.29, -.08, -.076], [.50, -.33, -.045], .026, '#eef2f4', 16)];
-  if (!low) o.push(X(.175, .022, .60 * s, -.41, 0, '#6a5a4e', 28), X(.175, .022, .632 * s, -.41, 0, '#4e5357', 28), B(.09, .12, .10, .60 * s, -.30, .11, '#454c52', .5), B(.03, .05, .13, .38 * s, -.25, -.055, K), R([.45, -.29, -.06], [.50, -.33, -.10], .014, '#caa53a', 8), hose(q([[.04, .06, .06], [.18, .02, .09], [.36, -.16, .10], [.52, -.24, .13], [.60, -.27, .13]]), .009, '#1a1c1e'), hose(q([[.04, .04, .09], [.20, -.05, .12], [.40, -.24, .11], [.57, -.34, .10]]), .007, '#2f3336'), ...[.16, .30, .44].map(k => X(.013, .035, (k + .03) * s, .02 - k * .72, .06, '#c7ccd0', 8)), ...[-.20, .22].map(z => paint(new THREE.CylinderGeometry(.075, .075, .03, 16).rotateX(Math.PI / 2).translate(0, .02, z), '#8f969b')));
-  // створка: выпуклый щиток с рёбрами жёсткости, тяга к стойке
-  const sh = new THREE.CylinderGeometry(.52, .52, .74, low ? 10 : 20, 1, true, -.36, .72).rotateX(Math.PI / 2).rotateZ(Math.PI / 2 * -1).translate(-.52, 0, 0); if (s < 0) sh.rotateZ(Math.PI); const d = paint(sh, '#c3c8cb'); d.rotateZ(s * -.62).translate(.30 * s, -.26, .03); const door = [d]; if (!low) o.push(R([.26, -.10, .2], [.30, -.22, .24], .010, '#8d9499', 8), R([.26, -.10, -.18], [.30, -.22, -.2], .010, '#8d9499', 8));
-  return { dark: merge(o), chrome: merge(ch), door: merge(door) };
+  const { hx, hy, wx, wy, z } = MG, q = p => [(p[0] - hx) * s, p[1] - hy, p[2] - z], R = (a, b, ...o) => rod(q(a), q(b), ...o), X1 = (r, l, x, c, n) => X(r, l, (x - hx) * s, wy - hy, 0, c, n), G = '#b4babe', K = '#6c747a';
+  const o = [R([1.52, -.63, -.18], [1.52, -.63, .80], .045, K), R([1.52, -.64, -.12], [1.585, -1.17, .36], .058, G, 18, .046), R([1.52, -.62, .70], [1.555, -.90, .56], .046, '#9aa1a6', 16), X1(.062, .13, 1.60, K, 18), X1(.034, .30, 1.72, '#8d9499', 12)], ch = [R([1.55, -.86, .58], [1.585, -1.13, .455], .028, '#eef2f4', 16)];
+  if (!low) o.push(X1(.170, .024, 1.665, '#6a5a4e', 28), X1(.170, .024, 1.695, '#4e5357', 28), R([1.585, -1.17, .36], [1.585, -1.15, .47], .034, G, 12), R([1.56, -.92, .16], [1.56, -.80, .56], .016, '#caa53a', 8), hose([[1.50, -.66, -.10], [1.53, -.80, .02], [1.60, -1.02, .20], [1.63, -1.10, .32]].map(q), .010, '#1a1c1e'), hose([[1.50, -.66, -.02], [1.54, -.84, .12], [1.62, -1.04, .26], [1.64, -1.12, .36]].map(q), .007, '#2f3336'));
+  return { dark: merge(o), chrome: merge(ch) };
 }
 // передняя стойка: цилиндр, шток, вилка, шлиц-шарнир, подкос, створки с рёбрами
+export const NW = [-4.40, -3.22]; const belly = SEC => (x, z) => { const [, lo, hi, w, e] = SEC(z), h = (hi - lo) / 2; return (lo + hi) / 2 - h * (1 - Math.abs(x / w) ** e) ** (1 / e); };
+export function noseDoor(s, low, SEC) { const y = belly(SEC), hy = y(.25, -3.8), g = [mirror(patch(() => .003, () => .25, NW[0], NW[1], y, .010, '#c3c8cb', .25, hy, 20, 4), s)]; if (!low) for (const z of [-4.2, -3.8, -3.4]) g.push(rod([s * -.23, y(.02, z) - hy + .012, z], [s * -.02, .008, z], .009, '#8f969b', 6)); return { g: merge(g), y: hy }; }
 export function noseGear(low) {
   const G = '#b4babe', K = '#6c747a', o = [rod([0, .05, 0], [0, -.20, 0], .056, G, 18), rod([0, -.17, 0], [0, -.20, 0], .066, K, 18), rod([-.16, .02, 0], [.16, .02, 0], .032, K), B(.30, .050, .075, 0, -.305, 0, G), ...[-1, 1].flatMap(s => [rod([s * .135, -.30, 0], [s * .135, -.475, 0], .024, G, 12), X(.036, .035, s * .142, -.475, 0, K, 14)]), X(.018, .30, 0, -.475, 0, '#8d9499', 10), rod([0, .03, .42], [0, -.17, .05], .022, G)], ch = [rod([0, -.19, 0], [0, -.30, 0], .036, '#eef2f4', 18)];
   if (!low) o.push(rod([-.05, -.16, -.055], [0, -.225, -.17], .012, K, 8), rod([.05, -.16, -.055], [0, -.225, -.17], .012, K, 8), rod([-.05, -.31, -.055], [0, -.235, -.17], .012, K, 8), rod([.05, -.31, -.055], [0, -.235, -.17], .012, K, 8), X(.016, .05, 0, -.23, -.172, '#caa53a', 10), rod([-.13, -.06, .06], [.13, -.06, .06], .024, '#8d9499', 12), rod([-.17, -.06, .06], [-.13, -.06, .06], .012, '#eef2f4', 8), rod([.17, -.06, .06], [.13, -.06, .06], .012, '#eef2f4', 8), hose([[.04, .05, .05], [.075, -.08, .06], [.07, -.22, .07], [.14, -.33, .04], [.155, -.46, .02]], .007, '#1a1c1e'), B(.10, .055, .05, 0, -.10, -.085, '#2c3236'), paint(new THREE.TorusGeometry(.03, .007, 8, 16).translate(0, -.34, -.055), '#c8302a'));
-  const door = [-1, 1].flatMap(s => { const a = [B(.014, .33, .86, s * .285, -.17, .02, '#c3c8cb', 0, 0, s * .10)]; if (!low) a.push(...[-.36, -.12, .12, .36].map(z => B(.022, .29, .022, s * .268, -.17, z, '#9aa1a6', 0, 0, s * .10)), B(.022, .022, .80, s * .262, -.10, .02, '#9aa1a6'), ...[-.33, .37].map(z => rod([s * .10, .0, z * .5], [s * .262, -.10, z], .009, '#8d9499', 6)), ...[-.3, 0, .3].map(z => paint(new THREE.CylinderGeometry(.012, .012, .09, 8).rotateX(Math.PI / 2).translate(s * .27, .0, z + .02), '#7b8288'))); return a; });
-  return { dark: merge(o), chrome: merge(ch), door: merge(door) };
+  return { dark: merge(o), chrome: merge(ch) };
 }
 
 // ---------- неподвижные мелочи: h даёт полуширину борта HX(z,y), wing(x) сечение крыла
@@ -98,11 +115,9 @@ export function fittings({ HX, WS, SEC, low, wy }) {
     // мотогондола: замки капота, сетка воздухозаборника, сливы, маслорадиатор
     const nx = s * 2.41; for (const q of [-1, 1]) for (const z of [-1.95, -1.65, -1.2, -.9, -.5, -.1]) ch.push(B(.010, .022, .055, nx + q * (z < -1.9 ? .385 : z < -.4 ? .425 : .425), .765, z, '#a7aeb2')); if (!low) { for (let i = -5; i <= 5; i++) dk.push(rod([nx + i * .038, .37 - Math.sqrt(Math.max(0, 1 - (i * .038 / .222) ** 2)) * .096, -2.41], [nx + i * .038, .37 + Math.sqrt(Math.max(0, 1 - (i * .038 / .222) ** 2)) * .096, -2.41], .0028, '#8a9196', 4)); for (const y of [-.05, 0, .05]) dk.push(rod([nx - Math.sqrt(1 - (y / .1) ** 2) * .22, .37 + y, -2.412], [nx + Math.sqrt(1 - (y / .1) ** 2) * .22, .37 + y, -2.412], .0028, '#8a9196', 4)); }
     dk.push(rod([nx + .05, .23, -1.1], [nx + .05, .15, -1.05], .011, '#aeb5b9', 8), rod([nx - .07, .25, -.95], [nx - .07, .17, -.90], .008, '#aeb5b9', 8)); ch.push(paint(new THREE.CylinderGeometry(.04, .044, .012, 18).rotateZ(-s * .9).translate(nx + s * .335, 1.045, -1.05), '#a7aeb2'));
-    // ниша колеса в обтекателе
-    dk.push(paint(new THREE.SphereGeometry(1, 20, 12).scale(.120, .070, .30).translate(s * 1.28, -.955, .42), '#0c0d0f'), paint(new THREE.TorusGeometry(1, .035, 6, 28).rotateX(Math.PI / 2).scale(.132, .3, .315).rotateZ(s * .55).translate(s * 1.305, -.965, .42), '#8d9499'));
   }
   // ниша передней стойки
-  { const y = bot(-3.62); dk.push(B(.50, .04, .84, 0, y + .012, -3.63, '#0d0f11'), ...[-1, 1].map(s => B(.022, .03, .88, s * .262, y - .002, -3.63, '#8d9499')), ...[-.44, .44].map(z => B(.52, .03, .022, 0, y - .002, -3.63 + z, '#8d9499'))); }
+  dk.push(patch(() => -.262, () => .262, NW[0] - .012, NW[1] + .012, belly(SEC), .004, '#0b0c0e'));
   // стёкла проблесковых маяков и огней
   red.push(paint(new THREE.CapsuleGeometry(.045, .05, 6, 16).translate(0, 4.02, 6.62), '#d0281c'), paint(new THREE.CapsuleGeometry(.050, .03, 6, 16).translate(0, bot(.6) - .02, .6), '#d0281c')); dk.push(paint(new THREE.CylinderGeometry(.055, .062, .03, 16).translate(0, 3.965, 6.62), '#30353a'), paint(new THREE.CylinderGeometry(.062, .056, .02, 16).translate(0, bot(.6) + .004, .6), '#30353a'));
   return { paint: merge(o), dark: merge(dk), red: merge(red), metal: merge(ch) };
