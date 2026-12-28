@@ -1,6 +1,6 @@
 // Люди на перроне: вылепленные головы, кисти с пальцами, одежда по месту, походка в шейдере.
 import * as THREE from './lib/three.module.js';
-import { hook } from './sky.js?v=2';
+import { hook } from './sky.js?v=3';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
 const V = THREE.Vector3, lerp = (a, b, t) => a + (b - a) * t;
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), dim = (c, k) => c.map(v => v * k), bell = (x, w) => Math.exp(-x * x / (w * w));
@@ -40,7 +40,7 @@ export const inject = (s, sp, cut, H) => { if (cut) { s.vertexShader = s.vertexS
 const SKIN = 0, CLOTH = .1, LEATHER = .2, FUR = .3, PV = [0, 1.46, 0], HY = 1.632; // HY - середина головы
 const rnd = i => { const s = Math.sin(i * 91.7) * 43758.5; return s - Math.floor(s); };
 // вылепленные головы (tools/heads.mjs): маски яркости, румянца и волос красятся под каждого
-const HEAD = {}; export const loadHeads = l => Promise.all([...new Set(l.map(k => HUMANS[k].head))].filter(k => !HEAD[k]).map(async k => { try { const m = await import(`./heads/head_${k}.js?v=2`); HEAD[k] = [unpack(m, false), unpack(m, true)]; } catch { } }));
+const HEAD = {}; export const loadHeads = l => Promise.all([...new Set(l.map(k => HUMANS[k].head))].filter(k => !HEAD[k]).map(async k => { try { const m = await import(`./heads/head_${k}.js?v=3`); HEAD[k] = [unpack(m, false), unpack(m, true)]; } catch { } }));
 export function human(o, lite) {
   const G = [], K = lite ? .5 : 1, sg = n => Math.max(6, Math.round(n * K)), mu = (h, k = o.gloves && o.pack ? .72 : .6) => { const a = C(h), g = (a[0] + a[1] + a[2]) / 3; return a.map(v => (v * .78 + g * .22) * k); }, c = mu(o.coat), pn = mu(o.pants, .8), sk = dim(C(o.skin || '#c08e70'), .82), bt = C(o.boots || '#1c1815'), hr = C(o.hair || '#3a2a1c'), hc = mu(o.hatC || '#4a3a2c', .66), fem = !!o.fem, hem = o.hem ?? .82;
   const add = (p, op = {}) => G.push(part(p, { sub: lite ? 2 : 4, ...op, seg: sg(op.seg || 16), bone: (op.bone || 0) + (op.m ?? CLOTH) })), head = (p, op = {}) => add(p, { bone: 2, py: PV[1], pz: 0, w: 1, ...op }), hdec = (g, col, m = SKIN) => G.push(deco(g, col, 2 + m, PV, 1)), bdec = (g, col, m = CLOTH) => G.push(deco(g, col, m, [0, 0, 0], 0)), mirr = f => { f(1); f(-1); };
