@@ -1,11 +1,12 @@
 // Брёвна через лесной ручей и трамплины: сами брёвна, опоры, вода, камни в русле, щиты перед препятствием.
 import * as THREE from './lib/three.module.js';
+import { tex as texOf } from './tex.js?v=55';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { groundH, brookBend, hash } from './terrain.js?v=54';
+import { groundH, brookBend, hash } from './terrain.js?v=55';
 const TAU = Math.PI * 2;
 export function buildTrail(T, scene, colliders) {
   const L = T.roads[0].p, n = L.length, G = (x, z) => groundH(T, x, z); let sd = 7; const rnd = () => hash(sd++, 91);
-  const tex = (f, rx, ry, srgb) => new THREE.TextureLoader().load(new URL('tex/' + f, document.baseURI).href, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; });
+  const tex = (f, rx, ry, srgb) => texOf(f, srgb, rx, ry);
   // ---------- щит у дороги
   const sign = (i, big, small, col) => { const c = document.createElement('canvas'); c.width = 768; c.height = 256; const g = c.getContext('2d'); g.fillStyle = col; g.fillRect(0, 0, 768, 256); g.strokeStyle = '#f3ead2'; g.lineWidth = 8; g.strokeRect(14, 14, 740, 228); g.fillStyle = '#f7f0dd'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (const [t, y, px] of [[big, 98, 104], [small, 190, 56]]) { g.font = `800 ${px}px "Arial Narrow",Arial,sans-serif`; const k = Math.min(1, 680 / g.measureText(t).width); g.save(); g.translate(384, y); g.scale(k, 1); g.fillText(t, 0, 0); g.restore(); }
     const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; const a = L[i], b = L[Math.min(n - 1, i + 6)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l, x = a[0] - dz * 5.2, z = a[1] + dx * 5.2, y = G(x, z), g3 = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: '#5b452f', roughness: .85 });

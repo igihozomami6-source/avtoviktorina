@@ -1,6 +1,6 @@
 // Рельеф горных трасс («Килиманджаро», «Эльбрус»): длинный подъём по серпантину. Сначала считается профиль дороги, потом склон натягивается на неё.
-import { groundH, N, CELL, HALF, SIZE, DN, DC, DW, DMAX, DZERO, FORD, BRIDGE, MAP, noise, fbm, smooth, stamp, spline, TRAIL, brookBend, rimAt } from './terrain.js?v=54';
-import { ringZone, buildRingLand } from './ring_land.js?v=54';
+import { groundH, N, CELL, HALF, SIZE, DN, DC, DW, DMAX, DZERO, FORD, BRIDGE, MAP, noise, fbm, smooth, stamp, spline, TRAIL, brookBend, rimAt } from './terrain.js?v=55';
+import { ringZone, buildRingLand } from './ring_land.js?v=55';
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t;
 export let CLOUD = 176;                                   // высота моря облаков
 // границы поясов по высоте: саванна | дождевой лес | вереск | каменная пустыня | снег
@@ -56,9 +56,11 @@ const ASC = {
     fix: (x, z, top) => { const a = Math.hypot(x - 330, z - 70), b = Math.hypot(x + 30, (z - 432) * 1.3), c = Math.hypot(x - 420, z - 690), d = Math.hypot(x - 30, z + 90); return a < 96 ? top - 22 - a * .95 : b < 34 ? top - 70 - b : c < 74 ? top + 6 - c * .8 : d < 44 ? top - 170 - d * 1.1 : null; } } };
 // Кызылкол: мелкая река рукавами поперёк поляны
 export const elbRiver = x => FORD.z + 13 * Math.sin((x - FORD.x) * .021) + 9 * Math.sin((x - FORD.x) * .009);
-export function buildKili() {
-  if (MAP.ring) { ZH = [3, 14, 44, 92]; ZW = [2, 5, 8, 8]; CLOUD = -400; return buildRingLand(); }
-  const NN = N * N, H = new Float32Array(NN), W = new Uint8Array(NN * 4), M = new Uint8Array(NN * 4), RD = new Float32Array(NN).fill(99), RI = new Int32Array(NN).fill(-1);
+// Подготовка общая, строки сетки (rows) независимы: их считают кусками главный поток и помощники из land_work.js. part = true у помощника: большие массивы ему не нужны
+export function buildKili(part) {
+  if (MAP.ring) { ZH = [3, 14, 44, 92]; ZW = [2, 5, 8, 8]; CLOUD = -400; return buildRingLand(part); }
+  const NN = N * N, M = part ? null : new Uint8Array(NN * 4), RD = new Float32Array(NN).fill(99), RI = new Int32Array(NN).fill(-1);
+  let H = part ? null : new Float32Array(NN), W = part ? null : new Uint8Array(NN * 4), O = 0;
   const ELB = !!MAP.elb, K = ASC[MAP.id], L = spline(MAP.loop, false), n = L.length, k = L.map((_, i) => K.kind(i / n)), GR = K.gr;
   // --- профиль дороги
   let y = new Array(n), h = K.h0, gi = 0; for (let i = 0; i < n; i++) { const t = i / n; while (GR[gi + 1][0] < t) gi++; const a = GR[gi], b = GR[gi + 1], g = lerp(a[1], b[1], (t - a[0]) / (b[0] - a[0])); y[i] = h; h += g * .5 * (.55 + .9 * noise(i * .006, 3)); }
@@ -87,7 +89,7 @@ export function buildKili() {
   const TR = TRAIL[MAP.id] || {}, stp = L.reduce((s, p, i) => i ? s + Math.hypot(p[0] - L[i - 1][0], p[1] - L[i - 1][1]) : 0, 0) / (n - 1), me = v => Math.round(v / stp);
   const logs = (TR.logs || []).map(t => { const i = Math.round(t * n), a = L[i - me(6)], b = L[i + me(6)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), ya = y[i - me(6)], yb = y[i + me(6)]; return { i, x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, dx: (b[0] - a[0]) / l, dz: (b[1] - a[1]) / l, y: (ya + yb) / 2, g: (yb - ya) / l, HL: 6.4 }; }), dig = [];
   const jumps = (TR.jump || []).map(t => Math.round(t * n)), hop = s => s < -9 || s > 2.6 ? 0 : s < 0 ? .85 * ((s + 9) / 9) ** 1.7 : .85 * smooth(2.6, 0, s);
-  const T0 = {}, row = new Float32Array(G), rf = new Float32Array(G); for (let j = 0; j < N; j++) {
+  const T0 = {}, row = new Float32Array(G), rf = new Float32Array(G), rows = (j0, j1) => { for (let j = j0; j < j1; j++) {
     const J = Math.min(G - 2, j / R | 0), wj = J * R === j || j < N - 1 ? WT[j - J * R] : [0, 0, 1, 0], fj = (j - J * R) / R; for (let i = 0; i < G; i++) { let s = 0; for (let a = 0; a < 4; a++) s += A[clamp(J + a - 1, 0, G - 1) * G + i] * wj[a]; row[i] = s; rf[i] = lerp(far[J * G + i], far[(J + 1) * G + i], fj); }
     for (let i = 0; i < N; i++) { const c = j * N + i, I = Math.min(G - 2, i / R | 0), wi = i < N - 1 ? WT[i - I * R] : [0, 0, 1, 0], x = i * CELL - HALF, z = j * CELL - HALF; let h = row[Math.max(0, I - 1)] * wi[0] + row[I] * wi[1] + row[I + 1] * wi[2] + row[Math.min(G - 1, I + 2)] * wi[3]; const dF = lerp(rf[I], rf[I + 1], (i - I * R) / R), rd = RD[c];
       const up = VIN ? smooth(24, 130, h) : ELB ? smooth(ZH[0] * .3, ZH[0] * 1.2, h) : smooth(24, 70, h), sno = ELB ? smooth(ZH[3] - 10, ZH[3] + 22, h) : 0, ds = ELB ? smooth(ZH[1], ZH[2] + 10, h) * (1 - .75 * sno) : smooth(150, 230, h), big = fbm(x * .0105 + 5, z * .0105 + 3, 4) - .5, rid = 1 - Math.abs(fbm(x * .017 + 31, z * .017 + 8, 3) - .5) * 4, m = smooth(9, 70, dF);
@@ -110,7 +112,9 @@ export function buildKili() {
       for (const q of logs) { const a = x - q.x, b = z - q.z; if (a * a + b * b > 2600) continue; const u = a * q.dx + b * q.dz, v = a * q.dz - b * q.dx, av = Math.abs(v), au = Math.abs(u); if (au > 12 + av * .4) continue;
         h = lerp(h, q.y + q.g * u - .03, smooth(11, 7.2, au) * smooth(6.5, 3.4, av)); const w = Math.abs(u - brookBend(q, v)) + (noise(x * .45, z * .45) - .5) * 1.3 * smooth(2.5, 6, av), k = smooth(4.4, 1.3, w) * smooth(46, 14, av) * (rd < 13 && Math.abs(RI[c] - q.i) * stp > 30 ? smooth(6, 12, rd) : 1); if (k <= 0) continue;
         h -= 2.05 * k; dig.push(c, k); const e = smooth(.1, .45, k), b2 = smooth(.7, .95, k); dirt = lerp(dirt, .75 * (1 - b2), e); mud = lerp(mud, 0, e); rock = lerp(rock, .25 * b2, e); grav = lerp(grav, .9 * b2, e); }
-      H[c] = h; const s = Math.max(1, dirt + mud + grav + rock); W[c * 4] = dirt / s * 255; W[c * 4 + 1] = mud / s * 255; W[c * 4 + 2] = grav / s * 255; W[c * 4 + 3] = rock / s * 255; } }
+      const o = c - O, s = Math.max(1, dirt + mud + grav + rock); H[o] = h; W[o * 4] = dirt / s * 255; W[o * 4 + 1] = mud / s * 255; W[o * 4 + 2] = grav / s * 255; W[o * 4 + 3] = rock / s * 255; } } };
+  const slice = (j0, j1) => { O = j0 * N; H = new Float32Array((j1 - j0) * N); W = new Uint8Array((j1 - j0) * N * 4); dig.length = 0; rows(j0, j1); return { H, W, dig: dig.slice(), lake: T0.lake }; }, put = (j0, q) => { H.set(q.H, j0 * N); W.set(q.W, j0 * N * 4); for (const v of q.dig) dig.push(v); if (q.lake !== undefined) T0.lake = q.lake; };
+  if (part) return slice; const done = () => {
   // крутые места: голая скала
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const c = j * N + i, a = H[j * N + Math.min(N - 1, i + 1)] - H[j * N + Math.max(0, i - 1)], b = H[Math.min(N - 1, j + 1) * N + i] - H[Math.max(0, j - 1) * N + i], l = 1 / Math.hypot(a, b, 2 * CELL), ny = 2 * CELL * l; M[c * 4] = -a * l * 127 + 128; M[c * 4 + 1] = -b * l * 127 + 128; M[c * 4 + 3] = clamp(RD[c] / 13, 0, 1) * 255; const r = smooth(.84, .7, ny) * smooth(3, 6, RD[c]) * smooth(60, 120, H[c]) * (ELB ? 1 - .6 * smooth(ZH[3], ZH[3] + 20, H[c]) : 1); if (r > 0) { const o = 1 - r; W[c * 4] *= o; W[c * 4 + 1] *= o; W[c * 4 + 2] *= o; W[c * 4 + 3] = Math.max(W[c * 4 + 3], r * 255); } }
   const z0 = Math.round(DZERO / DMAX * 255), D = new Uint8Array(DN * DN * 2); for (let i = 0; i < DN * DN; i++) D[i * 2] = z0;
@@ -125,5 +129,6 @@ export function buildKili() {
   T.slide(L[MAP.start][0], L[MAP.start][1], []);
   // высота над уровнем моря по отметкам
   const P = MAP.pts.filter(p => p[2] && !p[3]).map(p => [y[Math.min(n - 1, Math.round((p[1] === 'ford' ? fi / n : p[1]) * n))], p[2]]); T.alt = v => { let i = 0; while (i < P.length - 2 && v > P[i + 1][0]) i++; const [a, b] = [P[i], P[i + 1]]; return clamp(b[1] + (a[1] - b[1]) * (b[0] - v) / (b[0] - a[0]), MAP.aco || MAP.kos || MAP.den || MAP.eve ? P[0][1] : 0, P[P.length - 1][1]); };
-  T.lake = T0.lake; return T;
+  T.lake = T0.lake; return T; };
+  return { rows, put, done };
 }

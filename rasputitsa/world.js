@@ -1,16 +1,17 @@
 // Картинка мира: земля с настоящей колеёй, лес, папоротник, река, мост, дождь.
-import { buildTrees } from './trees.js?v=54';
+import { buildTrees } from './trees.js?v=55';
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { createWater } from './water.js?v=54';
-import { N, CELL, HALF, SIZE, DN, DC, DW, DMAX, DZERO, BRIDGE, FORD, WATER, groundH, riverX, riverW, noise, fbm, hash, smooth, MAP, camp, openAt } from './terrain.js?v=54';
-import { layout, buildVillage } from './village.js?v=54';
-import { cityLayout, buildCity } from './city.js?v=54';
-import { buildLife, loadHerds } from './life.js?v=54';
-import { zoneAt, ZH } from './kili_land.js?v=54';
-import { stoneGeo, stoneMat, LODS, rockPool } from './stone.js?v=54';
-import { ringUnder } from './ring.js?v=54';
-import { buildKiliWorld, kiliKinds, kiliTrees } from './kili.js?v=54';
+import { img, load } from './tex.js?v=55';
+import { createWater } from './water.js?v=55';
+import { N, CELL, HALF, SIZE, DN, DC, DW, DMAX, DZERO, BRIDGE, FORD, WATER, groundH, riverX, riverW, noise, fbm, hash, smooth, MAP, camp, openAt } from './terrain.js?v=55';
+import { layout, buildVillage } from './village.js?v=55';
+import { cityLayout, buildCity } from './city.js?v=55';
+import { buildLife, loadHerds } from './life.js?v=55';
+import { zoneAt, ZH } from './kili_land.js?v=55';
+import { stoneGeo, stoneMat, LODS, rockPool } from './stone.js?v=55';
+import { ringUnder } from './ring.js?v=55';
+import { buildKiliWorld, kiliKinds, kiliTrees } from './kili.js?v=55';
 export { camp };
 export const U = { uT: { value: 0 }, uCar: { value: new THREE.Vector3() }, uRain: { value: 1 }, uFogTop: { value: new THREE.Color() }, uFogK: { value: .05 } };
 // --- туман: гуще в низинах
@@ -21,22 +22,23 @@ THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
 {float d=length(vFogP),k=.055,dy=vFogP.y;float a=exp(-k*max(cameraPosition.y,-1.));float t=abs(dy)<.01?1.:(1.-exp(-k*dy))/(k*dy);
 float od=fogDensity*d*(.45+1.1*a*t);od*=smoothstep(0.,28.,d);float f=1.-exp(-od);vec3 fc=fogColor*(1.+.28*smoothstep(-.05,.5,dy/max(d,.01)));gl_FragColor.rgb=mix(gl_FragColor.rgb,fc,f);}
 #endif`;
-const L = new THREE.TextureLoader();
-export const load = (u, srgb) => L.loadAsync(new URL('tex/' + u + '?v=54', document.baseURI).href).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; });
 async function texArray(names) {
   const S = 1024, data = new Uint8Array(S * S * 4 * names.length), c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d', { willReadFrequently: true });
-  const im = await Promise.all(names.map(n => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.src = 'tex/' + n + '?v=54'; })));
+  const im = await Promise.all(names.map(img));
   im.forEach((i, k) => { g.drawImage(i, 0, 0, S, S); data.set(g.getImageData(0, 0, S, S).data, k * S * S * 4); });
   const t = new THREE.DataArrayTexture(data, S, S, names.length); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
 }
 const dt = (d, w, f, type, lin = true, mip = false) => { const t = new THREE.DataTexture(d, w, w, f, type); t.magFilter = lin ? THREE.LinearFilter : THREE.NearestFilter; t.minFilter = mip ? THREE.LinearMipmapLinearFilter : t.magFilter; t.generateMipmaps = mip; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
 
+const groundTex = () => MAP.ring ? ['sand', 'dirt', 'mud', 'asphalt', 'rock', 'meadow', 'scree', 'snow', 'forest'] : MAP.elb ? [MAP.aco ? 'savanna' : 'meadow', 'dirt', 'mud', 'gravel', 'rock', 'tundra', 'scree', 'snow'] : MAP.kili ? ['savanna', 'dirt', 'mud', 'gravel', 'rock', 'forest', 'scree', 'snow'] : MAP.city ? ['yard', 'dirt', 'mud', 'gravel', 'cobble'] : ['forest', 'dirt', 'mud', 'gravel', 'rock'];
+// всё, что нужно трассе из сети, начинает качаться сразу, пока считается рельеф
+let herds = null; export function preload() { for (const n of ['bough.webp', 'fern.webp', 'grass.webp', 'shrub.webp', ...groundTex().flatMap(n => [n + '_c.jpg', n + '_n.jpg']), 'pine_c.jpg', 'pine_n.jpg', 'spruce_c.jpg', 'spruce_n.jpg', 'rock_c.jpg', 'rock_n.jpg', 'mud_n.jpg', ...(MAP.kili ? ['acacia.webp', 'broad.webp', 'senecio.webp', 'goldgrass.webp'] : []), ...(MAP.elb ? ['flowers.webp'] : []), ...(MAP.ring ? ['paving_c.jpg', 'paving_n.jpg'] : [])]) img(n).catch(() => {}); herds = loadHerds(); }
 export async function buildWorld(T, scene, renderer, Q) {
   const out = { colliders: [] };
-  const CITY = !!MAP.city, KILI = !!MAP.kili, ELB = !!MAP.elb, ACO = !!MAP.aco, KOS = !!MAP.kos, VIN = !!MAP.vin, DEN = !!MAP.den, EVE = !!MAP.eve, RING = !!MAP.ring, WILD = !CITY && !KILI, names = RING ? ['sand', 'dirt', 'mud', 'asphalt', 'rock', 'meadow', 'scree', 'snow', 'forest'] : ELB ? [ACO ? 'savanna' : 'meadow', 'dirt', 'mud', 'gravel', 'rock', 'tundra', 'scree', 'snow'] : KILI ? ['savanna', 'dirt', 'mud', 'gravel', 'rock', 'forest', 'scree', 'snow'] : CITY ? ['yard', 'dirt', 'mud', 'gravel', 'cobble'] : ['forest', 'dirt', 'mud', 'gravel', 'rock'];
-  const [tc, tn, bark, barkN, spr, sprN, bough, fern, grass, shrub, rockC, rockN, mudN] = await Promise.all([texArray(names.map(n => n + '_c.jpg')), texArray(names.map(n => n + '_n.jpg')), load('pine_c.jpg', 1), load('pine_n.jpg'), load('spruce_c.jpg', 1), load('spruce_n.jpg'), load('bough.png', 1), load('fern.png', 1), load('grass.png', 1), load('shrub.png', 1), load('rock_c.jpg', 1), load('rock_n.jpg'), load('mud_n.jpg')]);
+  const CITY = !!MAP.city, KILI = !!MAP.kili, ELB = !!MAP.elb, ACO = !!MAP.aco, KOS = !!MAP.kos, VIN = !!MAP.vin, DEN = !!MAP.den, EVE = !!MAP.eve, RING = !!MAP.ring, WILD = !CITY && !KILI, names = groundTex();
+  const [tc, tn, bark, barkN, spr, sprN, bough, fern, grass, shrub, rockC, rockN, mudN] = await Promise.all([texArray(names.map(n => n + '_c.jpg')), texArray(names.map(n => n + '_n.jpg')), load('pine_c.jpg', 1), load('pine_n.jpg'), load('spruce_c.jpg', 1), load('spruce_n.jpg'), load('bough.webp', 1), load('fern.webp', 1), load('grass.webp', 1), load('shrub.webp', 1), load('rock_c.jpg', 1), load('rock_n.jpg'), load('mud_n.jpg')]);
   // ================= деревья: расстановка (нужна до карты затенения)
-  const kTex = KILI ? Object.fromEntries(await Promise.all(['acacia', 'broad', 'senecio', 'goldgrass', ...(ELB ? ['flowers'] : [])].map(async n => [n, await load(n + '.png', 1)]))) : null, Zat = (x, z) => zoneAt(x, z, groundH(T, x, z));
+  const kTex = KILI ? Object.fromEntries(await Promise.all(['acacia', 'broad', 'senecio', 'goldgrass', ...(ELB ? ['flowers'] : [])].map(async n => [n, await load(n + '.webp', 1)]))) : null, Zat = (x, z) => zoneAt(x, z, groundH(T, x, z));
   const lay = CITY ? cityLayout(T) : layout(T), lamps = [], inYard = (x, z, m) => lay && lay.blocked(x, z, m);
   const trees = []; const rnd = (() => { let s = 77; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
   const RDat = (x, z) => { const i = Math.round((x + HALF) / CELL), j = Math.round((z + HALF) / CELL); return i < 0 || j < 0 || i >= N || j >= N ? 0 : T.RD[j * N + i]; };
@@ -247,7 +249,7 @@ export async function buildWorld(T, scene, renderer, Q) {
   out.particles = d => { for (let i = 0; i < PN; i++) { if (life[i] <= 0) continue; life[i] -= d; const q = i * 6, k = i * 4; pv[q + 1] -= pv[q + 3] * d; const dr = pv[q + 3] < 3 ? 1 - 1.6 * d : 1 - .35 * d; pv[q] *= dr; pv[q + 2] *= dr; if (pv[q + 3] < 3) pv[q + 1] *= dr; pp[k] += pv[q] * d; pp[k + 1] += pv[q + 1] * d; pp[k + 2] += pv[q + 2] * d; pp[k + 3] += pv[q + 4] * d; if (pc[k + 3] < 1.5) pc[k + 3] *= 1 - d * 1.5 / Math.max(.2, pv[q + 5]); if (life[i] <= 0) { pp[k + 3] = 0; pc[k + 3] = 0; } } Ap.needsUpdate = Ac.needsUpdate = true; };
   // ================= обновление
   const fr = new THREE.Frustum(), pmx = new THREE.Matrix4(), sph = new THREE.Sphere(); let first = true;
-  out.trees = trees; out.kinds = kinds; out.felling = buildTrees(T, scene, out, woodM, out.colliders, Q.low); out.lay = lay; const rocks = rockPool(stat, scene, Q.low); out.clearRocks = (x, z, w) => rocks.clear(x, z, w, out.colliders); await loadHerds(); out.life = buildLife(T, { scene, Q, rnd, RDat, out });
+  out.trees = trees; out.kinds = kinds; out.felling = buildTrees(T, scene, out, woodM, out.colliders, Q.low); out.lay = lay; const rocks = rockPool(stat, scene, Q.low); out.clearRocks = (x, z, w) => rocks.clear(x, z, w, out.colliders); await (herds || loadHerds()); out.life = buildLife(T, { scene, Q, rnd, RDat, out });
   out.update = (cam, car) => {
     if (lamps.length > 1) { let b = lamps[0], bd = 1e9; for (const l of lamps) { const d = (l[0] - car[0]) ** 2 + (l[2] - car[2]) ** 2; if (d < bd) { bd = d; b = l; } } out.lampL.position.set(...b); const far = b === lamps[0] || CITY ? 16 : 26; out.lampL.distance = far; out.lampL.intensity = far * 1.6 * Math.min(1, Math.max(0, (34 - Math.sqrt(bd)) / 8) + (b === lamps[0] ? 1 : 0)); }
     U.uCar.value.set(...car); if (wetGo) { wetGo = false; wet.adopt(scene, out.lakeN); } wet.tick(...car, car[1] < 1.6 && groundH(T, car[0], car[2]) < -.08); const s = CELL * 4; PO.value.set(Math.round(car[0] / s) * s, Math.round(car[2] / s) * s);

@@ -1,10 +1,11 @@
 // «Эльбрус с севера»: лагерь на поляне Эммануэля, немецкий аэродром, каменные грибы, озеро, Северный приют, скалы Ленца, Восточная вершина.
 import * as THREE from './lib/three.module.js';
-import { farStone } from './stone.js?v=54';
+import { tex } from './tex.js?v=55';
+import { farStone } from './stone.js?v=55';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { HALF, FORD, MAP, groundH, heightAt, noise, fbm } from './terrain.js?v=54';
-import { ZH } from './kili_land.js?v=54';
-import { summitFlags } from './flags.js?v=54';
+import { HALF, FORD, MAP, groundH, heightAt, noise, fbm } from './terrain.js?v=55';
+import { ZH } from './kili_land.js?v=55';
+import { summitFlags } from './flags.js?v=55';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), V = THREE.Vector3;
 // где что стоит: вокруг построек не сыплются камни
 export function elbPlan(T, S, at) {
@@ -53,7 +54,7 @@ export function buildElb(T, X, { S, P, board, post, addS, wallI, boardTex, side 
   { const mg = [0, 1, 2].map(q => { const pr = [[0, -.12], [.42, -.12], [.36, .05], [.25, .2], [.17, .34], [.155, .46], [.19, .56], [.3, .62], [.5, .66], [.56, .72], [.55, .82], [.47, .92], [.3, .985], [0, 1]], g = new THREE.LatheGeometry(new THREE.CatmullRomCurve3(pr.map(([a, b]) => new V(a * (1 + .12 * Math.sin(q * 3 + b * 9)), b, 0))).getPoints(46).map(v => new THREE.Vector2(Math.max(0, v.x), v.y)), 44), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), cap = Math.max(0, (y - .5) * 2), e = 1 + .16 * Math.sin(a * 2 + q * 2) * cap + .09 * Math.sin(a * 3 + q) + (fbm(Math.cos(a) * 2 + q * 7 + 5, y * 5 + Math.sin(a) * 2, 4) - .5) * .5, st = Math.sin(y * 46 + q + Math.sin(a * 2)) * .012; p.setXYZ(i, x * e + st * Math.cos(a) + (y > .5 ? .05 * Math.sin(q * 4) : 0), y + cap * .05 * Math.sin(a + q), z * e + st * Math.sin(a)); if (y > .9) p.setY(i, y + cap * .05 * Math.sin(a + q) * Math.min(1, Math.hypot(x, z) * 5)); } g.deleteAttribute('uv'); g.computeVertexNormals(); return g; });
     const col = ['#ffeacb', '#f6d9b8', '#fff2de', '#efcda6']; for (let q = 0; q < 3; q++) { const l = P.mush.filter(m => m.k === q).map((m, i) => { hit(m.x, m.z, m.h * .24, m.y, m.h); return [m.x, m.y - .1, m.z, m.h * 1.05, m.h, m.h * 1.05, (rnd() - .5) * .1, m.a, (rnd() - .5) * .1, col[(i + q) % 4]]; }); if (l.length) rocks(l, mg[q], 700); } }
   // ---------- ледниковое озеро: молочная бирюза
-  { const [x, z, r] = MAP.lake, g = new THREE.CircleGeometry(r * 1.35, 48).rotateX(-Math.PI / 2).scale(1, 1, 1 / 1.35), n = X.W && new THREE.TextureLoader().load(new URL('tex/mud_n.jpg', document.baseURI).href, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(7, 6); }), m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#1f8f98', roughness: .07, normalMap: n, normalScale: new THREE.Vector2(.18, .18), envMapIntensity: 1.1 })); m.position.set(x, T.lake, z); m.receiveShadow = true; scene.add(m); out.lakeN = n; const l = []; for (let i = 0; i < 40; i++) { const a = rnd() * TAU, d = r * (.92 + rnd() * .3), px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d / 1.35, s = .5 + rnd() * 1.6; l.push([px, groundH(T, px, pz) + s * .2, pz, s, s * .7, s, 0, rnd() * 6, 0]); } rocks(l, 1, 500); }
+  { const [x, z, r] = MAP.lake, g = new THREE.CircleGeometry(r * 1.35, 48).rotateX(-Math.PI / 2).scale(1, 1, 1 / 1.35), n = X.W && tex('mud_n.jpg', 0, 7, 6), m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#1f8f98', roughness: .07, normalMap: n, normalScale: new THREE.Vector2(.18, .18), envMapIntensity: 1.1 })); m.position.set(x, T.lake, z); m.receiveShadow = true; scene.add(m); out.lakeN = n; const l = []; for (let i = 0; i < 40; i++) { const a = rnd() * TAU, d = r * (.92 + rnd() * .3), px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d / 1.35, s = .5 + rnd() * 1.6; l.push([px, groundH(T, px, pz) + s * .2, pz, s, s * .7, s, 0, rnd() * 6, 0]); } rocks(l, 1, 500); }
   // ---------- край ледника у кромки снега
   for (const [t, o, len, h, dep] of [[.6, 27, 90, 10, 14], [.632, 30, 70, 8, 12], [.685, -30, 80, 10, 14]]) { const s = S(t, o); wallI(s.x, s.z, s.yaw + (o > 0 ? Math.PI : 0), len, h, dep); }
   // ---------- Северный приют: домики на осыпи, вагончик, палатки
