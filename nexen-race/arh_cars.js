@@ -1,7 +1,7 @@
 // Городские машины Архангельска: седан, «семёрка», хэтчбек, внедорожник, «буханка», фургон. Кузов вырезается из гладкой оболочки, вблизи подробная модель, вдали простая.
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { Shell, rp, circ, strip } from './shell.js?v=70';
+import { Shell, rp, circ, strip } from './shell.js?v=71';
 const PI = Math.PI, C = new THREE.Color(), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const B = (w, h, l) => new THREE.BoxGeometry(w, h, l), Cy = (r, h, n, r2 = r) => new THREE.CylinderGeometry(r2, r, h, n);
 // Размеры в метрах, земля на нуле, нос вперёд по z. sil: силуэт сбоку по часовой, от низа спереди; win: боковые стёкла [z, y]; ws и rg: лобовое и заднее [x, y]
@@ -73,6 +73,12 @@ export const carMats = () => [new THREE.MeshPhysicalMaterial({ vertexColors: tru
 // l: места { x, y, z, yaw, pt (наклон), k }. Подробные модели только рядом с камерой
 export function cityCars(scene, l, rnd, low) {
   const bag = Object.entries(CARS).flatMap(([k, o]) => Array(o.share).fill(k)), M = carMats(), near = low ? 26 : 75, by = {}, O = new THREE.Object3D(); for (const q of l) { q.k = bag[rnd() * bag.length | 0]; const c = CARS[q.k].cols; q.c = new THREE.Color(c[rnd() * c.length | 0]); O.position.set(q.x, q.y, q.z); O.rotation.set(q.pt || 0, q.yaw, 0, 'YXZ'); O.updateMatrix(); q.m = O.matrix.clone(); (by[q.k] ||= []).push(q); }
-  const sets = Object.entries(by).map(([k, L]) => ({ L, lod: [true, false].map(hi => carGeo(k, hi).map((g, i) => { const im = new THREE.InstancedMesh(g, M[i], L.length); im.frustumCulled = false; im.castShadow = hi && i < 2 || !hi && !i; im.receiveShadow = true; im.count = 0; if (!i) L.forEach((q, j) => im.setColorAt(j, q.c)); scene.add(im); return im; })) })); let px = 1e9, pz = 0;
-  return cam => { const e = cam.matrixWorld.elements, x = e[12], z = e[14]; if ((x - px) ** 2 + (z - pz) ** 2 < 16) return; px = x; pz = z; for (const { L, lod } of sets) { const n = [0, 0]; for (const q of L) { const d = Math.hypot(q.x - x, q.z - z); if (d > 460) continue; const s = d < near ? 0 : 1, j = n[s]++; for (const im of lod[s]) im.setMatrixAt(j, q.m); lod[s][0].setColorAt(j, q.c); } lod.forEach((a, s) => a.forEach((im, i) => { im.count = n[s]; im.visible = n[s] > 0; im.instanceMatrix.needsUpdate = true; if (!i) im.instanceColor.needsUpdate = true; })); } };
+  const sets = Object.entries(by).map(([k, L]) => ({ L, lod: [true, false].map(hi => carGeo(k, hi).map((g, i) => { const im = new THREE.InstancedMesh(g, M[i], L.length); im.frustumCulled = false; im.castShadow = false; im.receiveShadow = true; im.count = 0; if (!i) L.forEach((q, j) => im.setColorAt(j, q.c)); scene.add(im); return im; })) }));
+  // тень отдельной сеткой: в кадре её не видно, она нужна только карте теней
+  const dark = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide }); for (const s of sets) { const bare = m => { const g = new THREE.BufferGeometry(); for (const k of ['position', 'normal']) g.setAttribute(k, m.geometry.attributes[k].clone()); return g; }, a = s.lod[0], im = s.sh = new THREE.InstancedMesh(mergeGeometries([bare(a[0]), bare(a[1])]), dark, s.L.length); im.frustumCulled = false; im.castShadow = true; im.count = 0; im.visible = false; scene.add(im); s.key = ['', '', '']; }
+  const fr = new THREE.Frustum(), pv = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(), 7);
+  return cam => { const e = cam.matrixWorld.elements, x = e[12], z = e[14]; fr.setFromProjectionMatrix(pv.copy(cam.matrixWorld).invert().premultiply(cam.projectionMatrix));
+    for (const S of sets) { const n = [[], [], []]; S.L.forEach((q, i) => { const d = Math.hypot(q.x - x, q.z - z); if (d > 460) return; if (d < 58) n[2].push(i); ball.center.set(q.x, q.y + 1, q.z); if (fr.intersectsSphere(ball)) n[d < near ? 0 : 1].push(i); });
+      // в видеокарту отправляем только когда состав изменился
+      n.forEach((l, s) => { const k = l.join(); if (k === S.key[s]) return; S.key[s] = k; (s < 2 ? S.lod[s] : [S.sh]).forEach((im, i) => { l.forEach((c, j) => { im.setMatrixAt(j, S.L[c].m); if (s < 2 && !i) im.setColorAt(j, S.L[c].c); }); im.count = l.length; im.visible = l.length > 0; im.instanceMatrix.needsUpdate = true; if (s < 2 && !i) im.instanceColor.needsUpdate = true; }); }); } };
 }
