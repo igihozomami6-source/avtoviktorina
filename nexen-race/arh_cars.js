@@ -1,7 +1,7 @@
 // Городские машины Архангельска: седан, «семёрка», хэтчбек, внедорожник, «буханка», фургон. Кузов вырезается из гладкой оболочки, вблизи подробная модель, вдали простая.
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { Shell, rp, circ, strip } from './shell.js?v=72';
+import { Shell, rp, circ, strip } from './shell.js?v=73';
 const PI = Math.PI, C = new THREE.Color(), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const B = (w, h, l) => new THREE.BoxGeometry(w, h, l), Cy = (r, h, n, r2 = r) => new THREE.CylinderGeometry(r2, r, h, n);
 // Размеры в метрах, земля на нуле, нос вперёд по z. sil: силуэт сбоку по часовой, от низа спереди; win: боковые стёкла [z, y]; ws и rg: лобовое и заднее [x, y]

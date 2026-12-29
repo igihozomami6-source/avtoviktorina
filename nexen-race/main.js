@@ -1,25 +1,25 @@
 import * as THREE from './lib/three.module.js';
-import { ADV } from './adv.js?v=72';
-import { buildTerrain, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=72';
-import { ZH } from './kili_land.js?v=72';
-import { Car, CFGS } from './physics.js?v=72';
-import { buildTrail } from './logs.js?v=72';
-import { buildWinter } from './winter.js?v=72';
-import { buildRepair, createWheels, dent, undent } from './damage.js?v=72';
-import { makeFire } from './fire.js?v=72';
-import { makeWinch } from './winch.js?v=72';
-import { makeWipers } from './wipers.js?v=72';
-import { createBreaks } from './breakoff.js?v=72';
-import { carU, LOW, setWinter } from './carmodel.js?v=72';
-import { VEH } from './vehicles.js?v=72';
-import { buildWorld, early, U, camp } from './world.js?v=72';
-import { Post } from './post.js?v=72';
-import { createAudio } from './sound.js?v=72';
-import { createGarage } from './garage.js?v=72';
-import { turnir } from './turnir/turnir.js?v=72';
-import { createCargo } from './cargo.js?v=72';
-import { createDrift } from './drift.js?v=72';
-import { createGhost } from './ghost.js?v=72';
+import { ADV } from './adv.js?v=73';
+import { buildTerrain, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=73';
+import { ZH } from './kili_land.js?v=73';
+import { Car, CFGS } from './physics.js?v=73';
+import { buildTrail } from './logs.js?v=73';
+import { buildWinter } from './winter.js?v=73';
+import { buildRepair, createWheels, dent, undent } from './damage.js?v=73';
+import { makeFire } from './fire.js?v=73';
+import { makeWinch } from './winch.js?v=73';
+import { makeWipers } from './wipers.js?v=73';
+import { createBreaks } from './breakoff.js?v=73';
+import { carU, LOW, setWinter } from './carmodel.js?v=73';
+import { VEH } from './vehicles.js?v=73';
+import { buildWorld, early, U, camp } from './world.js?v=73';
+import { Post } from './post.js?v=73';
+import { createAudio } from './sound.js?v=73';
+import { createGarage } from './garage.js?v=73';
+import { turnir } from './turnir/turnir.js?v=73';
+import { createCargo } from './cargo.js?v=73';
+import { createDrift } from './drift.js?v=73';
+import { createGhost } from './ghost.js?v=73';
 const $ = i => document.getElementById(i), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('nexen.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('nexen.' + k, JSON.stringify(v)); } catch { } } };
 const touch = matchMedia('(pointer:coarse)').matches && !matchMedia('(pointer:fine)').matches;
@@ -130,7 +130,7 @@ function harm(d) {
   if (wip) { const e = wip.tick(d, carU.uSnow.value > .25 || car.water > .1); if (e && playing) { audio.swish(e === 'spray'); if (e === 'spray') for (let i = 0; i < 26; i++) { const s = i % 2 ? 1 : -1, w = wip.U.uWp.value; v1.set(s * w.z * .5, w.x, view.cab[2] + .1).applyQuaternion(model.group.quaternion).add(model.group.position); E(v1.x, v1.y, v1.z, car.v[0] + (rn() - .5) * .8, 1.6 + rn() * 1.4, car.v[2] + (rn() - .5) * .8, .012, .7, .75, .8, .5, .35, 9.8, .05); } } }
 }
 function wheelIcons() { const w = $('wh'); w.replaceChildren(...car.wh.map((_, i) => Object.assign(document.createElement('i'), { id: 'w' + i }))); w.classList.toggle('six', car.wh.length > 4); }
-function marks() { for (const b of document.querySelectorAll('[data-veh]')) b.setAttribute('aria-pressed', b.dataset.veh === veh); $('smap').value = MAPS.indexOf(MAP); $('vd').textContent = VEH[veh].d; }
+function marks() { $('sveh').value = veh; $('smap').value = MAPS.indexOf(MAP); $('vd').textContent = VEH[veh].d; }
 let winchLine, beam; const DPR = Math.min(devicePixelRatio || 1, 2); let pr = Math.min(1, Math.sqrt((Q.low ? 1.3e6 : 3.2e6) / (innerWidth * innerHeight * DPR * DPR))), grow = 3;
 let rs = ''; function resize(force) { const w = innerWidth, h = innerHeight, k = DPR * pr, key = [w, h, k].join(); if (key === rs || !w || !h) return; rs = key; renderer.setPixelRatio(1); renderer.setSize(Math.round(w * k), Math.round(h * k), false); post.size(Math.round(w * k), Math.round(h * k)); cam.aspect = w / h; cam.fov = w < h ? 66 : 52; cam.updateProjectionMatrix(); }
 const roadYaw = i => { const L = T.roads[0].p, n = L.length, a = L[(i + n) % n], b = L[(i + 4) % n]; return Math.atan2(b[0] - a[0], b[1] - a[1]); };
@@ -202,7 +202,7 @@ $('c').addEventListener('webglcontextlost', e => { e.preventDefault(); $('load')
 function ghostNote() { const g = ghost?.best; $('gnote').textContent = !ghost?.on ? '' : g ? `Полупрозрачная машина повторит ваш лучший заезд: ${MAP.lap ? lapF(g.t) : fmt(g.t)}, ${VEH[g.veh].n}` : `Призрак появится, когда вы ${MAP.lap ? 'проедете полный круг' : 'доедете до вершины'} на этой трассе`; }
 function ghostBtn() { $('bghost').textContent = ghost?.on ? 'Включён' : 'Выключен'; ghostNote(); } $('bghost').addEventListener('click', () => { ghost?.toggle(); ghostBtn(); });
 $('btime').addEventListener('click', () => act.KeyT()); $('bq').addEventListener('click', () => { store.set('low', !Q.low); location.reload(); }); $('bq').textContent = Q.low ? 'Быстрая' : 'Высокая';
-for (const b of document.querySelectorAll('[data-veh]')) b.addEventListener('click', () => { if (car && b.dataset.veh !== veh) { setVehicle(b.dataset.veh); mission.restart(); } });
+$('sveh').addEventListener('change', e => { const k = e.target.value; e.target.blur(); if (!car) { marks(); return; } if (k !== veh) { setVehicle(k); mission.restart(); } });
 // магазин: покупки и монеты на сервере турнира, цены в garage.js и ceny.json
 const garage = createGarage({ heightAt, toast, broken, cfgs: CFGS, ctx: () => ({ model, veh, car }), racing: () => mission.on, fix: () => { noFire(); fixCar(); audio.wrench(); }, pick: k => { if (k !== veh) { setVehicle(k); mission.restart(); } },
   changed: { car(c, k) { c.C = garage.cfg(CFGS[k], k); c.tyre = garage.grip(k); mission.restart(); }, wheels() { if (car) setWinter(winter); } } });
