@@ -1,12 +1,12 @@
 // «Архангельск»: город, набережная, пляж, мосты через Кузнечиху и Двину, поля левого берега, переезд, ремонт дороги, Мхи и карьер.
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { N, CELL, HALF, groundH, noise, fbm, smooth } from './terrain.js?v=74';
-import { shore, leftBank, arhTown, FIELDS, hay, arhWheat, arhZone, arhStreet, arhBranch, gridXZ, GA, GR, railY, RAILX, CROSS } from './arh_land.js?v=74';
-import { cityKit, landmarks } from './arh_city.js?v=74';
-import { cityCars } from './arh_cars.js?v=74';
-import { builder } from './elbrus.js?v=74';
-import { ringSky } from './ring.js?v=74';
+import { N, CELL, HALF, groundH, noise, fbm, smooth } from './terrain.js?v=75';
+import { shore, leftBank, arhTown, FIELDS, hay, arhWheat, arhZone, arhStreet, arhBranch, gridXZ, GA, GR, railY, RAILX, CROSS } from './arh_land.js?v=75';
+import { cityKit, landmarks } from './arh_city.js?v=75';
+import { cityCars } from './arh_cars.js?v=75';
+import { builder } from './elbrus.js?v=75';
+import { ringSky } from './ring.js?v=75';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, V = THREE.Vector3, M4 = THREE.Matrix4;
 const rect = f => `step(${f[0].toFixed(1)},fp.x)*step(fp.x,${f[2].toFixed(1)})*step(${f[1].toFixed(1)},fp.y)*step(fp.y,${f[3].toFixed(1)})`;
 export const FIELD_GLSL = `float f1=max(${rect(FIELDS[0])},${rect(FIELDS[2])}),f2=${rect(FIELDS[1])},f3=${rect(FIELDS[3])};`;
@@ -102,7 +102,7 @@ export function buildArh(T, X, { S, P, addS }) {
   const ribbon = (i0, i1, prof, m, { base = 'road', st = 4, us = .5, vs = .5, col, far = 700, cast = true, hard = false } = {}) => { if (i1 < i0) i1 += n; for (let a = i0; a < i1; a += 240) { const e = Math.min(i1, a + 240), rows = Math.max(1, Math.round((e - a) / st)), p = [], u = [], cc = [], ix = []; const R = []; for (let j = 0; j <= rows; j++) { const i = a + (e - a) * j / rows, q = A(i, 0), g = prof.map(([o, h]) => { const x = q.x + q.dz * o, z = q.z - q.dx * o, gy = G(x, z); return [x, (base === 'road' ? q.ry : base === 'max' ? Math.max(q.ry, gy - .1) : gy) + h, z]; }); R.push({ g, i }); }
       for (let s = 0; s < prof.length - 1; s++) { let u0 = 0; for (let k = 0; k < s; k++) u0 += Math.hypot(prof[k + 1][0] - prof[k][0], prof[k + 1][1] - prof[k][1]); const u1 = u0 + Math.hypot(prof[s + 1][0] - prof[s][0], prof[s + 1][1] - prof[s][1]), z0 = p.length / 3; R.forEach(({ g, i }, j) => { for (const [k, uu] of [[s, u0], [s + 1, u1]]) { p.push(...g[k]); u.push(uu * us, i * .5 * vs); C.set(col ? col(i, s) : '#fff'); cc.push(C.r, C.g, C.b); } if (j < rows) { const w = z0 + j * 2; ix.push(w, w + 2, w + 1, w + 1, w + 2, w + 3); } }); }
       let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3)); g.setIndex(ix); if (hard) g = g.toNonIndexed(); g.computeVertexNormals(); const o = addS(new THREE.Mesh(g, m), far); o.castShadow = cast; } };
-  const tex = (f, srgb) => { const t = new THREE.TextureLoader().load(new URL('tex/' + f + '?v=74', document.baseURI).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const tex = (f, srgb) => { const t = new THREE.TextureLoader().load(new URL('tex/' + f + '?v=75', document.baseURI).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
   const paveM = new THREE.MeshStandardMaterial({ map: tex('paving_c.jpg', 1), normalMap: tex('paving_n.jpg'), normalScale: new THREE.Vector2(.55, .55), roughness: .8, vertexColors: true, side: THREE.DoubleSide }), asphM = new THREE.MeshStandardMaterial({  map: tex('asphalt_c.jpg', 1), roughness: .92, vertexColors: true, side: THREE.DoubleSide }), kerbM = grime({ roughness: .8 }, .7), lineM = grime({ roughness: .62, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }, 1.6);
   asphM.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'vec3 aq=texture2D(map,vMapUv).rgb,a2=texture2D(map,vMapUv*.23).rgb;diffuseColor.rgb*=mix(vec3(.060,.063,.070),aq*1.25,.5)*(.72+3.6*dot(a2,vec3(.333)));'); };
   const turn = i => { const a = A(i - 26, 0), c = A(i + 26, 0); return Math.atan2(Math.sin(c.yaw - a.yaw), Math.cos(c.yaw - a.yaw)); }, [sol, rw, re, kz] = T.spans, F = X.fence, near = (x, z, r) => P.lots.some(h => Math.hypot(h.x - x, h.z - z) < r);

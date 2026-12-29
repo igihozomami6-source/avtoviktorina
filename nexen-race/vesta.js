@@ -1,15 +1,15 @@
 // Lada Vesta SW Cross, передний привод: 4424 × 1785 × 1537, база 2635. По фото заказчика (серо-голубая, чёрная крыша, диски R17).
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { makeDriver } from './driver.js?v=74';
-import { kit, makeWheel } from './carmodel.js?v=74';
-import { tools } from './vehicles.js?v=74';
-import { detail } from './detail.js?v=74';
-import { Shell, rp, circ, ring, strip } from './shell.js?v=74';
-import { roofAd } from './ads.js?v=74';
-import { text } from './gazel.js?v=74';
-import { salon } from './salon.js?v=74';
-import { boat } from './niva.js?v=74';
+import { makeDriver } from './driver.js?v=75';
+import { kit, makeWheel } from './carmodel.js?v=75';
+import { tools } from './vehicles.js?v=75';
+import { detail } from './detail.js?v=75';
+import { Shell, rp, circ, ring, strip } from './shell.js?v=75';
+import { roofAd } from './ads.js?v=75';
+import { text } from './gazel.js?v=75';
+import { salon } from './salon.js?v=75';
+import { boat } from './niva.js?v=75';
 const PI = Math.PI, H = PI / 2, ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, cl = (x, a, b) => Math.min(b, Math.max(a, x)), P = (s, x, y, z) => [s * x, y, z];
 
 export function buildVesta(color = '#7f889c') {
