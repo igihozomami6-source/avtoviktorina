@@ -1,18 +1,18 @@
 // Картинка мира: земля с настоящей колеёй, лес, папоротник, река, мост, дождь.
-import { buildTrees } from './trees.js?v=89';
+import { buildTrees } from './trees.js?v=90';
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { createWater } from './water.js?v=89';
-import { N, CELL, HALF, SIZE, DN, DC, DW, DMAX, DZERO, BRIDGE, FORD, WATER, groundH, riverX, riverW, noise, fbm, hash, smooth, MAP, camp, openAt } from './terrain.js?v=89';
-import { layout, buildVillage } from './village.js?v=89';
-import { cityLayout, buildCity } from './city.js?v=89';
-import { buildLife, loadHerds } from './life.js?v=89';
-import { zoneAt, ZH } from './kili_land.js?v=89';
-import { Q as QL, SOFT, chunks as liteChunks, bake } from './lite.js?v=89';
-import { stoneGeo, stoneMat, LODS, rockPool } from './stone.js?v=89';
-import { ringUnder } from './ring.js?v=89';
-import { arhUnder, FIELD_GLSL, WATER_GLSL } from './arh.js?v=89';
-import { buildKiliWorld, kiliKinds, kiliTrees } from './kili.js?v=89';
+import { createWater } from './water.js?v=90';
+import { N, CELL, HALF, SIZE, DN, DC, DW, DMAX, DZERO, BRIDGE, FORD, WATER, groundH, riverX, riverW, noise, fbm, hash, smooth, MAP, camp, openAt } from './terrain.js?v=90';
+import { layout, buildVillage } from './village.js?v=90';
+import { cityLayout, buildCity } from './city.js?v=90';
+import { buildLife, loadHerds } from './life.js?v=90';
+import { zoneAt, ZH } from './kili_land.js?v=90';
+import { Q as QL, SOFT, chunks as liteChunks, bake, pic } from './lite.js?v=90';
+import { stoneGeo, stoneMat, LODS, rockPool } from './stone.js?v=90';
+import { ringUnder } from './ring.js?v=90';
+import { arhUnder, FIELD_GLSL, WATER_GLSL } from './arh.js?v=90';
+import { buildKiliWorld, kiliKinds, kiliTrees } from './kili.js?v=90';
 export { camp };
 export const U = { uT: { value: 0 }, uCar: { value: new THREE.Vector3() }, uRain: { value: 1 }, uFogTop: { value: new THREE.Color() }, uFogK: { value: .05 } };
 // --- туман: гуще в низинах
@@ -26,11 +26,11 @@ float od=fogDensity*d*(.45+1.1*a*t);od*=smoothstep(0.,28.,d);float f=1.-exp(-od)
 liteChunks();
 const flat = QL.lite ? (() => { const t = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t; })() : null;
 const L = new THREE.TextureLoader();
-export const load = (u, srgb) => flat && /_n\.jpg$/.test(u) ? Promise.resolve(flat.clone()) : L.loadAsync(new URL('tex/' + u + '?v=89', document.baseURI).href).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = QL.lite ? 1 : 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; });
+export const load = (u, srgb) => flat && /_n\.jpg$/.test(u) ? Promise.resolve(flat.clone()) : L.loadAsync(new URL('tex/' + pic(u) + '?v=90', document.baseURI).href).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = QL.lite ? 1 : 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; });
 async function texArray(names) {
   if (flat && names[0].endsWith('_n.jpg')) { const t = new THREE.DataArrayTexture(new Uint8Array(names.length * 4).fill(128), 1, 1, names.length); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t; }
   const S = QL.lite ? 512 : 1024, data = new Uint8Array(S * S * 4 * names.length), c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d', { willReadFrequently: true });
-  const im = await Promise.all(names.map(n => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.crossOrigin = 'anonymous'; i.src = 'tex/' + n + '?v=89'; })));
+  const im = await Promise.all(names.map(n => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.crossOrigin = 'anonymous'; i.src = 'tex/' + pic(n) + '?v=90'; })));
   im.forEach((i, k) => { g.drawImage(i, 0, 0, S, S); data.set(g.getImageData(0, 0, S, S).data, k * S * S * 4); });
   const t = new THREE.DataArrayTexture(data, S, S, names.length); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = QL.lite ? 1 : 8; t.needsUpdate = true; return t;
 }
@@ -183,7 +183,8 @@ export async function buildWorld(T, scene, renderer, Q) {
   // ================= подлесок
   const under = [];
   const shadowLimit = (m, f) => { let c; m.onBeforeShadow = () => { c = m.count; m.count = Math.min(c, f()); }; m.onAfterShadow = () => { m.count = c; }; };
-  const addUnder = (g, mat, o) => { const m = new THREE.InstancedMesh(g, mat, o.cap); m.frustumCulled = false; m.receiveShadow = true; m.castShadow = !!o.shadow; m.customDepthMaterial = mat.userData.depth; m.count = 0; if (o.shadow) shadowLimit(m, () => o.shadow); scene.add(m); under.push({ m, ...o, cx: 1e9, cache: new Map() }); };
+  const addUnder = (g, mat, o) => { if (QL.lite) { const f = o.f; o.f = (x, z, r) => RDat(x, z) > 8.6 ? 0 : f(x, z, r); if (o.bush) o.per = Math.max(1, Math.round(o.per / 2)); } // на низком кустов вдвое меньше, а за забором нет ни кустов, ни травы (просьба человека)
+    const m = new THREE.InstancedMesh(g, mat, o.cap); m.frustumCulled = false; m.receiveShadow = true; m.castShadow = !!o.shadow; m.customDepthMaterial = mat.userData.depth; m.count = 0; if (o.shadow) shadowLimit(m, () => o.shadow); scene.add(m); under.push({ m, ...o, cx: 1e9, cache: new Map() }); };
   const fernG = (n, L) => { const o = mk(); let s = n * 77 + 5; const rr = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let k = 0; k < n; k++) { const a = k / n * 6.283 + rr() * .5, l = L * (.72 + rr() * .45), ca = Math.cos(a), sa = Math.sin(a), up = .75 + rr() * .5; strip(o, [0, .33, .7, 1].map(u => [ca * l * (.1 * u + .86 * u * u ** .3), l * (up * u - .85 * up * u * u * u - .02), sa * l * (.1 * u + .86 * u * u ** .3)]), l * .5, [-sa, (rr() - .5) * .5, ca], (q, t, sd) => norm([ca * .4 * t - sa * sd * .25, .9, sa * .4 * t + ca * sd * .25]), t => .34 + .72 * t); } return geo(o); };
   const cards = (n, w, h, ph = 0) => { const o = mk(); for (let k = 0; k < n; k++) { const a = k / n * Math.PI + ph, ca = Math.cos(a), sa = Math.sin(a); strip(o, [[0, -.04, 0], [0, h * .5, 0], [sa * .12 * h, h, ca * .12 * h]], w, [ca, 0, sa], () => [0, 1, 0], t => .38 + .72 * t); } return geo(o); };
   const F = QL.lite ? .3 : Q.low ? .55 : 1;

@@ -1,7 +1,7 @@
 // Рельеф, дороги, реки и поверхности. Чистый JS без графики: им пользуются и физика, и рендер.
-import { buildKili, zoneAt, elbRiver } from './kili_land.js?v=89';
-import { ringLoop, coast } from './ring_land.js?v=89';
-import { arhLoop, arhWet } from './arh_land.js?v=89';
+import { buildKili, zoneAt, elbRiver } from './kili_land.js?v=90';
+import { ringLoop, coast } from './ring_land.js?v=90';
+import { arhLoop, arhWet } from './arh_land.js?v=90';
 export let N = 1025, CELL = 0.6, SIZE = (N - 1) * CELL, HALF = SIZE / 2;
 export const DN = 4096, DW = 614.4, DC = DW / DN;            // карта колеи: 15 см на ячейку
 export const DMAX = 0.62, DZERO = 0.12;            // глубина = v/255*DMAX - DZERO
@@ -105,8 +105,26 @@ export function spline(p, closed) {
 export const BRIDGE = { z: 0, x0: 0, x1: 0, y: 2.3, w: 2.5 };
 export const FORD = { x: 0, z: 0 };
 
+// Рельеф режем на полосы: их считают помощники в отдельных потоках (land_work.js) и главный поток, когда свободен. Итог до бита как у buildTerrain
+// Игра на сайте открыта в изолированном окне, поэтому помощник запускается через blob. aside: что собрать в главном потоке, пока помощники считают
+let crew = null; export function hire(few) { if (crew || !MAP.kili) return crew; const nw = Math.min(few ? 2 : 3, (navigator.hardwareConcurrency || 2) - 1); crew = { w: [], up: 0 };
+  try { const u = URL.createObjectURL(new Blob([`import ${JSON.stringify(new URL('./land_work.js?v=90', import.meta.url).href)};`], { type: 'text/javascript' })); for (let i = 0; i < nw; i++) { const w = new Worker(u, { type: 'module' }); w.onmessage = () => { crew.up++; crew.wake?.(); }; w.onerror = () => { w.bad = 1; crew.wake?.(); }; crew.w.push(w); w.postMessage(MAPS.indexOf(MAP)); } } catch { /* посчитает главный поток */ } return crew; }
+export async function buildTerrainFast(few, aside = []) {
+  if (!MAP.kili) return buildTerrain(); const K = hire(few), q = [], NQ = 48, left = new Map(); for (let i = 0; i < NQ; i++) q.push([Math.round(i * N / NQ), Math.round((i + 1) * N / NQ)]);
+  let B = null, wake = null, ahead = 2; const back = [], nap = ms => new Promise(r => { wake = r; setTimeout(r, ms); }), rest = () => new Promise(r => setTimeout(r));
+  // помощнику даём по два куска вперёд, чтобы он не простаивал, пока главный поток занят своим
+  const pull = w => { const l = left.get(w); while (l.length < ahead && q.length > (ahead > 2 ? NQ / 4 : 0)) { const c = q.shift(); l.push(c); w.postMessage(c); } }, drop = w => { q.unshift(...(left.get(w) || [])); left.delete(w); w.terminate(); wake?.(); };
+  const t1 = performance.now(); while (K.w.length && K.up < 1 && !K.w.every(w => w.bad) && performance.now() - t1 < 900) await new Promise(r => { K.wake = r; setTimeout(r, 100); }); // код помощников приходит через главный поток, не занимаем его раньше времени
+  for (const w of K.w) { if (!w.bad) left.set(w, []); } if (aside.length && left.size) ahead = Math.ceil(NQ * .75 / left.size); // пока главный поток собирает машину, помощникам нужен запас
+  for (const w of left.keys()) { w.onerror = () => drop(w); w.onmessage = ({ data: d }) => { if (!left.has(w) || d === 'up') return; if (d !== 'ready') { const c = left.get(w).shift(); if (B) B.put(c[0], d); else back.push([c[0], d]); } pull(w); wake?.(); }; pull(w); }
+  B = buildKili(); for (const [j, d] of back) B.put(j, d); await rest();
+  if (left.size) for (const f of aside) { try { f(); } catch { /* соберётся позже обычным путём */ } await rest(); }
+  ahead = 2; for (const w of [...left.keys()]) pull(w);
+  let t0 = 0; for (;;) { const c = q.shift(); if (c) { B.rows(...c); await rest(); continue; } if (![...left.values()].some(l => l.length)) break; t0 ||= performance.now(); await nap(1500); if (performance.now() - t0 > 8000) for (const w of [...left.keys()]) drop(w); }
+  for (const w of K.w) w.terminate(); crew = null; return B.done();
+}
 export function buildTerrain() {
-  if (MAP.kili) return buildKili();
+  if (MAP.kili) { const B = buildKili(); B.rows(0, N); return B.done(); }
   const H = new Float32Array(N * N), W = new Uint8Array(N * N * 4), M = new Uint8Array(N * N * 4), RD = new Float32Array(N * N).fill(99);
   const roads = [{ p: spline(MAP.loop, true), closed: true }, { p: spline(MAP.trail, false), closed: false }], [ox, oz] = MAP.o;
   const C = MAP.city; if (C) for (const [p, k] of MAP.streets) roads.push({ p: spline(p, false), closed: false, k0: k });

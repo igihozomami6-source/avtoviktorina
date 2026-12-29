@@ -1,14 +1,15 @@
 // Живность, прохожие и столбики: ходят, шарахаются от машины. Слабый удар оставляет тело целым, сильный рвёт (flesh.js).
 import * as THREE from './lib/three.module.js';
-import { HALF, FORD, MAP, WATER, groundH, heightAt } from './terrain.js?v=89';
-import { SPEC, inject, BAKED, loadBeasts } from './animals.js?v=89';
-import { human, HUMANS, HPAT, HBUMP, loadHeads } from './human.js?v=89';
+import { HALF, FORD, MAP, WATER, groundH, heightAt } from './terrain.js?v=90';
+import { SPEC, inject, BAKED, loadBeasts } from './animals.js?v=90';
+import { human, HUMANS, HPAT, HBUMP, loadHeads } from './human.js?v=90';
 const HUMAN = { has: k => k in HUMANS }, HS = { pat: HPAT, bump: HBUMP }, model = (k, lite) => HUMAN.has(k) ? human(HUMANS[k], lite) : SPEC[k](lite);
-import { buildRag, skeleton } from './ragdoll.js?v=89';
-import { Body, carve, bodyMat, meatM, bits, clothG } from './flesh.js?v=89';
-import { buildAnger } from './anger.js?v=89';
-import { ADV } from './adv.js?v=89';
-import { carU } from './carmodel.js?v=89';
+import { buildRag, skeleton } from './ragdoll.js?v=90';
+import { Body, carve, bodyMat, meatM, bits, clothG } from './flesh.js?v=90';
+import { buildAnger } from './anger.js?v=90';
+import { ADV } from './adv.js?v=90';
+import { Q as QL } from './lite.js?v=90';
+import { carU } from './carmodel.js?v=90';
 // ADV.krov меняется в «Настройках» на ходу. Выключен: люди и звери заранее уходят с пути, сбить никого нельзя
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), V = THREE.Vector3;
 //           шаг: длина, скорость бега, радиус, испуг, пасётся, масса
@@ -35,6 +36,9 @@ const WALK = { arh: [['tour', 4, [9.2, 9.8, 10.4, 11, 11.7, 12.4, 19.3, 20, 20.7
   elb: [['hiker', 4, [.008, .012, .0165, .021, .026, .032, .1, .155, .24, .297, .31, .385, .395, .405, .415, .47, .513, .553, .56, .566, .572, .578, .62, .655, .7, .735, .775, .8, .83, .868, .895, .93, .955, .985], 3]],
   forest: [['pick', 2, [.02, .1, .2, .3, .36, .46, .57, .68, .78, .9], 3.1]], village: [['vil', 4, [.008, .016, .024, .032, .04, .048, .056, .064, .072, .08, .088, .096, .104, .112, .12, .98, .99], 3.2], ['pick', 2, [.25, .36, .5, .62, .75, .88], 3.1]],
   arh42: [['arh', 4, [...Array(26).keys()].map(i => (i + .5) / 26), 4.6]] };
+// людей втрое меньше на любом качестве (просьба человека): остаётся каждая третья точка; на низком ещё и без собак
+for (const k in WALK) if (k !== 'arh42') WALK[k] = WALK[k].map(([a, nk, l, o]) => [a, nk, l.filter((_, i) => i % 3 === 1 || l.length < 3 && !i), o]);
+if (QL.lite) for (const k in HERDS) HERDS[k] = HERDS[k].filter(h => h[0] !== 'dog');
 const RED = [.2, .005, .004];
 export function buildLife(T, X) {
   const { scene, Q, rnd, RDat, out, U } = X, A = [], R0 = T.roads[0], n = R0.p.length, at = t => T.posB && t > 1 ? T.pos(t) / n : t, id = MAP.id, closed = R0.closed !== false, ev = [], DMAX = Q.low ? 80 : 170;
@@ -46,7 +50,7 @@ export function buildLife(T, X) {
   // ---------- расстановка
   (HERDS[id] || []).forEach(([k, t, off, spread, num, cross], hi) => { const i = Math.round(at(t) * n), s = S(i, off), I = INFO[k]; for (let j = 0; j < num; j++) { let x, z, tr = 0, bad; do { const a = rnd() * TAU, r = Math.sqrt(rnd()) * (spread + tr * .1); x = s.x + Math.cos(a) * r; z = s.z + Math.sin(a) * r; if (k === 'hippo') { x = FORD.x + (rnd() - .5) * 34; z = FORD.z + (rnd() - .5) * 34; bad = RDat(x, z) < 6.5 || groundH(T, x, z) > -.55; } else bad = RDat(x, z) < (MAP.kili ? 8 : 5) || !dry(x, z) || blocked(x, z, I[2]) || (id === 'aco' && Math.hypot(groundH(T, x + 1.5, z) - groundH(T, x - 1.5, z), groundH(T, x, z + 1.5) - groundH(T, x, z - 1.5)) > 1.7); bad ||= A.some(b => b.hi === hi && Math.hypot(b.x - x, b.z - z) < I[2] * 2.3); } while (bad && ++tr < 90); if (bad) continue;
       const cub = num > 3 && j % 5 === 4 && k !== 'hippo'; A.push({ k, I, hi, x, z, hx: x, hz: z, ox: x, oz: z, yaw: rnd() * TAU, s: cub ? .55 : .92 + rnd() * .16, ph: rnd(), sp: 0, amp: 0, head: 0, tm: rnd() * 6, st: 'graze', seed: rnd() * 50, tx: x, tz: z, cross: !!cross, i, side: Math.sign(off) }); } });
-  let hi = 100; for (const [k, nk, list, off] of WALK[id] || []) list.forEach((t, q) => { const num = rnd() < .45 ? 2 : 1, way = rnd() < .5 ? 1 : -1, sd = rnd() < .5 ? 1 : -1, go = rnd() < (k === 'skier' ? .86 : .68); hi++; for (let j = 0; j < num; j++) { const i = at(t) * n + j * 3.2 + rnd() * 6; let o = sd * (off + rnd() * 1.1 + (j ? .5 : 0)), s = S(i, o); if (blocked(s.x, s.z, .4) || !dry(s.x, s.z)) { o = -o; s = S(i, o); if (blocked(s.x, s.z, .4) || !dry(s.x, s.z)) continue; } A.push({ k: k + (q * 3 + j) % nk, I: k === 'skier' ? SKI : MAN, man: true, hi, x: s.x, z: s.z, hx: s.x, hz: s.z, ox: s.x, oz: s.z, yaw: go ? s.yaw + (way < 0 ? Math.PI : 0) : s.yaw + (o > 0 ? -1 : 1) * Math.PI / 2 + (rnd() - .5), s: .94 + rnd() * .12, ph: rnd(), sp: 0, amp: 0, head: 0, tm: rnd() * 6, st: go ? 'walk' : 'stand', st0: go ? 'walk' : 'stand', seed: rnd() * 50, tx: s.x, tz: s.z, i, i0: i, pi: i, off: o, way, bold: rnd() }); } });
+  let hi = 100; for (const [k, nk, list, off] of WALK[id] || []) list.forEach((t, q) => { const num = rnd() < .3 ? 2 : 1, way = rnd() < .5 ? 1 : -1, sd = rnd() < .5 ? 1 : -1, go = rnd() < (k === 'skier' ? .86 : .68); hi++; for (let j = 0; j < num; j++) { const i = at(t) * n + j * 3.2 + rnd() * 6; let o = sd * (off + rnd() * 1.1 + (j ? .5 : 0)), s = S(i, o); if (blocked(s.x, s.z, .4) || !dry(s.x, s.z)) { o = -o; s = S(i, o); if (blocked(s.x, s.z, .4) || !dry(s.x, s.z)) continue; } A.push({ k: k + (q * 3 + j) % nk, I: k === 'skier' ? SKI : MAN, man: true, hi, x: s.x, z: s.z, hx: s.x, hz: s.z, ox: s.x, oz: s.z, yaw: go ? s.yaw + (way < 0 ? Math.PI : 0) : s.yaw + (o > 0 ? -1 : 1) * Math.PI / 2 + (rnd() - .5), s: .94 + rnd() * .12, ph: rnd(), sp: 0, amp: 0, head: 0, tm: rnd() * 6, st: go ? 'walk' : 'stand', st0: go ? 'walk' : 'stand', seed: rnd() * 50, tx: s.x, tz: s.z, i, i0: i, pi: i, off: o, way, bold: rnd() }); } });
   if (out.summit) { const u = out.summit; [[-4.6, 1.2], [-5.6, .2], [4.4, 1.6]].forEach(([a, b], j) => { const x = u.x + a * .9, z = u.z + b; A.push({ k: 'hiker' + j, I: MAN, man: true, hi: 99, x, z, hx: x, hz: z, ox: x, oz: z, yaw: Math.atan2(-a, -b) + .4, s: 1, ph: 0, sp: 0, amp: 0, head: 0, tm: 9, st: 'stand', st0: 'stand', seed: j * 7, tx: x, tz: z, i: n - 2, i0: n - 2, pi: n - 2, off: 4, way: 1, bold: 1 }); }); }
   // ---------- отрисовка
   const kinds = [...new Set(A.map(a => a.k))], CAP = 40, M = {}; for (const k of kinds) { const hu = HUMAN.has(k), g = model(k, Q.low), rough = k === 'hippo' ? .4 : .82, m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough }); m.onBeforeCompile = s => inject(s, k, 0, hu && HS); m.customProgramCacheKey = () => 'an' + (hu ? 'H' : k); const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); d.onBeforeCompile = s => inject(s, null); d.customProgramCacheKey = () => 'and'; const im = new THREE.InstancedMesh(g, m, CAP), aG = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 4), 4); aG.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aG', aG); im.customDepthMaterial = d; im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.count = 0; im.visible = false; scene.add(im); M[k] = { im, aG, pm: bodyMat(k, hu && HS, rough), K: null }; if ((hu || BAKED.has(k)) && !Q.low) { const g2 = model(k, true), i2 = new THREE.InstancedMesh(g2, m, CAP), a2 = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 4), 4); a2.setUsage(THREE.DynamicDrawUsage); g2.setAttribute('aG', a2); i2.customDepthMaterial = d; i2.castShadow = i2.receiveShadow = true; i2.frustumCulled = false; i2.count = 0; i2.visible = false; scene.add(i2); M[k].far = { im: i2, aG: a2, n: 0 }; } }

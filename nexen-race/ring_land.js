@@ -1,5 +1,5 @@
 // «Кольцо стихий»: рельеф кольцевой трассы. Город у моря, поле, лес, камни, снежный перевал и пляж на одном круге.
-import { N, CELL, HALF, SIZE, DN, DC, DMAX, DZERO, FORD, BRIDGE, MAP, noise, fbm, smooth, stamp, spline, rimAt } from './terrain.js?v=89';
+import { N, CELL, HALF, SIZE, DN, DC, DMAX, DZERO, FORD, BRIDGE, MAP, noise, fbm, smooth, stamp, spline, rimAt } from './terrain.js?v=90';
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t;
 // точка кольца: x, z, высота, покрытие до следующей точки, пояс (0 пляж, 1 луг, 2 лес, 3 осыпь, 4 снег)
 // покрытие: 0 грунт, 1 грязь, 3 камни, 5 лёд, 6 снег, 8 рыхлый снег, 9 асфальт, 10 песок
@@ -27,8 +27,9 @@ export const inTown = (x, z) => smooth(40, 0, Math.max(Math.abs(x + 395) - 260, 
 export const wheat = (x, z) => (x > 40 && x < 360 && z > 552 + (x - 40) * .22 && z < 830) || (x > 150 && x < 520 && z > 330 && z < 548 && (z < 500 || x < 340)) || (x > 385 && x < 765 && z > 612 && z < 850);
 let ZM = null; const ZG = 257;
 export function ringZone(x, z) { if (!ZM) return 1; const u = clamp((x + HALF) / SIZE * (ZG - 1), 0, ZG - 1.001), v = clamp((z + HALF) / SIZE * (ZG - 1), 0, ZG - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * ZG + i; return clamp((ZM[k] * (1 - a) + ZM[k + 1] * a) * (1 - b) + (ZM[k + ZG] * (1 - a) + ZM[k + ZG + 1] * a) * b + (noise(x * .06, z * .06) - .5) * .4 * smooth(.25, .9, ZM[k]), 0, 4); }
-export function buildRingLand() {
-  const NN = N * N, H = new Float32Array(NN), W = new Uint8Array(NN * 4), M = new Uint8Array(NN * 4), RD = new Float32Array(NN).fill(99), RI = new Int32Array(NN).fill(-1), L = spline(MAP.loop, true); if (Math.hypot(L[0][0] - L.at(-1)[0], L[0][1] - L.at(-1)[1]) < .3) L.pop();
+export function buildRingLand(part) {
+  let H = part ? null : new Float32Array(N * N), W = part ? null : new Uint8Array(N * N * 4), O = 0;
+  const NN = N * N, M = part ? null : new Uint8Array(NN * 4), RD = new Float32Array(NN).fill(99), RI = new Int32Array(NN).fill(-1), L = spline(MAP.loop, true); if (Math.hypot(L[0][0] - L.at(-1)[0], L[0][1] - L.at(-1)[1]) < .3) L.pop();
   const n = L.length, m = RING.length, at = []; { let i0 = 0; for (let q = 0; q < m; q++) { let b = 1e9, bi = 0; for (let i = i0; i < Math.min(n, i0 + 900); i++) { const d = (L[i][0] - RING[q][0]) ** 2 + (L[i][1] - RING[q][1]) ** 2; if (d < b) { b = d; bi = i; } } at.push(bi); i0 = bi; } at.push(n); }
   const pos = q => { const a = Math.floor(q); return Math.round(lerp(at[a], at[a + 1], q - a)) % n; }; const PR0 = pos(56.1), PR1 = pos(58.6);
   // профиль, покрытие и пояс вдоль дороги
@@ -52,7 +53,7 @@ export function buildRingLand() {
   // --- дорога на мелкой сетке
   const q0 = Math.ceil(13 / CELL); L.forEach(([x, z], i) => { const cx = Math.round((x + HALF) / CELL), cz = Math.round((z + HALF) / CELL); for (let b = -q0; b <= q0; b++) for (let a = -q0; a <= q0; a++) { const X = cx + a, Z = cz + b; if (X < 0 || Z < 0 || X >= N || Z >= N) continue; const c = Z * N + X, dx = X * CELL - HALF - x, dz = Z * CELL - HALF - z, d = dx * dx + dz * dz; if (d < 169 && d < RD[c] * RD[c]) { RD[c] = Math.sqrt(d); RI[c] = i; } } });
   const wt = f => { const a = 1 - f; return [a * a * a / 6, (3 * f * f * f - 6 * f * f + 4) / 6, (-3 * f * f * f + 3 * f * f + 3 * f + 1) / 6, f * f * f / 6]; }, R = (N - 1) / (G - 1), WT = Array.from({ length: R }, (_, i) => wt(i / R)), row = new Float32Array(G), rf = new Float32Array(G), stp = Math.hypot(L[9][0] - L[8][0], L[9][1] - L[8][1]);
-  for (let j = 0; j < N; j++) { const J = Math.min(G - 2, j / R | 0), wj = j < N - 1 ? WT[j - J * R] : [0, 0, 1, 0], fj = (j - J * R) / R; for (let i = 0; i < G; i++) { let s = 0; for (let a = 0; a < 4; a++) s += A[clamp(J + a - 1, 0, G - 1) * G + i] * wj[a]; row[i] = s; rf[i] = lerp(far[J * G + i], far[(J + 1) * G + i], fj); }
+  const rows = (j0, j1) => { for (let j = j0; j < j1; j++) { const J = Math.min(G - 2, j / R | 0), wj = j < N - 1 ? WT[j - J * R] : [0, 0, 1, 0], fj = (j - J * R) / R; for (let i = 0; i < G; i++) { let s = 0; for (let a = 0; a < 4; a++) s += A[clamp(J + a - 1, 0, G - 1) * G + i] * wj[a]; row[i] = s; rf[i] = lerp(far[J * G + i], far[(J + 1) * G + i], fj); }
     for (let i = 0; i < N; i++) { const c = j * N + i, I = Math.min(G - 2, i / R | 0), wi = i < N - 1 ? WT[i - I * R] : [0, 0, 1, 0], x = i * CELL - HALF, z = j * CELL - HALF, rd = RD[c]; let h = row[Math.max(0, I - 1)] * wi[0] + row[I] * wi[1] + row[I + 1] * wi[2] + row[Math.min(G - 1, I + 2)] * wi[3];
       const dF = lerp(rf[I], rf[I + 1], (i - I * R) / R), zn = ringZone(x, z), tw = inTown(x, z), mt = smooth(2.3, 3.3, zn), sn = smooth(3.4, 3.9, zn), wild = (1 - tw) * smooth(.2, 1, zn), m0 = smooth(8, 70, dF), big = fbm(x * .0105 + 5, z * .0105 + 3, 4) - .5, rid = 1 - Math.abs(fbm(x * .017 + 31, z * .017 + 8, 3) - .5) * 4;
       h += (big * (4 + 12 * smooth(1.3, 2.2, zn) + 14 * mt) + (rid - .55) * 15 * mt * (1 - .45 * sn)) * m0 * wild; if (rd > 3) h += (fbm(x * .06, z * .06, 2) - .5) * (.9 + 1.2 * smooth(1.4, 2.4, zn) + 1.5 * mt) * smooth(4, 26, dF) * wild + (noise(x * .23 + 50, z * .23) - .5) * (.12 + .3 * mt) * smooth(3, 8, rd) * wild;
@@ -70,7 +71,9 @@ export function buildRingLand() {
         if (as) { grav = mm; dirt = Math.max(dirt, smooth(6.6, 5.4, rd) * (1 - tw) * o * .8); } else if (kd === 0) dirt = Math.max(dirt, mm); else if (kd === 1) { mud = Math.max(mud, mm * .8); dirt = Math.max(dirt, smooth(6, 3, rd) * .6 * (1 - mm) + mm * .2); } else if (kd === 3) { rock = Math.max(rock, mm * (.4 + .4 * n2)); dirt = Math.max(dirt, mm * .5); } else if (kd === 5) grav = mm * (.65 + .35 * n2); }
       if (zn < .5 && rd > 5) { dirt = mud = rock = 0; }
       if (rd > 6.5 && rd < 13) { const ix = RI[c], w = smooth(PR0, PR0 + 12, ix) * smooth(PR1, PR1 - 12, ix); if (w > 0) { const p = L[ix], q = L[(ix + 4) % n]; if ((x - p[0]) * (q[1] - p[1]) - (z - p[1]) * (q[0] - p[0]) < 0) h = Math.max(h, lerp(h, y[ix] + .1, w * smooth(6.5, 8, rd))); } } // набережная ровная до самых перил
-      H[c] = h; const s = Math.max(1, dirt + mud + grav + rock); W[c * 4] = dirt / s * 255; W[c * 4 + 1] = mud / s * 255; W[c * 4 + 2] = grav / s * 255; W[c * 4 + 3] = rock / s * 255; } }
+      const o = c - O, s = Math.max(1, dirt + mud + grav + rock); H[o] = h; W[o * 4] = dirt / s * 255; W[o * 4 + 1] = mud / s * 255; W[o * 4 + 2] = grav / s * 255; W[o * 4 + 3] = rock / s * 255; } } };
+  const slice = (j0, j1) => { O = j0 * N; H = new Float32Array((j1 - j0) * N); W = new Uint8Array((j1 - j0) * N * 4); rows(j0, j1); return { H, W }; }, put = (j0, q) => { H.set(q.H, j0 * N); W.set(q.W, j0 * N * 4); };
+  if (part) return slice; const done = () => {
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const c = j * N + i, a = H[j * N + Math.min(N - 1, i + 1)] - H[j * N + Math.max(0, i - 1)], b = H[Math.min(N - 1, j + 1) * N + i] - H[Math.max(0, j - 1) * N + i], l = 1 / Math.hypot(a, b, 2 * CELL), ny = 2 * CELL * l; M[c * 4] = -a * l * 127 + 128; M[c * 4 + 1] = -b * l * 127 + 128; M[c * 4 + 3] = clamp(RD[c] / 13, 0, 1) * 255; const r = smooth(.86, .72, ny) * smooth(4, 7, RD[c]) * smooth(24, 50, H[c]); if (r > 0) { const o = 1 - r; W[c * 4] *= o; W[c * 4 + 1] *= o; W[c * 4 + 2] *= o; W[c * 4 + 3] = Math.max(W[c * 4 + 3], r * 255); } }
   const z0 = Math.round(DZERO / DMAX * 255), D = new Uint8Array(DN * DN * 2); for (let i = 0; i < DN * DN; i++) D[i * 2] = z0;
   const zt = new Uint8Array(1024 * 1024); for (let j = 0; j < 1024; j++) for (let i = 0; i < 1024; i++) zt[j * 1024 + i] = ringZone((i + .5) / 1024 * SIZE - HALF, (j + .5) / 1024 * SIZE - HALF) / 4 * 255;
@@ -81,5 +84,6 @@ export function buildRingLand() {
     for (let b2 = -1; b2 <= 1; b2++) for (let a2 = -1; a2 <= 1; a2++) { const X = (ix + a2) * ts - HALF, Z = (iz + b2) * ts - HALF; if (x < X - .5 || x > X + ts + .5 || z < Z - .5 || z > Z + ts + .5) continue; const key = (iz + b2) * 4096 + ix + a2; if (!byTile.has(key)) byTile.set(key, []); byTile.get(key).push(s); } }
   let lx = 1e9, lz = 1e9; T.slide = (x, z, out) => { const ci = Math.round((x + HALF) / ts), cj = Math.round((z + HALF) / ts); if (ci === lx && cj === lz) return; lx = ci; lz = cj; const h2 = tn / 2, mx = Math.ceil(SIZE / ts);
     for (let j = cj - h2; j < cj + h2; j++) for (let i = ci - h2; i < ci + h2; i++) { if (i < 0 || j < 0 || i >= mx || j >= mx) continue; const o = (j & (tn - 1)) * tn + (i & (tn - 1)), key = j * 4096 + i; if (own[o] === key) continue; own[o] = key; const a = i * TS, b = j * TS, A0 = a & (DN - 1), B0 = b & (DN - 1); for (let v = 0; v < TS; v++) for (let u = 0, c = ((B0 + v) * DN + A0) * 2; u < TS; u++) { D[c++] = z0; D[c++] = 0; } const R0 = [a, b, a + TS - 1, b + TS - 1]; for (const s of byTile.get(key) || []) stamp(T, s[0], s[1], s[2], .19, .9, .5, R0); out.push(R0); } };
-  T.slide(L[MAP.start][0], L[MAP.start][1], []); return T;
+  T.slide(L[MAP.start][0], L[MAP.start][1], []); return T; };
+  return { rows, put, done };
 }

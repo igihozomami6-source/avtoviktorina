@@ -1,7 +1,8 @@
 // Городские машины Архангельска: седан, «семёрка», хэтчбек, внедорожник, «буханка», фургон. Кузов вырезается из гладкой оболочки, вблизи подробная модель, вдали простая.
 import * as THREE from './lib/three.module.js';
+import { Q as QL } from './lite.js?v=90';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { Shell, rp, circ, strip } from './shell.js?v=89';
+import { Shell, rp, circ, strip } from './shell.js?v=90';
 const PI = Math.PI, C = new THREE.Color(), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const B = (w, h, l) => new THREE.BoxGeometry(w, h, l), Cy = (r, h, n, r2 = r) => new THREE.CylinderGeometry(r2, r, h, n);
 // Размеры в метрах, земля на нуле, нос вперёд по z. sil: силуэт сбоку по часовой, от низа спереди; win: боковые стёкла [z, y]; ws и rg: лобовое и заднее [x, y]
@@ -68,7 +69,7 @@ function build(o, hi) {
   return [paint, glass, trim].map(l => mergeGeometries(l));
 }
 export const CAR_KINDS = Object.keys(CARS);
-export const carGeo = (k, hi) => build(CARS[k], hi);
+const GEO = {}; export const carGeo = (k, hi) => GEO[k + !!hi] ??= build(CARS[k], hi && !QL.lite); // собирается заранее, пока помощники считают рельеф; на низком подробной нет
 export const carMats = () => [new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .34, metalness: .3, clearcoat: 1, clearcoatRoughness: .08, envMapIntensity: 1.15, side: THREE.DoubleSide }), new THREE.MeshStandardMaterial({ color: '#141c21', roughness: .06, metalness: .35, envMapIntensity: 1.7, side: THREE.DoubleSide }), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .25, side: THREE.DoubleSide })];
 // l: места { x, y, z, yaw, pt (наклон), k }. Подробные модели только рядом с камерой
 export function cityCars(scene, l, rnd, low) {

@@ -1,6 +1,6 @@
 // «Архангельск»: рельеф городского круга. Соломбала, мост через Кузнечиху, набережная, пляж, железнодорожный мост, поля левого берега и обратно через ремонт дороги, Мхи и карьер.
 // План взят со спутникового снимка: очертания берегов и порядок мест настоящие, расстояния сжаты примерно вшестеро.
-import { N, CELL, HALF, SIZE, DN, DC, DMAX, DZERO, FORD, BRIDGE, MAP, noise, fbm, smooth, stamp, spline } from './terrain.js?v=89';
+import { N, CELL, HALF, SIZE, DN, DC, DMAX, DZERO, FORD, BRIDGE, MAP, noise, fbm, smooth, stamp, spline } from './terrain.js?v=90';
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t;
 // точка: x, z, высота, покрытие до следующей точки, пояс (0 песок, 1 луг, 2 лес)
 // покрытие: 0 грунт, 1 грязь, 3 камни, 7 разбитый асфальт на ремонте, 9 асфальт, 10 песок
@@ -70,8 +70,9 @@ export const onBase = (T, x, z, m = 0) => { for (const b of T.bases) { const c =
 // отметки: номер точки, имя, для кого (нет: для всех, иначе база), 1: на второй ветке
 const MARKS = [[6.4, 'Соломбальский мост'], [11.5, 'Набережная'], [15.4, 'Городской пляж'], [20.4, 'Речной вокзал'], [27.2, 'Железнодорожный мост'], [32.5, 'Развилка'], [39, 'Заливные луга'], [46.8, 'Железнодорожный переезд'], [54, 'Обратно через Двину'], [115.6, 'Соломбала'], [60, 'Улица Урицкого'], [69.2, 'Эстакада, ремонт', 'gaz'], [79.6, 'Кольцо Холмогоры', 'gaz'], [103.4, 'Проезд Сибиряковцев', 'gaz'], [4.3, 'Улица Тимме', 'nex', 1], [10, 'Улица Гагарина', 'nex', 1]];
 export const DROP = 43.75; // уступ в полях левого берега
-export function buildArhLand() {
-  ZM = null; SD = null; shoreGrid(); const NN = N * N, H = new Float32Array(NN), HV = new Float32Array(NN), W = new Uint8Array(NN * 4), M = new Uint8Array(NN * 4), RD = new Float32Array(NN).fill(99), RI = new Int32Array(NN).fill(-1), L = spline(MAP.loop, true); if (Math.hypot(L[0][0] - L.at(-1)[0], L[0][1] - L.at(-1)[1]) < .3) L.pop();
+// part = true у помощника (land_work.js): он считает только свои строки сетки, большие массивы ему не нужны
+export function buildArhLand(part) {
+  ZM = null; SD = null; shoreGrid(); const NN = N * N, M = part ? null : new Uint8Array(NN * 4); let H = part ? null : new Float32Array(NN), HV = part ? null : new Float32Array(NN), W = part ? null : new Uint8Array(NN * 4), O = 0; const RD = new Float32Array(NN).fill(99), RI = new Int32Array(NN).fill(-1), L = spline(MAP.loop, true); if (Math.hypot(L[0][0] - L.at(-1)[0], L[0][1] - L.at(-1)[1]) < .3) L.pop();
   // мосты прямые
   const al = (s, p) => p[s.ax ? 0 : 1], cr = (s, p) => p[s.ax ? 1 : 0], lane = (s, p) => s.two ? s.c + (cr(s, p) > s.c ? 4 : -4) : s.c, onS = (s, p) => Math.abs(cr(s, p) - s.c) < (s.two ? 13 : 9);
   for (const s of SPANS) for (const p of L) { const a = al(s, p); if (onS(s, p) && a > s.z0 - 40 && a < s.z1 + 40) p[s.ax ? 1 : 0] = lerp(cr(s, p), lane(s, p), smooth(9, 4.5, Math.abs(cr(s, p) - lane(s, p))) * smooth(s.z0 - (s.two ? 30 : 40), s.z0 - 8, a) * smooth(s.z1 + (s.two ? 30 : 40), s.z1 + 8, a)); }
@@ -114,7 +115,7 @@ export function buildArhLand() {
     // край карты: лесной вал, дальше не проехать
     const e = HALF - Math.max(Math.abs(x), Math.abs(z)) + (fbm(x * .021 + 3, z * .021 + 9, 3) - .5) * 26; if (e < 60) h += smooth(8, 20, u) * smooth(12, 24, dF) * (.75 * smooth(50, 41, e) + .25 * smooth(41, 18, e)) * (13 + 6 * noise(x * .013 + 5, z * .013 + 2)); return h; };
   const YA = [...y, ...yB];
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const c = j * N + i, x = i * CELL - HALF, z = j * CELL - HALF, rd = RD[c], dF = rd < 13 ? rd : farAt(x, z), zn = arhZone(x, z), tw = arhTown(x, z), u = shore(x, z); let h = base(x, z, dF);
+  const rows = (j0, j1) => { for (let j = j0; j < j1; j++) for (let i = 0; i < N; i++) { const c = j * N + i, x = i * CELL - HALF, z = j * CELL - HALF, rd = RD[c], dF = rd < 13 ? rd : farAt(x, z), zn = arhZone(x, z), tw = arhTown(x, z), u = shore(x, z); let h = base(x, z, dF);
     let dirt = 0, mud = 0, grav = 0, rock = 0, deck = 0, hd = 0, isle = 0; const n1 = fbm(x * .11 + 9, z * .11, 2), n2 = noise(x * .6, z * .6); const lb = leftBank(z);
     if (zn > .6) { dirt = tw * smooth(.52, .72, n1) * .5 + (1 - tw) * smooth(.68, .84, n1) * .45; if (!lb && x > 540) mud = smooth(560, 700, x + (n1 - .5) * 90) * smooth(.5, .62, fbm(x * .03 + 40, z * .03 + 7, 2)) * .8; if (arhWheat(x, z) && rd > 9.4) dirt = .8; } if (Math.abs(x - RAILX) < 3.6 && (z > RAILN && z < 203 || z > 450)) { rock = .75; dirt = .25; mud = grav = 0; }
     if (rd < 14.4) { const ix = G(RI[c]), kd = KA[ix], as = kd === 9, s = SA[ix], sh = shelf[ix], sd = sh === 2 && (x - AP[ix][0]) * TX[ix][1] - (z - AP[ix][1]) * TX[ix][0] < 0, hw = sh ? 9.7 : as ? 4.9 : kd === 7 ? 5 : 4.1, t = sd ? 1 : smooth(sh ? 13 : 12.5, hw, rd); let ry = YA[ix];
@@ -130,7 +131,9 @@ export function buildArhLand() {
     if (tw > .5 && rd > 5.2 && !bases.some(b => Math.hypot(x - b.x, z - b.z) < 32)) { const st = smooth(3.7, 3.2, arhStreet(x, z) + (n1 - .5) * .3) * smooth(9, 13, u + (n1 - .5) * 4) * (rd < 14.4 && SA[G(RI[c])] >= 0 ? 0 : 1); if (st > 0) { grav = Math.max(grav, st); dirt *= 1 - st; } }
     if (lb && rd > 4.6 && x > -40 && x < 50) { const st = smooth(3.4, 2.2, arhBranch(x, z) + (n1 - .5) * 1.6); dirt = Math.max(dirt, st * .95 * (1 - grav)); }
     if (zn < .5 && rd > 5) { dirt = mud = 0; rock *= .2; }
-    HV[c] = isle ? h - .3 : h; H[c] = deck ? hd : h; const s = Math.max(1, dirt + mud + grav + rock); W[c * 4] = dirt / s * 255; W[c * 4 + 1] = mud / s * 255; W[c * 4 + 2] = grav / s * 255; W[c * 4 + 3] = rock / s * 255; }
+    const o = c - O, s = Math.max(1, dirt + mud + grav + rock); HV[o] = isle ? h - .3 : h; H[o] = deck ? hd : h; W[o * 4] = dirt / s * 255; W[o * 4 + 1] = mud / s * 255; W[o * 4 + 2] = grav / s * 255; W[o * 4 + 3] = rock / s * 255; } };
+  const slice = (j0, j1) => { O = j0 * N; const k = (j1 - j0) * N; H = new Float32Array(k); HV = new Float32Array(k); W = new Uint8Array(k * 4); rows(j0, j1); return { H, HV, W }; }, put = (j0, q) => { H.set(q.H, j0 * N); HV.set(q.HV, j0 * N); W.set(q.W, j0 * N * 4); };
+  if (part) return slice; const done = () => {
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const c = j * N + i, a = HV[j * N + Math.min(N - 1, i + 1)] - HV[j * N + Math.max(0, i - 1)], b = HV[Math.min(N - 1, j + 1) * N + i] - HV[Math.max(0, j - 1) * N + i], l = 1 / Math.hypot(a, b, 2 * CELL); M[c * 4] = -a * l * 127 + 128; M[c * 4 + 1] = -b * l * 127 + 128; M[c * 4 + 3] = clamp(RD[c] / 13, 0, 1) * 255; }
   const z0 = Math.round(DZERO / DMAX * 255), D = new Uint8Array(DN * DN * 2); for (let i = 0; i < DN * DN; i++) D[i * 2] = z0;
   const zt = new Uint8Array(1024 * 1024); for (let j = 0; j < 1024; j++) for (let i = 0; i < 1024; i++) zt[j * 1024 + i] = arhZone((i + .5) / 1024 * SIZE - HALF, (j + .5) / 1024 * SIZE - HALF) / 4 * 255;
@@ -145,5 +148,6 @@ export function buildArhLand() {
     for (let b2 = -1; b2 <= 1; b2++) for (let a2 = -1; a2 <= 1; a2++) { const X = (ix + a2) * ts - HALF, Z = (iz + b2) * ts - HALF; if (x < X - .5 || x > X + ts + .5 || z < Z - .5 || z > Z + ts + .5) continue; const key = (iz + b2) * 4096 + ix + a2; if (!byTile.has(key)) byTile.set(key, []); byTile.get(key).push(s); } }
   let lx = 1e9, lz = 1e9; T.slide = (x, z, out) => { const ci = Math.round((x + HALF) / ts), cj = Math.round((z + HALF) / ts); if (ci === lx && cj === lz) return; lx = ci; lz = cj; const h2 = tn / 2, mx = Math.ceil(SIZE / ts);
     for (let j = cj - h2; j < cj + h2; j++) for (let i = ci - h2; i < ci + h2; i++) { if (i < 0 || j < 0 || i >= mx || j >= mx) continue; const o = (j & (tn - 1)) * tn + (i & (tn - 1)), key = j * 4096 + i; if (own[o] === key) continue; own[o] = key; const a = i * TS, b = j * TS, A0 = a & (DN - 1), B0 = b & (DN - 1); for (let v = 0; v < TS; v++) for (let u = 0, c = ((B0 + v) * DN + A0) * 2; u < TS; u++) { D[c++] = z0; D[c++] = 0; } const R0 = [a, b, a + TS - 1, b + TS - 1]; for (const s of byTile.get(key) || []) stamp(T, s[0], s[1], s[2], .19, .9, .5, R0); out.push(R0); } };
-  T.slide(L[MAP.start][0], L[MAP.start][1], []); return T;
+  T.slide(L[MAP.start][0], L[MAP.start][1], []); return T; };
+  return { rows, put, done };
 }

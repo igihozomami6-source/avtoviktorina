@@ -1,25 +1,26 @@
 import * as THREE from './lib/three.module.js';
-import { ADV } from './adv.js?v=89';
-import { buildTerrain, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=89';
-import { ZH } from './kili_land.js?v=89';
-import { Car, CFGS } from './physics.js?v=89';
-import { buildTrail } from './logs.js?v=89';
-import { buildWinter } from './winter.js?v=89';
-import { buildRepair, createWheels, dent, undent, dentLater, mash, settle, keepShape } from './damage.js?v=89';
-import { makeFire } from './fire.js?v=89';
-import { makeWinch } from './winch.js?v=89';
-import { makeWipers } from './wipers.js?v=89';
-import { createBreaks } from './breakoff.js?v=89';
-import { carU, LOW, setWinter } from './carmodel.js?v=89';
-import { VEH } from './vehicles.js?v=89';
-import { buildWorld, early, U, camp } from './world.js?v=89';
-import { Post } from './post.js?v=89';
-import { createAudio } from './sound.js?v=89';
-import { createGarage } from './garage.js?v=89';
-import { turnir } from './turnir/turnir.js?v=89';
-import { createCargo } from './cargo.js?v=89';
-import { createDrift } from './drift.js?v=89';
-import { Q, NAMES, PIX, SOFT, strip, blob } from './lite.js?v=89';
+import { ADV } from './adv.js?v=90';
+import { buildTerrainFast, hire, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=90';
+import { ZH } from './kili_land.js?v=90';
+import { Car, CFGS } from './physics.js?v=90';
+import { buildTrail } from './logs.js?v=90';
+import { buildWinter } from './winter.js?v=90';
+import { buildRepair, createWheels, dent, undent, dentLater, mash, settle, keepShape } from './damage.js?v=90';
+import { makeFire } from './fire.js?v=90';
+import { makeWinch } from './winch.js?v=90';
+import { makeWipers } from './wipers.js?v=90';
+import { createBreaks } from './breakoff.js?v=90';
+import { carU, LOW, setWinter } from './carmodel.js?v=90';
+import { VEH } from './vehicles.js?v=90';
+import { carGeo, CAR_KINDS } from './arh_cars.js?v=90';
+import { buildWorld, early, U, camp } from './world.js?v=90';
+import { Post } from './post.js?v=90';
+import { createAudio } from './sound.js?v=90';
+import { createGarage } from './garage.js?v=90';
+import { turnir } from './turnir/turnir.js?v=90';
+import { createCargo } from './cargo.js?v=90';
+import { createDrift } from './drift.js?v=90';
+import { Q, NAMES, PIX, SOFT, strip, blob } from './lite.js?v=90';
 const $ = i => document.getElementById(i), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('nexen.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('nexen.' + k, JSON.stringify(v)); } catch { } } };
 const touch = matchMedia('(pointer:coarse)').matches && !matchMedia('(pointer:fine)').matches;
@@ -59,13 +60,13 @@ function prime() { if (Q.level < 2 || touch || SOFT && !window.__prime) return; 
   try { m.viewport.set(0, 0, 2, 2); renderer.setRenderTarget(m); for (let k = 0; k < n; k++) { for (const [o, g] of lods) o.geometry = g[Math.min(k, g.length - 1)]; if (k === 1) { const L = new Set(lods.map(l => l[0])); scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isLine) && !L.has(o)) put(o.layers, 'mask', 0); }); } renderer.render(scene, cam); } } catch { /* не вышло: соберутся по дороге */ } finally { m.viewport.set(0, 0, m.width, m.height); renderer.setRenderTarget(null); for (const [o, k, v] of back.reverse()) o[k] = v; } }
 async function warm() { try { const old = renderer.getRenderTarget(); renderer.setRenderTarget(Q.lite ? null : post.main); const p = renderer.getContext().getExtension('KHR_parallel_shader_compile') ? renderer.compileAsync(scene, cam) : renderer.compile(scene, cam); renderer.setRenderTarget(old); await Promise.race([p, new Promise(r => setTimeout(r, 6000))]); } catch { /* соберутся в первом кадре */ } }
 async function init() {
-  early();
+  hire(Q.low); early();
   await Promise.race([Promise.all(['ОГАЗ', 'nexen29'].map(x => document.fonts.load('700 100px Oswald', x))), new Promise(r => setTimeout(r, 4000))]).catch(() => 0); // шрифт нужен для надписей на крышах
   const cv = $('c'); renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance', stencil: false }); renderer.toneMapping = Q.lite ? THREE.CustomToneMapping : THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.shadowMap.enabled = !Q.lite; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.info.autoReset = false;
   scene = new THREE.Scene(); scene.fog = new THREE.FogExp2('#889', .012); cam = new THREE.PerspectiveCamera(52, 1, MAP.kili ? .16 : .12, MAP.kili ? 7000 : 420);
   sky = new THREE.Mesh(new THREE.SphereGeometry(390, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { a: { value: new THREE.Color() }, b: { value: new THREE.Color() }, c: { value: new THREE.Color() }, uT: U.uT }, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 d;uniform vec3 a,b,c;uniform float uT;float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}void main(){vec3 v=normalize(d);float y=max(v.y,0.);vec2 p=v.xz/(y+.18)*1.3+uT*.008;float q=n(p)*.5+n(p*2.1)*.3+n(p*4.3)*.2;vec3 s=mix(b,a,smoothstep(.1,.7,y+(q-.5)*.8));gl_FragColor=vec4(mix(c,s,smoothstep(.04,.42,y)),1.);}' })); sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
   hemi = new THREE.HemisphereLight(); sun = new THREE.DirectionalLight(); sun.castShadow = !Q.lite; const S = Q.low ? 1024 : 2048; sun.shadow.mapSize.set(S, S); const sc = sun.shadow.camera; sc.left = sc.bottom = -30; sc.right = sc.top = 30; sc.near = 1; sc.far = 130; sun.shadow.bias = -.0006; sun.shadow.normalBias = .05; sun.shadow.radius = 3; scene.add(hemi, sun, sun.target);
-  await say(MAP.dvina ? 'Навожу мосты через Двину' : MAP.ring ? 'Замыкаю кольцо: город, лес, перевал и пляж' : MAP.eve ? 'Поднимаю Эверест до 8849 метров' : MAP.den ? 'Поднимаю Денали над тундрой Аляски' : MAP.vin ? 'Намораживаю ледяной щит Антарктиды' : MAP.kos ? 'Поднимаю Снежные горы Австралии' : MAP.aco ? 'Поднимаю Аконкагуа на семь километров' : MAP.elb ? 'Поднимаю Эльбрус и заливаю ледник' : MAP.kili ? 'Поднимаю вулкан на пять километров' : MAP.city ? 'Мощу улицы булыжником' : 'Поднимаю рельеф и размываю дорогу', 12); T = buildTerrain();
+  await say(MAP.dvina ? 'Навожу мосты через Двину' : MAP.ring ? 'Замыкаю кольцо: город, лес, перевал и пляж' : MAP.eve ? 'Поднимаю Эверест до 8849 метров' : MAP.den ? 'Поднимаю Денали над тундрой Аляски' : MAP.vin ? 'Намораживаю ледяной щит Антарктиды' : MAP.kos ? 'Поднимаю Снежные горы Австралии' : MAP.aco ? 'Поднимаю Аконкагуа на семь километров' : MAP.elb ? 'Поднимаю Эльбрус и заливаю ледник' : MAP.kili ? 'Поднимаю вулкан на пять километров' : MAP.city ? 'Мощу улицы булыжником' : 'Поднимаю рельеф и размываю дорогу', 12); T = await buildTerrainFast(Q.low, [() => { models[veh] ??= VEH[veh].build(colorOf(veh)); }, () => audio.prep(veh), ...(MAP.dvina ? CAR_KINDS.flatMap(k => [false, true].map(hi => () => carGeo(k, hi))) : [])]);
   await say(MAP.dvina ? 'Строю набережную, собор и речной вокзал' : MAP.ring ? 'Строю город, наливаю море и сею пшеницу' : MAP.eve ? 'Развешиваю молитвенные флаги и веду яков' : MAP.den ? 'Крашу осеннюю тундру и бужу гризли' : MAP.vin ? 'Ставлю лагеря и зову пингвинов' : MAP.kos ? 'Сажаю эвкалипты и выпускаю кенгуру' : MAP.aco ? 'Ставлю лагеря и вывожу мулов' : MAP.elb ? 'Ставлю палатки на поляне Эммануэля' : MAP.kili ? 'Сажаю акации и выпускаю слонов' : MAP.city ? 'Строю Архангельск 1942 года' : 'Сажаю лес', 38); world = await buildWorld(T, scene, renderer, Q);
   await say('Собираю машину', 72); if (Q.lite) { world.adopt(); shade = blob(T, heightAt); scene.add(shade); }
   [spot, spot2] = [0, 1].map(() => { const s = new THREE.SpotLight('#ffdfb0', 500, 80, .37, .85, 1.5); s.castShadow = !Q.low; s.shadow.mapSize.set(1024, 1024); s.shadow.bias = -.002; s.shadow.camera.near = .6; return s; }); // по прожектору на каждую фару
@@ -75,17 +76,21 @@ async function init() {
   post = new Post(renderer, Q); setTime(store.get('time', 'day')); resize(); addEventListener('resize', () => { sizeUp = true; });
   winchLine = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, 1, 6), new THREE.MeshStandardMaterial({ color: '#cfd2d4', metalness: .6, roughness: .4 })); winchLine.visible = false; winchLine.frustumCulled = false; scene.add(winchLine);
   beam = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, 26, 20, 1, true).translate(0, 13, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uT: U.uT }, vertexShader: 'varying float t;varying vec3 n,v;void main(){t=uv.y;vec4 m=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-m.xyz;gl_Position=projectionMatrix*m;}', fragmentShader: 'varying float t;varying vec3 n,v;uniform float uT;void main(){float f=pow(abs(dot(normalize(n),normalize(v))),2.);gl_FragColor=vec4(vec3(1.,.55,.12)*.4*f*(1.-t)*(.85+.15*sin(uT*3.)),1.);}' })); beam.renderOrder = 4; scene.add(beam);
-  await say('Прогреваю двигатель', 88); audio.prep(veh);  syncCar(1); strip(scene); await warm(); frame(0, true); prime(); frame(1 / 60, true); await say('Готово', 100); $('load').classList.add('off'); $('menu').classList.add('on'); document.body.classList.add('ready'); window.__ready = true;
+  await say('Прогреваю двигатель', 88); audio.prep(veh);  syncCar(1); strip(scene); if (!Q.lite) await warm(); frame(0, true); prime(); frame(1 / 60, true); await say('Готово', 100); $('load').classList.add('off'); $('menu').classList.add('on'); document.body.classList.add('ready'); window.__ready = true;
   const h = window.claude?.hot; h?.snapshot?.(() => ({ p: car.p, yaw: yawOf(), i: mission.i, t: mission.t, on: mission.on, play: playing, mud: carU.uMud.value })); const st = d => { if (d?.play) { car.reset(d.p[0], d.p[2], d.yaw); mission.i = d.i; mission.t = d.t; mission.on = d.on; carU.uMud.value = d.mud; start(); } }; h?.ready ? h.ready(st) : st(h?.data);
   stir(); awake += 2500; if (!window.__test) requestAnimationFrame(loop);
+  if (Q.lite) setTimeout(rest, 60);
 }
+// дальний мир: пока игрок в меню, готовим материалы по одному; в поездке по одному за кадр
+async function rest() { const seen = new Set(), l = []; scene.traverse(o => { const m = [].concat(o.material || [])[0]; if (!m || !(o.isMesh || o.isPoints || o.isLine)) return; const k = m.uuid + !!o.isInstancedMesh + !!o.instanceColor; if (!seen.has(k)) { seen.add(k); l.push(o); } }); window.__rest = l.length;
+  for (const o of l) { try { renderer.compile(o, cam, scene); } catch { /* соберётся в кадре */ } window.__rest--; await new Promise(r => setTimeout(r, playing ? 60 : 8)); } }
 // смена машины: модель, физика и свет переезжают на новую, место на трассе сохраняется
 const models = {}; const colorOf = k => VEH[k].col;
 function setVehicle(k) {
   noFire(); const old = car, place = old && { x: old.p[0], z: old.p[2], yaw: yawOf(), safe: old.safe }; if (model) scene.remove(model.group);
   veh = k; store.set('veh', k); model = models[k] ??= VEH[k].build(colorOf(k)); view = model.view; scene.add(model.group);
   const [lx, ly, lz] = view.lamps; [spot, spot2].forEach((s, i) => { const x = i ? -lx : lx; s.position.set(x, ly + .02, lz + .14); s.target.position.set(x * 2.5, ly - 1.75, lz + 14); model.group.add(s, s.target); }); tail.position.set(...view.tail); cone.children.forEach((m, i) => { m.position.set(i ? -lx : lx, ly, lz); m.scale.setScalar(view.beam); }); model.group.add(tail, cone); model.lampW.emissiveIntensity = spot.visible ? 5 : .1;
-  car = new Car(T, world.colliders, garage.cfg(CFGS[k], k)); car.tyre = garage.grip(k); garage.sync(); if (place) { car.reset(place.x, place.z, place.yaw); car.safe = place.safe; } setTyres(winter); snapCam = true; if (Q.lite) strip(model.group); wheelIcons(); marks(); wip = model.wip ??= makeWipers(model); model.wnc ??= makeWinch(model, k); if (model.spare) model.cargo ??= createCargo(T, scene, model, Q.low); loadHarm();
+  car = new Car(T, world.colliders, garage.cfg(CFGS[k], k)); car.tyre = garage.grip(k); garage.sync(); if (place) { car.reset(place.x, place.z, place.yaw); car.safe = place.safe; } setTyres(winter); snapCam = true; if (Q.lite) strip(model.group, true); wheelIcons(); marks(); wip = model.wip ??= makeWipers(model); model.wnc ??= makeWinch(model, k); if (model.spare) model.cargo ??= createCargo(T, scene, model, Q.low); loadHarm();
 }
 // зимняя резина: надевается у светящихся колёс перед снегом
 let tyres = null, winter = false, // false летние, 'winter' зимние с шипами, 'mud' грязевые

@@ -1,8 +1,9 @@
 // Груз в кузове бортовой ГАЗели: шесть колёс, два диска и новогодняя ёлка. Лежит без верёвок: скользит (без звука, так просил человек) и на кочках по одному вылетает за борт.
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { shove, wheelExt } from './bump.js?v=89';
-import { heightAt } from './terrain.js?v=89';
+import { shove, wheelExt } from './bump.js?v=90';
+import { Q as QL, fuse } from './lite.js?v=90';
+import { heightAt } from './terrain.js?v=90';
 const V = THREE.Vector3, PI = Math.PI, TAU = PI * 2, rnd = Math.random, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), Y = new V(0, 1, 0);
 // кузов внутри: пол, верх бортов, полуширина, передний и задний борт (координаты машины)
 const FL = .175, TOP = .57, HW = 1, ZF = -.1, ZB = -3.05;
@@ -32,7 +33,8 @@ export function createCargo(T, scene, model, low) {
   const item = (k, g, R, W, x, z, lay) => { const o = { k, g, R, W, at: [x, z, lay], p: new V(), v: new V(), yaw: 0, w: 0, t: [0, 0], tv: [0, 0] }; root.add(g); items.push(o); return o; };
   // колёса лежат плашмя: ось колеса (x) смотрит вверх
   const flat = o => { const g = new THREE.Group(), i = new THREE.Group(); i.rotation.z = PI / 2; i.add(o); g.add(i); return g; };
-  for (const [x, z, l] of [[-.6, -.5, 0], [.6, -.52, 0], [-.61, -1.28, 0], [.6, -1.3, 0], [-.58, -1.02, 1], [.6, -2.06, 0]]) item('tyre', flat(model.spare()), .36, .1, x, z, l);
+  const one = QL.lite && fuse(model.spare()); // на низком каждое колесо в кузове это одна сетка
+  for (const [x, z, l] of [[-.6, -.5, 0], [.6, -.52, 0], [-.61, -1.28, 0], [.6, -1.3, 0], [-.58, -1.02, 1], [.6, -2.06, 0]]) item('tyre', flat(one ? one.clone() : model.spare()), .36, .1, x, z, l);
   for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(RG, rimM[i]); m.castShadow = m.receiveShadow = true; const g = new THREE.Group(); g.add(m); item('rim', g, .215, .1, i ? .62 : -.62, i ? -2.72 : -2.1, 0); }
   const tree = item('tree', spruce(), .34, .3, 0, -1.75, 2); let cool = 0, t = 0;
   const pose = o => { o.g.position.copy(o.p); if (o.k === 'tree') o.g.rotation.set(o.t[0], o.yaw, o.t[1]); else o.g.rotation.set(o.t[0], o.yaw, o.t[1]); };
