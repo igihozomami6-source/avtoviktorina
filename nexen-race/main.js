@@ -1,26 +1,26 @@
 import * as THREE from './lib/three.module.js';
-import { ADV } from './adv.js?v=77';
-import { buildTerrain, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=77';
-import { ZH } from './kili_land.js?v=77';
-import { Car, CFGS } from './physics.js?v=77';
-import { buildTrail } from './logs.js?v=77';
-import { buildWinter } from './winter.js?v=77';
-import { buildRepair, createWheels, dent, undent } from './damage.js?v=77';
-import { makeFire } from './fire.js?v=77';
-import { makeWinch } from './winch.js?v=77';
-import { makeWipers } from './wipers.js?v=77';
-import { createBreaks } from './breakoff.js?v=77';
-import { carU, LOW, setWinter } from './carmodel.js?v=77';
-import { VEH } from './vehicles.js?v=77';
-import { buildWorld, early, U, camp } from './world.js?v=77';
-import { Post } from './post.js?v=77';
-import { createAudio } from './sound.js?v=77';
-import { createGarage } from './garage.js?v=77';
-import { turnir } from './turnir/turnir.js?v=77';
-import { createCargo } from './cargo.js?v=77';
-import { createDrift } from './drift.js?v=77';
-import { createGhost } from './ghost.js?v=77';
-import { Q, NAMES, PIX, SOFT, strip, blob } from './lite.js?v=77';
+import { ADV } from './adv.js?v=78';
+import { buildTerrain, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=78';
+import { ZH } from './kili_land.js?v=78';
+import { Car, CFGS } from './physics.js?v=78';
+import { buildTrail } from './logs.js?v=78';
+import { buildWinter } from './winter.js?v=78';
+import { buildRepair, createWheels, dent, undent } from './damage.js?v=78';
+import { makeFire } from './fire.js?v=78';
+import { makeWinch } from './winch.js?v=78';
+import { makeWipers } from './wipers.js?v=78';
+import { createBreaks } from './breakoff.js?v=78';
+import { carU, LOW, setWinter } from './carmodel.js?v=78';
+import { VEH } from './vehicles.js?v=78';
+import { buildWorld, early, U, camp } from './world.js?v=78';
+import { Post } from './post.js?v=78';
+import { createAudio } from './sound.js?v=78';
+import { createGarage } from './garage.js?v=78';
+import { turnir } from './turnir/turnir.js?v=78';
+import { createCargo } from './cargo.js?v=78';
+import { createDrift } from './drift.js?v=78';
+import { createGhost } from './ghost.js?v=78';
+import { Q, NAMES, PIX, SOFT, strip, blob } from './lite.js?v=78';
 const $ = i => document.getElementById(i), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('nexen.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('nexen.' + k, JSON.stringify(v)); } catch { } } };
 const touch = matchMedia('(pointer:coarse)').matches && !matchMedia('(pointer:fine)').matches;
@@ -203,6 +203,9 @@ const later = () => { sizeUp = true; setTimeout(() => { sizeUp = true; }, 350); 
 $('c').addEventListener('webglcontextlost', e => { e.preventDefault(); $('load').classList.remove('off'); $('ltext').textContent = 'Браузер остановил графику. Обновите страницу.'; store.set('q', 0); });
 function ghostNote() { const g = ghost?.best; $('gnote').textContent = !ghost?.on ? '' : g ? `Полупрозрачная машина повторит ваш лучший заезд: ${MAP.lap ? lapF(g.t) : fmt(g.t)}, ${VEH[g.veh].n}` : `Призрак появится, когда вы ${MAP.lap ? 'проедете полный круг' : 'доедете до вершины'} на этой трассе`; }
 function ghostBtn() { $('bghost').textContent = ghost?.on ? 'Включён' : 'Выключен'; ghostNote(); } $('bghost').addEventListener('click', () => { ghost?.toggle(); ghostBtn(); });
+// режим «Кровь»: по умолчанию выключен, люди и звери отбегают
+function krovBtn() { $('bkrov').textContent = ADV.krov ? 'Включена' : 'Выключена'; $('knote').textContent = ADV.krov ? 'Людей и животных можно сбить' : 'Люди и животные отбегают, сбить их нельзя'; }
+ADV.krov = store.get('krov', false) === true; krovBtn(); $('bkrov').addEventListener('click', () => { ADV.krov = !ADV.krov; store.set('krov', ADV.krov); if (!ADV.krov) { world?.life?.clean(); wip?.U.uWb.value.set(0, 0, 0); } krovBtn(); });
 $('btime').addEventListener('click', () => act.KeyT()); $('bq').value = Q.level;
 { const t = Q.level ? '' : 'Игра идёт на низком качестве графики, чтобы не тормозить. ' + (touch ? 'Если телефон мощный' : 'Если компьютер мощный') + ', поставьте среднее или максимальное в «Настройках».', n = SOFT && !touch ? ' В браузере выключено аппаратное ускорение, без него игра идёт медленно. В Chrome его включают так: «Настройки», «Система», «Использовать аппаратное ускорение», затем перезапуск браузера.' : ''; for (const i of ['qnote', 'lq']) { $(i).textContent = (t + n).trim(); $(i).hidden = !(t || n); } $('qdesc').textContent = ['Для рабочих и старых компьютеров: без теней и отражений, меньше травы.', 'Для обычных компьютеров и телефонов: тени и отражения есть, мелочей меньше.', 'Для мощных компьютеров с игровой видеокартой: всё включено.'][Q.level] + ' После смены качества игра загрузится заново.'; }
  $('bq').addEventListener('change', () => { store.set('q', +$('bq').value); $('bq').disabled = true; location.reload(); });
@@ -272,11 +275,12 @@ function frame(d, still) { U.uT.value += d; readInput(); let a = 1; if (!still) 
   syncCar(a); if (!still) { ghost?.frame(d, playing, false); } if (!still) { effects(d); world.particles(d); } camera(d); cam.updateMatrixWorld(); const p = model.group.position; sky.position.copy(cam.position); const fx = Math.sin(cy) * 8, fz = Math.cos(cy) * 8, st = 60 / sun.shadow.mapSize.x, sx = Math.round((p.x + fx) / st) * st, sz = Math.round((p.z + fz) / st) * st, sy = Math.round(p.y / st) * st; sun.target.position.set(sx, sy, sz); { const o = MAP.elb ? [46, 37, -12] : MAP.kili ? [32, 50, -16] : [22, 58, -16]; sun.position.set(sx + o[0], sy + o[1], sz + o[2]); } world.rain.material.uniforms.uV.value.set(...car.v); if (car.broke.length && world.fences) world.fences(car.broke); if (!still) world.villageTick?.(d, car.p); if (!still) { live(d); tyreTick(d); harm(d); inferno(d); } world.kiliTick?.(U.uT.value, still ? 0 : d, car, cam); if (world.atmo && preset) world.atmo(cam.position.y, U, sky, sun, hemi, scene, preset, preset.si, preset.hi); if (MAP.kili && preset) post.fin.uniforms.uE.value = preset.exp * (1 - .16 * clamp((cam.position.y - ZH[3] + (MAP.ring ? 2 : 12)) / (MAP.ring ? 14 : 37), 0, 1)); world.cityTick?.(U.uT.value, preset ? { day: 0, dusk: .16, night: .3 }[store.get('time', 'day')] || 0 : 0); const mp = mission.pts[mission.i]; beam.visible = mission.on && !!mp; if (beam.visible) beam.position.set(mp.x, heightAt(T, mp.x, mp.z), mp.z);
   shade?.follow(car, yawOf()); world.update(cam, [p.x, p.y, p.z]); renderer.info.reset(); post.render(scene, cam, U.uT.value); if (playing) { hud(d); audio.tick(Math.min(.1, d)); } }
 // размер меняем только перед отрисовкой: смена размера стирает холст, иначе на один кадр экран станет чёрным
-let sizeUp = false, last = 0, acc = 0, cnt = 0, good = 0, awake = 0, need = 0;
+let sizeUp = false, last = 0, acc = 0, cnt = 0, slow = 0, sl = 0, good = 0, awake = 0, need = 0;
 // в меню машина стоит, поэтому кадр рисуем только пока что-то меняется: нажали кнопку, тянут камеру, сменили машину
 const stir = () => { awake = performance.now() + 1500; need = 8; }; for (const e of ['pointerdown', 'pointerup', 'wheel', 'keydown', 'keyup', 'change', 'click', 'resize', 'focus', 'message']) addEventListener(e, stir, { capture: true, passive: true }); addEventListener('pointermove', () => { if (drag) stir(); }, { passive: true }); document.addEventListener('visibilitychange', stir);
 function loop(t) { requestAnimationFrame(loop); const raw = (t - last) / 1000; last = t; if (document.hidden) return; if (playing) { if (crisp) { crisp = false; sizeUp = true; } } else if (!sizeUp && performance.now() > awake && need <= 0) { if (crisp) return; crisp = sizeUp = true; } else if (crisp && need > 0) { crisp = false; sizeUp = true; } need--; if (sizeUp) { sizeUp = false; resize(); } frame(Math.min(raw, .12));
   // самые медленные кадры важнее всех: решаем через полторы секунды, не дожидаясь 45 кадров
-  if (playing && raw < 3) { acc += raw; if (++cnt >= 45 || acc > 1.5 && cnt > 3) { const m = acc / cnt * 1000; acc = cnt = 0; if (m > 21 && pr > pMin) { pr = Math.max(pMin, pr * (m > 90 ? .65 : m > 32 ? .8 : .9)); good = 0; sizeUp = true; } else if (m < 17.2 && pr < 1) { if (++good > 8 && grow-- > 0) { good = 0; pr = Math.min(1, pr * 1.08); sizeUp = true; } } else good = 0; } } }
+  // одиночная заминка не в счёт, а четыре кадра дольше 0,2 с подряд значат, что компьютер не тянет
+  if (playing && raw < 3) { if (raw > .2) { slow++; sl += raw; } else { acc += raw; cnt++; if (slow && raw < .1) slow = sl = 0; } if (cnt >= 45 || acc > 2 || slow > 3) { const m = (slow > 3 ? sl / slow : acc / cnt) * 1000; acc = cnt = slow = sl = 0; if (m > 21 && pr > pMin) { pr = Math.max(pMin, pr * (m > 90 ? .65 : m > 32 ? .8 : .9)); good = 0; sizeUp = true; } else if (m < 17.2 && pr < 1) { if (++good > 8 && grow-- > 0) { good = 0; pr = Math.min(1, pr * 1.08); sizeUp = true; } } else good = 0; } } }
 window.__g = { setPlay: () => { playing = true; }, drift, turnir, garage, act, U, get ghost() { return ghost; }, hud, harm, lampLight, get bits() { return bits; }, fixCar, get repair() { return repair; }, get tyres() { return tyres; }, get blaze() { return blaze; }, get wip() { return wip; }, get loose() { return loose; }, tyreTick, audio, orb: () => [orbX, orbY, zoom], setVehicle, view: () => view, get post() { return post; }, get scene() { return scene; }, drive(sec, v = 26, cb) { const L = T.roads[0].p, n = L.length; for (let t = 0; t < sec; t += 1 / 60) { let i = this.i ?? 4, bd = 1e9, bi = i; for (let k = 0; k < 40; k++) { const q = (i + k) % n, d = Math.hypot(L[q][0] - car.p[0], L[q][1] - car.p[2]); if (d < bd) { bd = d; bi = q; } } this.i = i = bi; const a = L[(i + 14) % n], e0 = Math.atan2(a[0] - car.p[0], a[1] - car.p[2]) - yawOf(), e = Math.atan2(Math.sin(e0), Math.cos(e0)); car.update(1 / 60, { gas: Math.abs(car.speed) * 3.6 < v ? 1 : .1, steer: clamp(e * 2.2, -1, 1) }); world.uploadRuts(car.dirty); world.fences?.(car.broke); syncCar(1); effects(1 / 60); live(1 / 60); harm(1 / 60); world.particles(1 / 60); U.uT.value += 1 / 60; } cy = yawOf(); snapCam = true; for (let k = 0; k < 9; k++) hud(.05); }, get car() { return car; }, get T() { return T; }, get world() { return world; }, get renderer() { return renderer; }, get cam() { return cam; }, model: () => model, live, sync: () => syncCar(1), frame, start, setTime, spawn, mission, inp, K, carU, cam3: (p, t) => { cam.position.set(...p); cam.lookAt(...t); cam.updateMatrixWorld(); sky.position.copy(cam.position); world.kiliTick?.(U.uT.value += .05, .05, car, cam); world.life.tick(U.uT.value, 0, car, cam); world.atmo?.(cam.position.y, U, sky, sun, hemi, scene, preset, preset.si, preset.hi); if (MAP.kili && preset) post.fin.uniforms.uE.value = preset.exp * (1 - .16 * clamp((cam.position.y - ZH[3] + (MAP.ring ? 2 : 12)) / (MAP.ring ? 14 : 37), 0, 1)); world.update(cam, model.group.position.toArray()); post.render(scene, cam, 1); }, camMode: v => { camMode = v; snapCam = true; } };
 init().catch(e => { console.error(e); $('ltext').textContent = 'Не получилось запустить 3D: ' + e.message + '. Попробуйте открыть в Chrome на компьютере.'; });
