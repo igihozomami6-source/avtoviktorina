@@ -1,9 +1,9 @@
 // Призрак: полупрозрачная машина, которая повторяет ваш лучший заезд на этой трассе. Ни с чем не сталкивается.
 // Записи лежат в IndexedDB этого браузера: 't.<трасса>.<машина>' лучший заезд, 'run.<трасса>' начатый подъём.
 import * as THREE from './lib/three.module.js';
-import { MAP } from './terrain.js?v=78';
-import { CFGS } from './physics.js?v=78';
-import { VEH } from './vehicles.js?v=78';
+import { MAP } from './terrain.js?v=79';
+import { CFGS } from './physics.js?v=79';
+import { VEH } from './vehicles.js?v=79';
 const N = 8, STEP = .2, MAX = 40000 * N; // точка записи: время, место, поворот
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 
@@ -32,12 +32,12 @@ function makeBody(k) {
 
 export function createGhost({ store, scene, T, mission, ctx, changed }) {
   let on = store.get('ghost', true), B = null, body = null, bodyK = '', rec = [], whole = false, veh = '', job = 0, cur = 0, ang = 0, lx = null, txt = '', txtAt = -1, near = 1e9, ses = 0;
-  const L = T.roads[0].p, n = L.length, lap = !!MAP.lap, i0 = lap ? T.marks[0].i : 0, key = k => `t.${MAP.id}.${k}`, runK = 'run.' + MAP.id;
+  const MK = () => MAP.id === 'arh' ? 'arh.2' : MAP.id; let L = T.path || T.roads[0].p, n = L.length, i0 = MAP.lap ? T.marks[0].i : 0; const lap = !!MAP.lap, from = k => T.startOf ? T.startOf(k) : null, key = k => `t.${MK()}.${k}`, runK = 'run.' + MK();
   // ---------- запись
   const push = t => { const { car } = ctx(); if (rec.length < MAX) rec.push(t, ...car.p, ...car.q); };
   const begin = () => { ses++; rec = []; whole = true; cur = 0; txt = ''; txtAt = -1; };
   // лучший заезд на этой машине, а если его ещё нет, самый быстрый на любой другой
-  async function pick() { const me = ++job; veh = ctx().veh; let g = await get(key(veh)); if (!good(g)) { g = null; for (const k of Object.keys(VEH)) { const q = await get(key(k)); if (good(q) && (!g || q.t < g.t)) g = q; } } if (me !== job) return; B = g ? { ...g, prog: along(g.d) } : null; cur = 0; dress(); changed?.(); }
+  async function pick() { const me = ++job; veh = ctx().veh; if (T.startOf) { const b = from(veh); L = b.path; n = L.length; i0 = b.marks[0].i; } let g = await get(key(veh)); if (!good(g)) { g = null; for (const k of Object.keys(VEH)) { if (T.startOf && from(k).id !== from(veh).id) continue; const q = await get(key(k)); if (good(q) && (!g || q.t < g.t)) g = q; } } if (me !== job) return; B = g ? { ...g, prog: along(g.d) } : null; cur = 0; dress(); changed?.(); }
   function dress() { if (!on || !B) { if (body) body.G.visible = false; return; } if (bodyK === B.veh) return; if (body) { scene.remove(body.G); body.geo(); } bodyK = B.veh; body = makeBody(bodyK); body.G.visible = false; scene.add(body.G); }
   // где вдоль дороги был призрак в каждой точке записи: по этому считается отставание
   function along(d) { const P = new Float32Array(d.length / N); let b = i0, top = 0; for (let k = 0; k < P.length; k++) { const x = d[k * N + 1], z = d[k * N + 3], D = i => (L[i][0] - x) ** 2 + (L[i][1] - z) ** 2, far = D(b) > 1600; let m = 1e9, bi = b; if (far) for (let i = 0; i < n; i++) { const e = D(i); if (e < m) { m = e; bi = i; } } else for (let j = -60; j <= 60; j++) { let i = b + j; if (lap) i = (i + n) % n; else if (i < 0 || i >= n) continue; const e = D(i); if (e < m) { m = e; bi = i; } } b = bi; top = Math.max(top, rel(b, d[k * N])); P[k] = top; } return P; }

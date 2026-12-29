@@ -20,6 +20,11 @@ const DRIFT_SEC = 3;        // за занос не больше монеты н
 const DRIFT_RUN = 150;      // столько за заезд
 const DRIFT_DAY = 500;      // и столько за сутки
 
+// Архангельск с новым маршрутом: ГАЗели стартуют от дилера, легковые от шинного центра, круги разные. Важнее, чем tracks в config.php
+const ROUTES = ['arh' => ['sobol' => ['marks' => 14, 'min_ms' => 240000], 'gazel' => ['marks' => 14, 'min_ms' => 240000], 'niva' => ['marks' => 13, 'min_ms' => 180000], 'vesta' => ['marks' => 13, 'min_ms' => 180000]]];
+// результаты прежнего маршрута лежат в базе под этим именем, в таблицы не попадают
+const OLD = ['arh1' => ['marks' => 13, 'min_ms' => 240000]];
+
 // монеты за честный отзыв: по снимку экрана, решает организатор. Ссылку вписать, когда будет: без неё игроку показываем только название
 const REVIEWS = [
     'nexen' => ['name' => 'nexen29.ru', 'url' => '', 'coins' => 500],
@@ -108,6 +113,11 @@ function db(): PDO {
           status TEXT NOT NULL, hash TEXT NOT NULL, at INTEGER NOT NULL, decided INTEGER, decided_by INTEGER, coins INTEGER NOT NULL DEFAULT 0, UNIQUE(user_id, site))");
         $d->exec('CREATE INDEX reviews_wait ON reviews(status, at)');
         $d->exec('PRAGMA user_version=3');
+    });
+    if ((int)$d->query('PRAGMA user_version')->fetchColumn() < 4) atomic($d, function () use ($d) {
+        if ((int)$d->query('PRAGMA user_version')->fetchColumn() >= 4) return;
+        $d->exec("UPDATE runs SET track='arh1' WHERE track='arh'"); // и незаконченные: они едут по старому маршруту
+        $d->exec('PRAGMA user_version=4');
     });
     return $d;
 }
@@ -302,7 +312,7 @@ function user_out(array $u): array {
 function award(string $run, bool $record): int {
     $r = q("SELECT * FROM runs WHERE id=? AND status='ok' AND coins IS NULL", [$run])->fetch();
     if (!$r) return 0;
-    $n = COINS_MARK * min(count(json_decode($r['marks'], true)), config()['tracks'][$r['track']]['marks']) + (COINS_END[$r['track']] ?? COINS_LAP) + ($record ? COINS_RECORD : 0);
+    $n = COINS_MARK * min(count(json_decode($r['marks'], true)), limits($r)['marks']) + (COINS_END[$r['track']] ?? COINS_LAP) + ($record ? COINS_RECORD : 0);
     if (!q('UPDATE runs SET coins=? WHERE id=? AND coins IS NULL', [$n, $run])->rowCount()) return 0;
     q('UPDATE users SET coins=coins+? WHERE id=?', [$n, $r['user_id']]);
     return $n;
@@ -315,6 +325,9 @@ function car_bests(string $track, array $ids): array {
     foreach (q("SELECT user_id, car, MIN(ms) ms FROM runs WHERE track=? AND status='ok' AND user_id IN (" . implode(',', array_map('intval', $ids)) . ') GROUP BY user_id, car', [$track]) as $r) $out[$r['user_id']][$r['car']] = (int)$r['ms'];
     return $out;
 }
+
+// сколько отметок и какое время честное: зависит от трассы, а в Архангельске и от машины
+function limits(array $r): array { return ROUTES[$r['track']][$r['car']] ?? OLD[$r['track']] ?? config()['tracks'][$r['track']]; }
 
 function track_of(array $in): string {
     $t = $in['track'] ?? '';
@@ -533,7 +546,7 @@ function handle(string $a, array $in, string $ip): array {
             $r = run_of($in, (int)user()['id']);
             $i = (int)($in['i'] ?? 0);
             $m = json_decode($r['marks'], true);
-            if ($r['status'] === 'run' && $i === count($m) + 1 && $i <= config()['tracks'][$r['track']]['marks']) {
+            if ($r['status'] === 'run' && $i === count($m) + 1 && $i <= limits($r)['marks']) {
                 $m[] = now_ms() - (int)$r['started'];
                 q("UPDATE runs SET marks=? WHERE id=? AND status='run'", [json_encode($m), $r['id']]);
             }
@@ -552,7 +565,7 @@ function handle(string $a, array $in, string $ip): array {
                 $game = (int)round($game);
                 $el = $at - (int)$r['started'];
                 $ms = max($game, $el - SLACK_MS); // больше серверного бывает честно: штраф за ремонт входит в время игры
-                $cfg = config()['tracks'][$r['track']];
+                $cfg = limits($r);
                 $why = [];
                 if (count(json_decode($r['marks'], true)) < $cfg['marks']) $why[] = 'не все отметки';
                 if ($ms < $cfg['min_ms'] || $el < $cfg['min_ms'] - LATE_MS) $why[] = 'слишком быстро';
@@ -581,7 +594,7 @@ function handle(string $a, array $in, string $ip): array {
             $k = nick_key(str($in, 'nick'));
             if ($k === '') return ['rows' => []];
             $like = '%' . addcslashes($k, '%_\\') . '%';
-            $us = q("SELECT id, nick FROM users u WHERE nick_key LIKE ? ESCAPE '\\' AND EXISTS(SELECT 1 FROM runs r WHERE r.user_id=u.id AND r.status='ok') ORDER BY nick_key<>?, length(nick_key), nick_key LIMIT 20", [$like, $k])->fetchAll();
+            $us = q("SELECT id, nick FROM users u WHERE nick_key LIKE ? ESCAPE '\\' AND EXISTS(SELECT 1 FROM runs r WHERE r.user_id=u.id AND r.status='ok' AND r.track<>'arh1') ORDER BY nick_key<>?, length(nick_key), nick_key LIMIT 20", [$like, $k])->fetchAll();
             $out = [];
             foreach ($us as $u) $out[$u['id']] = ['nick' => $u['nick'], 'tracks' => []];
             foreach (array_keys(config()['tracks']) as $t)

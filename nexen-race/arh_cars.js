@@ -1,7 +1,7 @@
 // Городские машины Архангельска: седан, «семёрка», хэтчбек, внедорожник, «буханка», фургон. Кузов вырезается из гладкой оболочки, вблизи подробная модель, вдали простая.
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { Shell, rp, circ, strip } from './shell.js?v=78';
+import { Shell, rp, circ, strip } from './shell.js?v=79';
 const PI = Math.PI, C = new THREE.Color(), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const B = (w, h, l) => new THREE.BoxGeometry(w, h, l), Cy = (r, h, n, r2 = r) => new THREE.CylinderGeometry(r2, r, h, n);
 // Размеры в метрах, земля на нуле, нос вперёд по z. sil: силуэт сбоку по часовой, от низа спереди; win: боковые стёкла [z, y]; ws и rg: лобовое и заднее [x, y]
@@ -72,7 +72,7 @@ export const carGeo = (k, hi) => build(CARS[k], hi);
 export const carMats = () => [new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .34, metalness: .3, clearcoat: 1, clearcoatRoughness: .08, envMapIntensity: 1.15, side: THREE.DoubleSide }), new THREE.MeshStandardMaterial({ color: '#141c21', roughness: .06, metalness: .35, envMapIntensity: 1.7, side: THREE.DoubleSide }), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .25, side: THREE.DoubleSide })];
 // l: места { x, y, z, yaw, pt (наклон), k }. Подробные модели только рядом с камерой
 export function cityCars(scene, l, rnd, low) {
-  const bag = Object.entries(CARS).flatMap(([k, o]) => Array(o.share).fill(k)), M = carMats(), near = low ? 26 : 75, by = {}, O = new THREE.Object3D(); for (const q of l) { q.k = bag[rnd() * bag.length | 0]; const c = CARS[q.k].cols; q.c = new THREE.Color(c[rnd() * c.length | 0]); O.position.set(q.x, q.y, q.z); O.rotation.set(q.pt || 0, q.yaw, 0, 'YXZ'); O.updateMatrix(); q.m = O.matrix.clone(); (by[q.k] ||= []).push(q); }
+  const bag = Object.entries(CARS).flatMap(([k, o]) => Array(o.share).fill(k)), M = carMats(), near = low ? 26 : 75, by = {}, O = new THREE.Object3D(); for (const q of l) { const k0 = bag[rnd() * bag.length | 0]; q.k ??= k0; const c = CARS[q.k].cols; q.c = new THREE.Color(q.c ?? c[rnd() * c.length | 0]); O.position.set(q.x, q.y, q.z); O.rotation.set(q.pt || 0, q.yaw, 0, 'YXZ'); O.updateMatrix(); q.m = O.matrix.clone(); (by[q.k] ||= []).push(q); }
   const sets = Object.entries(by).map(([k, L]) => ({ L, lod: [true, false].map(hi => carGeo(k, hi).map((g, i) => { const im = new THREE.InstancedMesh(g, M[i], L.length); im.frustumCulled = false; im.castShadow = false; im.receiveShadow = true; im.count = 0; if (!i) L.forEach((q, j) => im.setColorAt(j, q.c)); scene.add(im); return im; })) }));
   // тень отдельной сеткой: в кадре её не видно, она нужна только карте теней
   const dark = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide }); for (const s of sets) { const bare = m => { const g = new THREE.BufferGeometry(); for (const k of ['position', 'normal']) g.setAttribute(k, m.geometry.attributes[k].clone()); return g; }, a = s.lod[0], im = s.sh = new THREE.InstancedMesh(mergeGeometries([bare(a[0]), bare(a[1])]), dark, s.L.length); im.frustumCulled = false; im.castShadow = true; im.count = 0; im.visible = false; scene.add(im); s.key = ['', '', '']; }

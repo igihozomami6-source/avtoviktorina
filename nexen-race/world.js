@@ -1,18 +1,18 @@
 // Картинка мира: земля с настоящей колеёй, лес, папоротник, река, мост, дождь.
-import { buildTrees } from './trees.js?v=78';
+import { buildTrees } from './trees.js?v=79';
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { createWater } from './water.js?v=78';
-import { N, CELL, HALF, SIZE, DN, DC, DW, DMAX, DZERO, BRIDGE, FORD, WATER, groundH, riverX, riverW, noise, fbm, hash, smooth, MAP, camp, openAt } from './terrain.js?v=78';
-import { layout, buildVillage } from './village.js?v=78';
-import { cityLayout, buildCity } from './city.js?v=78';
-import { buildLife, loadHerds } from './life.js?v=78';
-import { zoneAt, ZH } from './kili_land.js?v=78';
-import { Q as QL, SOFT, chunks as liteChunks, bake } from './lite.js?v=78';
-import { stoneGeo, stoneMat, LODS, rockPool } from './stone.js?v=78';
-import { ringUnder } from './ring.js?v=78';
-import { arhUnder, FIELD_GLSL, WATER_GLSL } from './arh.js?v=78';
-import { buildKiliWorld, kiliKinds, kiliTrees } from './kili.js?v=78';
+import { createWater } from './water.js?v=79';
+import { N, CELL, HALF, SIZE, DN, DC, DW, DMAX, DZERO, BRIDGE, FORD, WATER, groundH, riverX, riverW, noise, fbm, hash, smooth, MAP, camp, openAt } from './terrain.js?v=79';
+import { layout, buildVillage } from './village.js?v=79';
+import { cityLayout, buildCity } from './city.js?v=79';
+import { buildLife, loadHerds } from './life.js?v=79';
+import { zoneAt, ZH } from './kili_land.js?v=79';
+import { Q as QL, SOFT, chunks as liteChunks, bake } from './lite.js?v=79';
+import { stoneGeo, stoneMat, LODS, rockPool } from './stone.js?v=79';
+import { ringUnder } from './ring.js?v=79';
+import { arhUnder, FIELD_GLSL, WATER_GLSL } from './arh.js?v=79';
+import { buildKiliWorld, kiliKinds, kiliTrees } from './kili.js?v=79';
 export { camp };
 export const U = { uT: { value: 0 }, uCar: { value: new THREE.Vector3() }, uRain: { value: 1 }, uFogTop: { value: new THREE.Color() }, uFogK: { value: .05 } };
 // --- туман: гуще в низинах
@@ -26,11 +26,11 @@ float od=fogDensity*d*(.45+1.1*a*t);od*=smoothstep(0.,28.,d);float f=1.-exp(-od)
 liteChunks();
 const flat = QL.lite ? (() => { const t = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t; })() : null;
 const L = new THREE.TextureLoader();
-export const load = (u, srgb) => flat && /_n\.jpg$/.test(u) ? Promise.resolve(flat.clone()) : L.loadAsync(new URL('tex/' + u + '?v=78', document.baseURI).href).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = QL.lite ? 1 : 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; });
+export const load = (u, srgb) => flat && /_n\.jpg$/.test(u) ? Promise.resolve(flat.clone()) : L.loadAsync(new URL('tex/' + u + '?v=79', document.baseURI).href).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = QL.lite ? 1 : 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; });
 async function texArray(names) {
   if (flat && names[0].endsWith('_n.jpg')) { const t = new THREE.DataArrayTexture(new Uint8Array(names.length * 4).fill(128), 1, 1, names.length); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t; }
   const S = QL.lite ? 512 : 1024, data = new Uint8Array(S * S * 4 * names.length), c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d', { willReadFrequently: true });
-  const im = await Promise.all(names.map(n => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.crossOrigin = 'anonymous'; i.src = 'tex/' + n + '?v=78'; })));
+  const im = await Promise.all(names.map(n => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.crossOrigin = 'anonymous'; i.src = 'tex/' + n + '?v=79'; })));
   im.forEach((i, k) => { g.drawImage(i, 0, 0, S, S); data.set(g.getImageData(0, 0, S, S).data, k * S * S * 4); });
   const t = new THREE.DataArrayTexture(data, S, S, names.length); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = QL.lite ? 1 : 8; t.needsUpdate = true; return t;
 }
@@ -79,7 +79,7 @@ export async function buildWorld(T, scene, renderer, Q) {
         float sH(vec2 q){float a=vn(q*vec2(.3,1.05)+vn(q*.27)*2.2);return a*a*.17+vn(q*vec2(1.5,4.4)+3.)*.034+vn(q*vec2(8.,15.))*.0065;}
         vec2 sG(vec2 p,float d){vec2 q=vec2(p.x*.8+p.y*.6,p.y*.8-p.x*.6);float e=max(.03,d*.0035),h=sH(q);vec2 g=vec2(sH(q+vec2(e,0.))-h,sH(q+vec2(0.,e))-h)/e;return vec2(g.x*.8-g.y*.6,g.x*.6+g.y*.8);}`)
         .replace('#include <map_fragment>', `
-        ${isPatch ? '' : `if(max(abs(vW.x-uP.x),abs(vW.z-uP.y))<${(patch / 2).toFixed(2)})discard;`}
+        ${isPatch ? '' : `if(max(abs(vW.x-uP.x),abs(vW.z-uP.y))<${(patch / 2 - .05).toFixed(2)})discard;`}
         vec2 tuv=(vW.xz+${HALF.toFixed(4)}+${(CELL / 2).toFixed(2)})/${(N * CELL).toFixed(4)};vec4 w4=texture2D(tW,tuv),mm=texture2D(tM,tuv);float dist=length(vW-cameraPosition);
         float w[5];w[1]=w4.r;w[2]=w4.g;w[3]=w4.b;w[4]=w4.a;w[0]=max(0.,1.-w4.r-w4.g-w4.b-w4.a);
         vec2 duv=(vW.xz+${HALF.toFixed(4)})/${DW.toFixed(4)};float px=${(1.25 / DN).toFixed(8)};vec2 D0=texture2D(tD,duv).rg;${KILI ? `{float k=smoothstep(280.,250.,max(abs(vW.x-uP.x),abs(vW.z-uP.y)));D0=mix(vec2(${(DZERO / DMAX).toFixed(5)},0.),D0,k);}` : ''}float dep=D0.r*${DMAX}-${DZERO};
@@ -122,7 +122,7 @@ export async function buildWorld(T, scene, renderer, Q) {
   // низкое качество: готовый цвет земли, одна фактура вблизи и нормаль рельефа
   const liteT = isPatch => { const m = terrMat(isPatch), full = m.onBeforeCompile; m.onBeforeCompile = s => { const f0 = s.fragmentShader; full(s); s.uniforms.tS = tS; s.fragmentShader = f0.replace('#include <common>', `#include <common>
       precision highp sampler2DArray;varying vec3 vW;uniform sampler2DArray tC;uniform sampler2D tS,tM,tD;uniform vec2 uP;vec3 gN;`).replace('#include <map_fragment>', `
-      ${isPatch ? '' : `if(max(abs(vW.x-uP.x),abs(vW.z-uP.y))<${(patch / 2).toFixed(2)})discard;`}
+      ${isPatch ? '' : `if(max(abs(vW.x-uP.x),abs(vW.z-uP.y))<${(patch / 2 - .05).toFixed(2)})discard;`}
       vec2 su=vec2(vW.x+${HALF.toFixed(4)},${HALF.toFixed(4)}-vW.z)/${(HALF * 2).toFixed(4)};vec4 b4=texture2D(tS,su);vec3 mm=texture2D(tM,(vW.xz+${(HALF + CELL / 2).toFixed(4)})/${(N * CELL).toFixed(4)}).rgb;vec3 col=b4.rgb*b4.rgb;
       vec3 dq=vec3(vW.xz*.42,floor(b4.a*9.));float lu=dot(texture(tC,dq).rgb,vec3(.33)),l0=dot(textureLod(tC,dq,9.).rgb,vec3(.33));col*=clamp(lu*lu/max(l0*l0,.002),.3,2.6)*.55+.45;
       ${isPatch ? `col*=1.-.38*texture2D(tD,(vW.xz+${HALF.toFixed(4)})/${DW.toFixed(4)}).g;` : ''}
