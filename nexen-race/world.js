@@ -1,18 +1,18 @@
 // Картинка мира: земля с настоящей колеёй, лес, папоротник, река, мост, дождь.
-import { buildTrees } from './trees.js?v=85';
+import { buildTrees } from './trees.js?v=86';
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { createWater } from './water.js?v=85';
-import { N, CELL, HALF, SIZE, DN, DC, DW, DMAX, DZERO, BRIDGE, FORD, WATER, groundH, riverX, riverW, noise, fbm, hash, smooth, MAP, camp, openAt } from './terrain.js?v=85';
-import { layout, buildVillage } from './village.js?v=85';
-import { cityLayout, buildCity } from './city.js?v=85';
-import { buildLife, loadHerds } from './life.js?v=85';
-import { zoneAt, ZH } from './kili_land.js?v=85';
-import { Q as QL, SOFT, chunks as liteChunks, bake } from './lite.js?v=85';
-import { stoneGeo, stoneMat, LODS, rockPool } from './stone.js?v=85';
-import { ringUnder } from './ring.js?v=85';
-import { arhUnder, FIELD_GLSL, WATER_GLSL } from './arh.js?v=85';
-import { buildKiliWorld, kiliKinds, kiliTrees } from './kili.js?v=85';
+import { createWater } from './water.js?v=86';
+import { N, CELL, HALF, SIZE, DN, DC, DW, DMAX, DZERO, BRIDGE, FORD, WATER, groundH, riverX, riverW, noise, fbm, hash, smooth, MAP, camp, openAt } from './terrain.js?v=86';
+import { layout, buildVillage } from './village.js?v=86';
+import { cityLayout, buildCity } from './city.js?v=86';
+import { buildLife, loadHerds } from './life.js?v=86';
+import { zoneAt, ZH } from './kili_land.js?v=86';
+import { Q as QL, SOFT, chunks as liteChunks, bake } from './lite.js?v=86';
+import { stoneGeo, stoneMat, LODS, rockPool } from './stone.js?v=86';
+import { ringUnder } from './ring.js?v=86';
+import { arhUnder, FIELD_GLSL, WATER_GLSL } from './arh.js?v=86';
+import { buildKiliWorld, kiliKinds, kiliTrees } from './kili.js?v=86';
 export { camp };
 export const U = { uT: { value: 0 }, uCar: { value: new THREE.Vector3() }, uRain: { value: 1 }, uFogTop: { value: new THREE.Color() }, uFogK: { value: .05 } };
 // --- туман: гуще в низинах
@@ -26,11 +26,11 @@ float od=fogDensity*d*(.45+1.1*a*t);od*=smoothstep(0.,28.,d);float f=1.-exp(-od)
 liteChunks();
 const flat = QL.lite ? (() => { const t = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t; })() : null;
 const L = new THREE.TextureLoader();
-export const load = (u, srgb) => flat && /_n\.jpg$/.test(u) ? Promise.resolve(flat.clone()) : L.loadAsync(new URL('tex/' + u + '?v=85', document.baseURI).href).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = QL.lite ? 1 : 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; });
+export const load = (u, srgb) => flat && /_n\.jpg$/.test(u) ? Promise.resolve(flat.clone()) : L.loadAsync(new URL('tex/' + u + '?v=86', document.baseURI).href).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = QL.lite ? 1 : 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; });
 async function texArray(names) {
   if (flat && names[0].endsWith('_n.jpg')) { const t = new THREE.DataArrayTexture(new Uint8Array(names.length * 4).fill(128), 1, 1, names.length); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t; }
   const S = QL.lite ? 512 : 1024, data = new Uint8Array(S * S * 4 * names.length), c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d', { willReadFrequently: true });
-  const im = await Promise.all(names.map(n => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.crossOrigin = 'anonymous'; i.src = 'tex/' + n + '?v=85'; })));
+  const im = await Promise.all(names.map(n => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.crossOrigin = 'anonymous'; i.src = 'tex/' + n + '?v=86'; })));
   im.forEach((i, k) => { g.drawImage(i, 0, 0, S, S); data.set(g.getImageData(0, 0, S, S).data, k * S * S * 4); });
   const t = new THREE.DataArrayTexture(data, S, S, names.length); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = QL.lite ? 1 : 8; t.needsUpdate = true; return t;
 }

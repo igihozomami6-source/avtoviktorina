@@ -1,9 +1,9 @@
 // Смена колёс перед снегом: справа от дороги светятся зимние колёса, слева грязевые, над ними щит магазина. По каким проехал, те и стоят. Где снег кончился, стоят грязевые.
 import * as THREE from './lib/three.module.js';
-import { MAP, groundH, surfaceAt } from './terrain.js?v=85';
-import { mast } from './fences.js?v=85';
-import { boardTex } from './ads.js?v=85';
-import { ADV } from './adv.js?v=85';
+import { MAP, groundH, surfaceAt } from './terrain.js?v=86';
+import { mast } from './fences.js?v=86';
+import { boardTex } from './ads.js?v=86';
+import { ADV } from './adv.js?v=86';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const OFF = 3.5;
 export function buildWinter(T, scene, colliders) {
