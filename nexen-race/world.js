@@ -1,18 +1,18 @@
 // Картинка мира: земля с настоящей колеёй, лес, папоротник, река, мост, дождь.
-import { buildTrees } from './trees.js?v=84';
+import { buildTrees } from './trees.js?v=85';
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { createWater } from './water.js?v=84';
-import { N, CELL, HALF, SIZE, DN, DC, DW, DMAX, DZERO, BRIDGE, FORD, WATER, groundH, riverX, riverW, noise, fbm, hash, smooth, MAP, camp, openAt } from './terrain.js?v=84';
-import { layout, buildVillage } from './village.js?v=84';
-import { cityLayout, buildCity } from './city.js?v=84';
-import { buildLife, loadHerds } from './life.js?v=84';
-import { zoneAt, ZH } from './kili_land.js?v=84';
-import { Q as QL, SOFT, chunks as liteChunks, bake } from './lite.js?v=84';
-import { stoneGeo, stoneMat, LODS, rockPool } from './stone.js?v=84';
-import { ringUnder } from './ring.js?v=84';
-import { arhUnder, FIELD_GLSL, WATER_GLSL } from './arh.js?v=84';
-import { buildKiliWorld, kiliKinds, kiliTrees } from './kili.js?v=84';
+import { createWater } from './water.js?v=85';
+import { N, CELL, HALF, SIZE, DN, DC, DW, DMAX, DZERO, BRIDGE, FORD, WATER, groundH, riverX, riverW, noise, fbm, hash, smooth, MAP, camp, openAt } from './terrain.js?v=85';
+import { layout, buildVillage } from './village.js?v=85';
+import { cityLayout, buildCity } from './city.js?v=85';
+import { buildLife, loadHerds } from './life.js?v=85';
+import { zoneAt, ZH } from './kili_land.js?v=85';
+import { Q as QL, SOFT, chunks as liteChunks, bake } from './lite.js?v=85';
+import { stoneGeo, stoneMat, LODS, rockPool } from './stone.js?v=85';
+import { ringUnder } from './ring.js?v=85';
+import { arhUnder, FIELD_GLSL, WATER_GLSL } from './arh.js?v=85';
+import { buildKiliWorld, kiliKinds, kiliTrees } from './kili.js?v=85';
 export { camp };
 export const U = { uT: { value: 0 }, uCar: { value: new THREE.Vector3() }, uRain: { value: 1 }, uFogTop: { value: new THREE.Color() }, uFogK: { value: .05 } };
 // --- туман: гуще в низинах
@@ -26,11 +26,11 @@ float od=fogDensity*d*(.45+1.1*a*t);od*=smoothstep(0.,28.,d);float f=1.-exp(-od)
 liteChunks();
 const flat = QL.lite ? (() => { const t = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t; })() : null;
 const L = new THREE.TextureLoader();
-export const load = (u, srgb) => flat && /_n\.jpg$/.test(u) ? Promise.resolve(flat.clone()) : L.loadAsync(new URL('tex/' + u + '?v=84', document.baseURI).href).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = QL.lite ? 1 : 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; });
+export const load = (u, srgb) => flat && /_n\.jpg$/.test(u) ? Promise.resolve(flat.clone()) : L.loadAsync(new URL('tex/' + u + '?v=85', document.baseURI).href).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = QL.lite ? 1 : 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; });
 async function texArray(names) {
   if (flat && names[0].endsWith('_n.jpg')) { const t = new THREE.DataArrayTexture(new Uint8Array(names.length * 4).fill(128), 1, 1, names.length); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t; }
   const S = QL.lite ? 512 : 1024, data = new Uint8Array(S * S * 4 * names.length), c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d', { willReadFrequently: true });
-  const im = await Promise.all(names.map(n => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.crossOrigin = 'anonymous'; i.src = 'tex/' + n + '?v=84'; })));
+  const im = await Promise.all(names.map(n => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.crossOrigin = 'anonymous'; i.src = 'tex/' + n + '?v=85'; })));
   im.forEach((i, k) => { g.drawImage(i, 0, 0, S, S); data.set(g.getImageData(0, 0, S, S).data, k * S * S * 4); });
   const t = new THREE.DataArrayTexture(data, S, S, names.length); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = QL.lite ? 1 : 8; t.needsUpdate = true; return t;
 }
@@ -283,7 +283,7 @@ export async function buildWorld(T, scene, renderer, Q) {
     for (let ps = 0; ps < 2; ps++) for (const t of trees) { const dx = t.x - cx, dz = t.z - cz, d = Math.sqrt(dx * dx + dz * dz); if (d > TF || (d < 34) !== !ps || t.down && d >= R1) continue; const h = kinds[t.v].h * t.s; if (d > 26 && !t.down) { sph.center.set(t.x, t.y + h * .5, t.z); sph.radius = h * (KILI ? .85 : .56); if (!fr.intersectsSphere(sph)) continue; } if (d < R1) { const l = d < R0 ? 0 : 1, c = n0[t.v][l]; if (c >= CAP[0][l]) continue; for (const m of im[t.v][l]) m.instanceMatrix.array.set(t.m, c * 16); n0[t.v][l]++; if (!ps) ns[t.v]++; } else { aI.array[ni * 4] = t.x; aI.array[ni * 4 + 1] = t.y; aI.array[ni * 4 + 2] = t.z; aI.array[ni * 4 + 3] = h; aK.array[ni * 2] = t.v; aK.array[ni * 2 + 1] = kinds[t.v].asp ?? .52; ni++; } }
     im.forEach((a, v) => a.forEach((b, l) => b.forEach(m => { m.count = n0[v][l]; m.visible = m.count > 0; part(m.instanceMatrix, m.count * 16); }))); ig.instanceCount = ni; part(aI, ni * 4); part(aK, ni * 2);
     let bud = first ? 99 : 1; for (const u of under) { const i0 = Math.floor(cx / CS), j0 = Math.floor(cz / CS), key = i0 * 1e4 + j0; if (u.key === key || bud <= 0) continue; ringOf(u); if (u.ti !== i0 || u.tj !== j0) aim(u, i0, j0);
-      if (u.key !== null && u.ci !== undefined && Math.max(Math.abs(u.ci - i0), Math.abs(u.cj - j0)) < 3 && !u.near.every(([, a, b]) => u.cache.has((i0 + a) * 10000 + j0 + b))) continue; bud--; u.key = key; u.ci = i0; u.cj = j0; let n = 0; if (!u.m.instanceColor) u.m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(u.cap * 3), 3); for (const [, a, b] of u.near) { const c = cellOf(u, i0 + a, j0 + b); if (n + c.n > u.cap) break; u.m.instanceMatrix.array.set(c.M, n * 16); u.m.instanceColor.array.set(c.C, n * 3); n += c.n; } u.m.count = u.n = n; part(u.m.instanceMatrix, n * 16); part(u.m.instanceColor, n * 3); } if (!first) sow(); first = false;
+      const lag = u.ci === undefined ? 99 : Math.max(Math.abs(u.ci - i0), Math.abs(u.cj - j0)), wait = lag < 12 && !u.near.every(([, a, b]) => u.cache.has((i0 + a) * 10000 + j0 + b)); if (wait && u.key !== null && lag < 5) continue; bud--; u.key = wait ? -1 : key; /* не успели досадить: показываем готовое, край дорастёт */ u.ci = i0; u.cj = j0; let n = 0; if (!u.m.instanceColor) u.m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(u.cap * 3), 3); for (const [, a, b] of u.near) { const c = wait ? u.cache.get((i0 + a) * 10000 + j0 + b) : cellOf(u, i0 + a, j0 + b); if (!c) continue; if (n + c.n > u.cap) break; u.m.instanceMatrix.array.set(c.M, n * 16); u.m.instanceColor.array.set(c.C, n * 3); n += c.n; } u.m.count = u.n = n; part(u.m.instanceMatrix, n * 16); part(u.m.instanceColor, n * 3); } if (!first) sow(); first = false;
   };
   const gl = renderer.getContext();
   // дальние плитки колеи (до них 300 м) уходят в видеокарту по очереди, следы колёс сразу
