@@ -3,10 +3,10 @@
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from './lib/addons/geometries/RoundedBoxGeometry.js';
-import { Shell, rp, strip } from './shell.js?v=75';
-import { LOW } from './carmodel.js?v=75';
-import { ADV } from './adv.js?v=75';
-import { pult, wheel, cloth, puff } from './pult.js?v=75';
+import { Shell, rp, strip } from './shell.js?v=76';
+import { LOW } from './carmodel.js?v=76';
+import { ADV } from './adv.js?v=76';
+import { pult, wheel, cloth, puff } from './pult.js?v=76';
 const PI = Math.PI, H = PI / 2, D2 = PI / 180, V = THREE.Vector3, M4 = THREE.Matrix4, cl = (x, a, b) => Math.min(b, Math.max(a, x)), SANS = 'Arial,"Helvetica Neue",sans-serif', OSW = 'Oswald,"Arial Narrow",Arial,sans-serif';
 const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; };
 const tx = (c, srgb = true) => { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; return t; };
@@ -139,9 +139,8 @@ export function salon(kind, g, S0, wins, seats) {
   const [sx, sy, sz, r, st] = D.wheel, sw = new THREE.Group(), WF = new M4().makeRotationY(PI), R = on(WF, WB); sw.position.set(sx, sy, sz); sw.rotation.x = st;
   { const rim = .0155; const rm = kind === 'niva' ? m.wheel : m.hide; R(rm, new THREE.TorusGeometry(r, rim, 16, 88)); if (kind !== 'niva') for (const a of [.15, PI - .15]) R(m.hide, new THREE.TorusGeometry(r, rim * 1.12, 16, 20, .5), 0, 0, 0, 0, 0, a - .25); if (kind !== 'niva') for (const a of [.72, PI - .72, -.72, PI + .72]) R(m.blk, new THREE.TorusGeometry(r, rim * 1.02, 14, 4, .03), 0, 0, 0, 0, 0, a - .015);
     const ew = kind === 'niva' ? .0245 : .0262, ey = wheel[kind](K, R, r);
-    // эмблема
-    if (D.ad === 'tyres') { R(m.chr, new THREE.TorusGeometry(.02, .0022, 10, 44).scale(1.35, .82, 1), 0, ey, ew); dec(R, .05, .03, (q, a, b) => { q.strokeStyle = '#e8ecef'; q.lineCap = q.lineJoin = 'round'; q.lineWidth = b * .09; const k = (x, y) => [a / 2 + x * a * 6.6 * .9, b / 2 - y * a * 6.6 * .9]; for (const l of [[[-.036, .002], [-.02, -.022], [.018, -.022], [.036, -.004]], [[-.012, -.012], [-.002, .026], [.016, .02], [.024, .002], [.006, -.006]]]) { q.beginPath(); l.forEach((p, i) => q[i ? 'lineTo' : 'moveTo'](...k(p[0] * .9, p[1] * .7))); q.stroke(); } }, 0, ey, ew, 0, 0, 0, 1.6); }
-    else { dec(R, .036, .044, (q, a, b) => { q.fillStyle = '#dfe4e7'; const sh = k => { q.beginPath(); q.moveTo(a * (.5 - .46 * k), b * (.5 - .4 * k)); q.lineTo(a * (.5 + .46 * k), b * (.5 - .4 * k)); q.lineTo(a * (.5 + .44 * k), b * (.5 + .15 * k)); q.quadraticCurveTo(a * (.5 + .3 * k), b * (.5 + .36 * k), a * .5, b * (.5 + .47 * k)); q.quadraticCurveTo(a * (.5 - .3 * k), b * (.5 + .36 * k), a * (.5 - .44 * k), b * (.5 + .15 * k)); q.closePath(); q.fill(); }; sh(1); q.fillStyle = '#0a0c0e'; sh(.86); q.strokeStyle = '#dfe4e7'; q.lineWidth = a * .045; q.lineCap = 'round'; for (const s of [1, -1]) for (const l of [[[0, .8], [.1, .7], [.11, .52], [.03, .42]], [[.05, .42], [.12, .32], [.24, .26], [.27, .15]], [[.1, .34], [.09, .16]], [[.18, .28], [.18, .13]]]) { q.beginPath(); l.forEach((p, i) => q[i ? 'lineTo' : 'moveTo'](a * (.5 + s * p[0]), b * p[1])); q.stroke(); } }, 0, ey, ew, 0, 0, 0, 1.6); }
+    // гладкий овал без знака
+    R(m.chr, new THREE.TorusGeometry(.02, .0022, 10, 44).scale(1.35, .82, 1), 0, ey, ew);
     dec(R, .034, .009, (q, a, b) => { q.fillStyle = '#9aa1a6'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.font = `600 ${b * .8}px ${SANS}`; q.fillText('AIRBAG', a / 2, b * .55, a); }, 0, -.045, ew - .002); }
   // ---------- сборка
   const at = tx(cvs); decM.map = at; decM.emissiveMap = at; at.needsUpdate = true; const make = (map, to) => { for (const [mt, l] of map) { const me = new THREE.Mesh(mergeGeometries(l), mt); me.receiveShadow = true; me.castShadow = false; if (mt === decM) me.renderOrder = 1; to.add(me); } }; make(B, G); make(WB, sw); g.add(sw);

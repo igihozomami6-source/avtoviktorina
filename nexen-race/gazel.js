@@ -1,14 +1,14 @@
 // «ГАЗель NN» бортовая, задний привод: база 3145, кузов 3,1 × 2,07 м, сзади двускатные колёса. По фото заказчика (голубая машина).
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { salon } from './salon.js?v=75';
-import { makeDriver } from './driver.js?v=75';
-import { kit, makeWheel } from './carmodel.js?v=75';
-import { tools } from './vehicles.js?v=75';
-import { detail } from './detail.js?v=75';
-import { Shell, rp, circ, ring, strip } from './shell.js?v=75';
-import { roofAd } from './ads.js?v=75';
-import { ADV } from './adv.js?v=75';
+import { salon } from './salon.js?v=76';
+import { makeDriver } from './driver.js?v=76';
+import { kit, makeWheel } from './carmodel.js?v=76';
+import { tools } from './vehicles.js?v=76';
+import { detail } from './detail.js?v=76';
+import { Shell, rp, circ, ring, strip } from './shell.js?v=76';
+import { roofAd } from './ads.js?v=76';
+import { ADV } from './adv.js?v=76';
 const PI = Math.PI, H = PI / 2, ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, cl = (x, a, b) => Math.min(b, Math.max(a, x)), P = (s, x, y, z) => [s * x, y, z];
 export const text = (K, txt, w, h, col, font, k = .5) => { const cv = document.createElement('canvas'); cv.width = 1024; cv.height = Math.round(1024 * h / w); const q = cv.getContext('2d'); q.font = font; q.textAlign = 'center'; q.textBaseline = 'middle'; const m = q.measureText(txt).width; q.translate(512, 0); q.scale(980 / m, 1); q.fillStyle = col; q.fillText(txt, 0, cv.height * .54); const x = new THREE.CanvasTexture(cv); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; return K.dirty(new THREE.MeshStandardMaterial({ map: x, transparent: true, roughness: .4, metalness: .2, polygonOffset: true, polygonOffsetFactor: -2 }), k); };
 
@@ -52,10 +52,9 @@ export function buildGazel(color = '#1a93bd') {
   const rib = (y, m, h, d = .03, k = 1) => { const w = (y > .27 ? .47 : .36 + (y + .03) * .38) * k, R = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => -w + w * i / 4); for (let i = 0; i < 8; i++) for (const [a, b] of [[R[i], R[i + 1]]]) { const p = [a, y, fz(Math.abs(a), y) + .006], q = [b, y, fz(Math.abs(b), y) + .006], l = Math.hypot(b - a, q[2] - p[2]); add(m, box(l + .004, h, d, .006), (a + b) / 2, y, (p[2] + q[2]) / 2 - d / 2, 0, -Math.atan2(q[2] - p[2], b - a)); } };
   rib(.34, brite, .03, .024); for (const y of [.288, .228, .168, .108, .048]) { rib(y, sat, .034); rib(y + .016, gloss, .006, .034); } rib(-.018, sat, .03);
   for (let i = -11; i <= 11; i++) for (const [y0, y1] of [[.035, .3]]) { const x = i * .04; if (Math.abs(x) > .34) continue; tube(black, [x, y0, fz(Math.abs(x), y0) - .03], [x, y1, fz(Math.abs(x), y1) - .03], .004); } for (let i = -9; i <= 9; i++) tube(black, [i * .036, -.195, fz(Math.abs(i * .036), -.19) - .012], [i * .036, -.105, fz(Math.abs(i * .036), -.11) - .012], .0035); for (let i = 0; i < 4; i++) { const y = -.112 - i * .024; tube(black, [-.34, y, fz(.34, y) - .012], [.34, y, fz(.34, y) - .012], .0035); tube(black, [-.34, y, fz(0, y) - .02], [.34, y, fz(0, y) - .02], .006); }
-  // номер и щит с оленем
-  add(sat, box(.52, .125, .018, .006), 0, -.03, fz(0, -.03) + .018); add(text(K, 'GAZelle NN', .4, .06, '#eef1f2', '700 italic 120px Arial,sans-serif'), new THREE.PlaneGeometry(.4, .06), 0, -.03, fz(0, -.03) + .029);
-  { const z = fz(0, .29) + .012, cy0 = .272, sh = k => { const q = new THREE.Shape(); q.moveTo(-.046 * k, .06 * k); q.lineTo(-.016 * k, .066 * k); q.lineTo(.016 * k, .066 * k); q.lineTo(.046 * k, .06 * k); q.lineTo(.042 * k, -.03 * k); q.quadraticCurveTo(.03 * k, -.056 * k, 0, -.07 * k); q.quadraticCurveTo(-.03 * k, -.056 * k, -.042 * k, -.03 * k); q.closePath(); return new THREE.ExtrudeGeometry(q, { depth: .012, bevelEnabled: true, bevelSize: .002, bevelThickness: .003, bevelSegments: 2 }); };
-    add(chrome, sh(1.1), 0, cy0, z); add(black, sh(.88), 0, cy0, z + .005); const L2 = (p, w = .003) => mir(s => line(chrome, p.map(([x, y]) => [s * x, cy0 + y, z + .022]), w)); L2([[0, -.047], [.013, -.03], [.014, -.004], [.004, .008]], .0046); L2([[.006, .008], [.015, .022], [.028, .028], [.03, .044]]); L2([[.013, .02], [.011, .046]]); L2([[.021, .026], [.02, .048]]); }
+  // номер и гладкая овальная накладка без знака
+  add(sat, box(.52, .125, .018, .006), 0, -.03, fz(0, -.03) + .018); add(text(K, 'А029НН 29', .4, .06, '#eef1f2', '700 120px Arial,sans-serif'), new THREE.PlaneGeometry(.4, .06), 0, -.03, fz(0, -.03) + .029);
+  { const z = fz(0, .29) + .014, ov = (k, h) => cyl(.055 * k, h, 40).rotateX(H).scale(1.3, .82, 1); add(chrome, ov(1.08, .012), 0, .272, z); add(black, ov(.94, .012), 0, .272, z + .003); }
   // фары: чёрный корпус, две линзы, ходовой огонь по нижнему краю и у решётки
   put(M('#6d757b', .3, .6), lamp, { off: -.075 }); { const q = lamp.take(LD, strip([[...F(.6, .37)], [...F(.76, .4)], [...F(.905, .415)]], .03)); put(M('#7f878c', .35, .5), q, { off: -.03, skirt: .04 }); put(lens, q, { off: .004 }); } put(lens, lamp, { off: .004 }); put(dark, lamp.take(LD, strip([...lq, lq[0]], .012)), { off: .002, skirt: .07 });
   mir(s => { for (const [x, y, r] of [[.6, .262, .036], [.695, .272, .042], [.795, .288, .042]]) { const z = fz(x, y) - .035; add(chrome, new THREE.TorusGeometry(r, .006, 8, 32), s * x, y, z, 0, s * .35); add(refl, new THREE.LatheGeometry([[.012, 0], [.05, .012], [.085, .035], [.113, .075]].map(v => new THREE.Vector2(...v)), 28).rotateX(H).scale(r / .113, r / .113, r / .113), s * x, y, z - .012, 0, s * .35); add(lampW, new THREE.SphereGeometry(r * .5, 16, 12), s * x, y, z + .004); }
@@ -73,7 +72,6 @@ export function buildGazel(color = '#1a93bd') {
   put(rubber, S.take('x', strip([[1.06, 1.285], [.98, 1.33], [.14, 1.35]], .02), (p, n) => p.x > .6), { off: .005, skirt: .014 });
   mir(s => { // ручка, надпись, петли, габариты на крыше, зеркало, брызговик
     const xh = X(.36, .43); add(dark, box(.012, .09, .15, .02), s * (xh + .001), .43, .345); add(black, box(.03, .035, .16, .014), s * (xh + .02), .44, .345); add(chrome, box(.004, .008, .12, .002), s * (xh + .036), .447, .345);
-    add(text(K, 'GAZelle NN', .34, .045, '#15181b', '700 italic 120px Arial,sans-serif'), new THREE.PlaneGeometry(.34, .045), s * (X(1.0, .34) + .005), .36, .98, 0, s * H);
     line(black, [P(s, X(1.36, .66) - .02, .665, 1.36), P(s, 1.05, .69, 1.35)], .036); add(black, box(.15, .09, .11, .035), s * 1.04, .665, 1.37); add(black, box(.2, .35, .16, .06), s * 1.14, .8, 1.37, 0, s * .14); add(sat, box(.17, .3, .05, .03), s * 1.142, .8, 1.43, 0, s * .14); add(refl, box(.158, .285, .01, .004), s * 1.135, .805, 1.288, 0, s * .14); add(brite, box(.02, .05, .05, .008), s * 1.236, .73, 1.4, 0, s * .4);
     add(orange, box(.05, .025, .09, .01), s * .62, (roofS.at('y', .62, .92)?.p.y ?? 1.4) + .01, .92);
     add(dark, new THREE.CylinderGeometry(.475, .475, .36, 30, 1, true, H, PI).rotateX(H), s * .78, AY, AF, 0, H); add(rubber, box(.27, .3, .014, .004), s * .85, -.47, AF - .5, .06); });
@@ -89,7 +87,7 @@ export function buildGazel(color = '#1a93bd') {
     const sh = new THREE.Shape(); sh.absarc(0, 0, .455, .0, PI, false); sh.absarc(0, 0, .443, PI, 0, true); add(sat, new THREE.ExtrudeGeometry(sh, { depth: .46, bevelEnabled: false, curveSegments: 30 }).translate(0, 0, -.23).rotateY(H), s * .77, AY, AR); for (const z of [-.46, .46]) for (let i = 0; i < 5; i++) add(sat, box(.03, .24, .012, .003), s * (.6 + i * .085), AY - .06, AR + z); for (const z of [-.452, .452]) add(sat, box(.45, .26, .012, .003), s * .77, AY - .08, AR + z); add(rubber, box(.42, .22, .012, .004), s * .77, -.5, AR - .46, .06); tube(sat, [s * .44, .0, AR], [s * .8, .1, AR], .018);
     for (const z of [AR + .2, AR - .2]) tube(sat, [s * .44, -.05, z], [s * .98, .08, z], .014);
     add(sat, box(.05, .28, .28, .012), s * .42, -.15, -2.72, .25); for (const [x, m, w] of [[.88, lampR, .15], [.72, lampO, .1], [.61, revL, .09], [.5, lampR, .1]]) { add(black, box(w + .015, .105, .03, .008), s * x, -.24, -2.88); add(m, box(w, .085, .02, .006), s * x, -.24, -2.898); } add(lampR, box(.02, .11, .1, .008), s * .985, -.24, -2.83); });
-  add(sat, box(1.96, .12, .09, .014), 0, -.24, -2.82); t.plate('NN 029', 0, -.24, -2.901, .4);
+  add(sat, box(1.96, .12, .09, .014), 0, -.24, -2.82); t.plate('А029НН 29', 0, -.24, -2.901, .4);
   // ---------- бортовая платформа: алюминиевые борта в два профиля, замки, скобы, стойка за кабиной
   add(sat, box(2.0, .025, BL - .04, .005), 0, FL - .035, ZM); for (let i = 0; i < 10; i++) add(i % 2 ? K.wood : K.wood, box(.198, .02, BL - .06, .003), -.9 + i * .2, FL - .012, ZM);
   const board = L => { const e = FL - .01, h = BT - e, pr = [[0, e], [.026, e], [.026, e + .02], [.021, e + .03], [.021, e + h * .49], [.018, e + h * .495], [.018, e + h * .505], [.021, e + h * .51], [.021, BT - .03], [.028, BT - .024], [.028, BT], [0, BT]]; return new THREE.ExtrudeGeometry(new THREE.Shape(pr.map(a => new THREE.Vector2(...a))), { depth: L, bevelEnabled: false }).translate(0, 0, -L / 2); };

@@ -1,7 +1,7 @@
 // Дома Архангельска: панельные девятиэтажки, кирпич, сталинки, деревянная Соломбала, конторы; собор, Успенская церковь, речной вокзал, высотка.
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { noise } from './terrain.js?v=75';
+import { noise } from './terrain.js?v=76';
 const TAU = Math.PI * 2, lerp = (a, b, t) => a + (b - a) * t, M4 = THREE.Matrix4;
 export const BAY = 3.2, FL = 3;
 // ---------- фасады: лист 4 на 4 окна, цвет, шероховатость, рельеф и свет в окнах

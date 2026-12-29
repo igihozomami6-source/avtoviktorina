@@ -1,18 +1,17 @@
 // Lada Niva Legend, трёхдверная, постоянный полный привод: 3740 × 1680 × 1640, база 2200. По фото заказчика (бордовая и оранжевая машины).
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { makeDriver } from './driver.js?v=75';
-import { kit, makeWheel } from './carmodel.js?v=75';
-import { tools } from './vehicles.js?v=75';
-import { detail } from './detail.js?v=75';
-import { Shell, rp, circ, ring, strip } from './shell.js?v=75';
-import { roofAd } from './ads.js?v=75';
-import { text } from './gazel.js?v=75';
-import { salon } from './salon.js?v=75';
+import { makeDriver } from './driver.js?v=76';
+import { kit, makeWheel } from './carmodel.js?v=76';
+import { tools } from './vehicles.js?v=76';
+import { detail } from './detail.js?v=76';
+import { Shell, rp, circ, ring, strip } from './shell.js?v=76';
+import { roofAd } from './ads.js?v=76';
+import { text } from './gazel.js?v=76';
+import { salon } from './salon.js?v=76';
 const PI = Math.PI, H = PI / 2, ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, cl = (x, a, b) => Math.min(b, Math.max(a, x)), P = (s, x, y, z) => [s * x, y, z];
-// овал с ладьёй: общий для Нивы и Весты
-export function boat(K, m, x, y, z, k = 1, back = 0) { const { add, tube } = K, d = back ? -1 : 1, e = new THREE.TorusGeometry(.05, .0055, 10, 44).scale(1.35, .82, 1); add(K.black, new THREE.CylinderGeometry(.05, .05, .008, 40).rotateX(H).scale(1.3 * k, .8 * k, 1), x, y, z); add(m, e.scale(k, k, k), x, y, z + d * .005);
-  const L = [[-.036, .002], [-.02, -.022], [.018, -.022], [.036, -.004]], S = [[-.012, -.012], [-.002, .026], [.016, .02], [.024, .002], [.006, -.006]]; for (const Q of [L, S]) for (let i = 0; i < Q.length - 1; i++) tube(m, [x + d * Q[i][0] * k, y + Q[i][1] * k, z + d * .008], [x + d * Q[i + 1][0] * k, y + Q[i + 1][1] * k, z + d * .008], .0042 * k); }
+// гладкий овал без знака: общий для Нивы и Весты
+export function boat(K, m, x, y, z, k = 1, back = 0) { const { add, tube } = K, d = back ? -1 : 1, e = new THREE.TorusGeometry(.05, .0055, 10, 44).scale(1.35, .82, 1); add(K.black, new THREE.CylinderGeometry(.05, .05, .008, 40).rotateX(H).scale(1.3 * k, .8 * k, 1), x, y, z); add(m, e.scale(k, k, k), x, y, z + d * .005); }
 
 export function buildNiva(color = '#5e0f1c') {
   const K = kit(color, 3, .85), { paint, black, rubber, steel, dark, glass, chrome, leather, plastic, dial, lampW, lampR, lampO, revL, lens, refl, add, box, cyl, both, tube } = K;
@@ -51,7 +50,7 @@ export function buildNiva(color = '#5e0f1c') {
   for (const f of [1, -1]) { const z = f > 0 ? 1.79 : -1.8, y = f > 0 ? -.125 : -.15; add(bump, box(1.36, .1, .07, .012), 0, y, z); add(brite, box(1.34, .012, .006, .002), 0, y + .03, z + f * .037); add(brite, box(1.34, .008, .006, .002), 0, y - .032, z + f * .037); add(sat, box(1.2, .03, .06, .01), 0, y - .05, z - f * .03);
     mir(s => { add(sat, box(.2, .125, .1, .028), s * .73, y, z - f * .012, 0, s * f * .16); add(sat, box(.05, .115, .2, .022), s * .815, y, z - f * .13); tube(sat, [s * .42, y, z - f * .03], [s * .42, y, z - f * .25], .022); }); }
   put(sat, S.take('x', [[1.36, -.6], [1.9, -.6], [1.9, -.175], [1.5, -.175]]), { off: .004 }); add(sat, box(1.3, .11, .02, .006), 0, -.215, 1.66, -.12);
-  { const z = 1.79 + .042; add(M('#f0f1ee', .45), box(.42, .11, .012, .004), 0, -.13, z); add(text(K, 'NIVA', .17, .045, '#15181b', '900 italic 200px Arial,sans-serif', .4), new THREE.PlaneGeometry(.17, .045), 0, -.113, z + .008); add(text(K, 'LEGEND', .14, .02, '#15181b', '700 110px Arial,sans-serif', .4), new THREE.PlaneGeometry(.14, .02), 0, -.156, z + .008); }
+  { const z = 1.79 + .042; add(M('#f0f1ee', .45), box(.42, .11, .012, .004), 0, -.13, z); add(text(K, 'А029ГА 29', .34, .07, '#15181b', '700 150px Arial,sans-serif', .4), new THREE.PlaneGeometry(.34, .07), 0, -.13, z + .008); }
   // ---------- швы, рёбра, арки, пороги
   gap('x', [[.525, .405], [.53, .02], [.5, -.14], [.44, -.195], [-.4, -.195], [-.435, -.15], [-.44, .4], [-.42, .91], [.1, .882], [.33, .665], [.49, .5], [.525, .405]]);
   gap('x', [[1.705, .272], [1.4, .282], [.9, .31], [.68, .345], [.625, .41]], .009); gap('z', [[-.01, .2], [.44, .2], [.445, .278], [.71, .278]], .007, front);
@@ -72,7 +71,7 @@ export function buildNiva(color = '#5e0f1c') {
   gap('z', [[.605, -.12], [.615, .33], [.655, .46], [.575, .885], [0, .902]], .009, back); gap('z', [[0, -.12], [.605, -.12]], .009, back);
   mir(s => { const z = y => bz(.69, y) - .012, x = .688; add(sat, box(.125, .325, .04, .012), s * x, .055, z(.05) + .016); for (const [m, y, h] of [[lampO, .165, .09], [revL, .083, .06], [lampR, -.02, .13]]) add(m, box(.1, h, .03, .006), s * x, y, z(y)); add(lampR, box(.022, .3, .05, .006), s * .747, .055, z(.05) + .014); add(paint, box(.06, .05, .1, .014), s * .36, .925, -1.32, -.6); });
   { const z = bz(.1, .27); add(bump, box(.42, .042, .035, .01), 0, .285, z - .014); add(sat, box(.52, .135, .01, .004), 0, .17, bz(.1, .17) - .002); t.plate('А029ГА 29', 0, .17, bz(.1, .17) - .012, .48); add(black, box(.12, .025, .02, .008), 0, .05, bz(.05, .05) - .01);
-    for (const [i, c] of [...'LADA'].entries()) { const m = text(K, c, .042, .042, '#e9edef', '900 700px Arial,sans-serif', .5); add(m, new THREE.PlaneGeometry(.062, .056), (1.5 - i) * .1, .388, bz(.05, .385) - .008, .0, PI); } add(text(K, '4x4', .075, .03, '#e9edef', '900 italic 340px Arial,sans-serif', .5), new THREE.PlaneGeometry(.075, .03), .5, .2, bz(.5, .2) - .008, 0, PI);
+    add(text(K, '4x4', .075, .03, '#e9edef', '900 italic 340px Arial,sans-serif', .5), new THREE.PlaneGeometry(.075, .03), .5, .2, bz(.5, .2) - .008, 0, PI);
     const w0 = [-.02, .43, bz(.02, .43) - .02], w1 = [-.26, .62, bz(.2, .62) - .014]; tube(black, w0, w1, .008); tube(rubber, [-.13, .5, bz(.13, .5) - .018], [-.4, .73, bz(.4, .73) - .014], .006); }
   // дворники, антенна
   { for (const x0 of [.42, -.12]) { const Q = u => { const x = x0 - u * .42, y = .47 + u * .05; return [x, y, .645 - (y - .45) * 1.04 - (x / .78) ** 2 * .06 + .018]; }; tube(black, [x0 + .02, .43, .69], Q(.3), .009); tube(black, Q(.3), Q(.55), .007); tube(rubber, Q(0), Q(1), .007); } }

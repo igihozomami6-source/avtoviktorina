@@ -1,15 +1,15 @@
 // Lada Vesta SW Cross, передний привод: 4424 × 1785 × 1537, база 2635. По фото заказчика (серо-голубая, чёрная крыша, диски R17).
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { makeDriver } from './driver.js?v=75';
-import { kit, makeWheel } from './carmodel.js?v=75';
-import { tools } from './vehicles.js?v=75';
-import { detail } from './detail.js?v=75';
-import { Shell, rp, circ, ring, strip } from './shell.js?v=75';
-import { roofAd } from './ads.js?v=75';
-import { text } from './gazel.js?v=75';
-import { salon } from './salon.js?v=75';
-import { boat } from './niva.js?v=75';
+import { makeDriver } from './driver.js?v=76';
+import { kit, makeWheel } from './carmodel.js?v=76';
+import { tools } from './vehicles.js?v=76';
+import { detail } from './detail.js?v=76';
+import { Shell, rp, circ, ring, strip } from './shell.js?v=76';
+import { roofAd } from './ads.js?v=76';
+import { text } from './gazel.js?v=76';
+import { salon } from './salon.js?v=76';
+import { boat } from './niva.js?v=76';
 const PI = Math.PI, H = PI / 2, ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, cl = (x, a, b) => Math.min(b, Math.max(a, x)), P = (s, x, y, z) => [s * x, y, z];
 
 export function buildVesta(color = '#7f889c') {
@@ -50,7 +50,7 @@ export function buildVesta(color = '#7f889c') {
     // соты
     const hx = new THREE.TorusGeometry(.036, .0048, 5, 6).rotateZ(PI / 6).scale(1.25, .72, 1); for (let j = 0; j < 9; j++) for (let i = -7; i <= 7; i++) { const x = (i + (j % 2 ? .5 : 0)) * .078, y = .15 - j * .039, w = y > .06 ? .43 : y > -.03 ? .36 + (y + .03) * .7 : .36 + (-.03 - y) * .5; if (Math.abs(x) > w - .03) continue; add(gloss, hx.clone(), x, y, fz(x, y) - .018, 0, 0, 0); } }
   boat(K, chrome, 0, .1, fz(0, .1) + .012, 1.55);
-  const sign = (y, z, ry) => { const d = ry ? -1 : 1; add(M('#eef0ee', .45), box(.46, .112, .01, .004), 0, y, z); add(text(K, 'VESTA SW', .34, .052, '#14171a', '900 italic 150px Arial,sans-serif', .4), new THREE.PlaneGeometry(.34, .052), 0, y + .016, z + d * .007, 0, ry); add(text(K, 'CROSS', .16, .024, '#14171a', '700 120px Arial,sans-serif', .4), new THREE.PlaneGeometry(.16, .024), 0, y - .032, z + d * .007, 0, ry); };
+  const sign = (y, z, ry) => { const d = ry ? -1 : 1; add(M('#eef0ee', .45), box(.46, .112, .01, .004), 0, y, z); add(text(K, 'А029ВВ 29', .36, .072, '#14171a', '700 150px Arial,sans-serif', .4), new THREE.PlaneGeometry(.36, .072), 0, y, z + d * .007, 0, ry); };
   sign(-.035, fz(.1, -.03) + .014, 0);
   put(gloss, lamp, { off: -.06 }); put(lens, lamp, { off: .003 }); put(dark, lamp.take(LD, strip([...lq, lq[0]], .01)), { off: .002, skirt: .06 });
   mir(s => { const seg = (m, a, r, o = -.012) => { for (let i = 0; i < a.length - 1; i++) for (let k = 0; k < 4; k++) { const q = u => [a[i][0] + (a[i + 1][0] - a[i][0]) * u, a[i][1] + (a[i + 1][1] - a[i][1]) * u], A = q(k / 4), B = q((k + 1) / 4); tube(m, P(s, A[0], A[1], fz(...A) + o), P(s, B[0], B[1], fz(...B) + o), r); } };
@@ -74,7 +74,7 @@ export function buildVesta(color = '#7f889c') {
   { const RD = p => [p.x * .75 + p.z * .66, p.y], Rb = (x, y) => RD({ x, y, z: bz(x, y) }), Rs = (z, y) => RD({ x: X(z, y), y, z }), q = rp([[...Rb(.41, .3), .02], [...Rb(.43, .2), .02], [...Rb(.7, .135), .04], [...Rs(-2.0, .155), .03], [...Rs(-1.86, .29), .02], [...Rs(-2.02, .325), .05], [...Rb(.66, .325), .04]]), l = S.take(RD, q, (p, n) => p.z < -1.7);
     const bar = l.take(RD, strip([[...Rb(.45, .285)], [...Rb(.7, .3)], [...Rs(-1.98, .295)]], .022)), bar2 = l.take(RD, strip([[...Rb(.45, .285)], [...Rb(.47, .22)], [...Rb(.7, .165)], [...Rs(-2.02, .175)]], .02)), wh2 = l.take(RD, rp([[...Rb(.54, .262), .01], [...Rb(.54, .225), .01], [...Rb(.7, .195), .01], [...Rb(.7, .268), .01]])); put(redD, l, { off: -.004 }); put(lampR, bar, { off: .002 }); put(lampR, bar2, { off: .002 }); put(revL, wh2, { off: -.002 }); }
   gap('z', [[0, .755], [.56, .735], [.68, .46], [.64, .34], [.56, .13], [.52, .02], [0, .0]], .009, back);
-  { for (const [i, c] of [...'LADA'].entries()) add(text(K, c, .05, .05, '#e9edef', '900 700px Arial,sans-serif', .5), new THREE.PlaneGeometry(.056, .05), (1.5 - i) * .115, .365, bz(.05, .365) - .008, .25, PI); sign(.2, bz(.1, .2) - .012, PI);
+  { sign(.2, bz(.1, .2) - .012, PI);
     const bp = S.take('z', [[-.02, -.5], [1, -.5], [1, -.055], [-.02, -.055]], back); const dif = bp.take('z', rp([[-.02, -.115, 0], [.5, -.115, .03], [.62, -.095, .03], [.78, -.12, .04], [.7, -.27, .03], [-.02, -.27, 0]])), ex = dif.take('z', rp([[.42, -.15, .02], [.62, -.135, .02], [.7, -.155, .02], [.66, -.225, .02], [.46, -.22, .02]])); const lit = dif.take('z', rp([[-.02, -.145, 0], [.13, -.145, .01], [.12, -.175, .01], [-.02, -.175, 0]]));
     put(sat, bp, { off: .008, skirt: .014 }); put(brite, dif, { off: .014, skirt: .02 }); put(dark, ex, { off: -.02, skirt: .02 }); put(lampR, lit, { off: .01 }); mir(s => { const e = rp([[.42, -.15, .02], [.62, -.135, .02], [.7, -.155, .02], [.66, -.225, .02], [.46, -.22, .02]]).map(([x, y]) => P(s, x, y, bz(x, y) - .016)); line(chrome, [...e, e[0]], .007); });
     put(sat, S.take('x', [[AR - .3, -.6], [-2.4, -.6], [-2.4, -.055], [-2.05, -.06], [AR - .3, -.17]], (p, n) => n.x > .1), { off: .008 });
