@@ -1,11 +1,11 @@
 // Поломки: вмятины на кузове, оторванное колесо, которое катится само, и точки ремонта сбоку от дороги.
-import { mast } from './fences.js?v=86';
-import { boardTex } from './ads.js?v=86';
-import { ADV } from './adv.js?v=86';
+import { mast } from './fences.js?v=87';
+import { boardTex } from './ads.js?v=87';
+import { ADV } from './adv.js?v=87';
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { shove, wheelExt } from './bump.js?v=86';
-import { groundH, surfaceAt } from './terrain.js?v=86';
+import { shove, wheelExt } from './bump.js?v=87';
+import { groundH, surfaceAt } from './terrain.js?v=87';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), rnd = Math.random;
 
 // ---------- вмятины: сдвигаем вершины кузова у места удара, исходные держим для ремонта
