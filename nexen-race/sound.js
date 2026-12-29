@@ -43,20 +43,7 @@ const GRAINS = {
   snow: r => make(.09 + r() * .07, (a, n) => { const f = 900 + r() * 700; sweep(a, i => noise() * Math.sin(Math.PI * i / n) * (rnd() < .3 ? 1.6 : .3), u => f * (1 + .35 * u), 3); }),
   knock: r => make(.13, (a, n) => { const f = 130 + r() * 90; for (let i = 0; i < n; i++) a[i] = (Math.sin(TAU * f * i / SR) + .4 * Math.sin(TAU * f * 2.62 * i / SR)) * Math.exp(-i / SR / .028) + noise() * .25 * Math.exp(-i / SR / .006); }),
   splash: r => make(.22 + r() * .2, (a, n) => { sweep(a, i => noise() * Math.min(1, i / n * 12) * Math.exp(-i / n * 4.5), u => 2600 - 1300 * u, .8); for (let k = 0; k < 9; k++) { const t = Math.floor((.1 + r() * .75) * n), ff = 500 + r() * 1700; for (let i = 0; i < 700 && t + i < n; i++) a[t + i] += .3 * Math.sin(TAU * ff * (i + i * i / 2600) / SR) * Math.exp(-i / 170); } }) };
-// груз в железном кузове: части звука заданы частотами, силой и временем затухания
-const modes = (a, L) => { for (const [f, g, d] of L) for (let i = 0; i < a.length; i++) a[i] += g * Math.sin(TAU * f * i / SR) * Math.exp(-i / SR / d); };
-Object.assign(GRAINS, {
-  // колесо в шине о железный пол: мягкий удар, гулкий лист, второй короткий отскок
-  tyre: r => make(.34, (a, n) => { const k = .9 + r() * .25; modes(a, [[74 * k, 1, .06], [163 * k, .8, .05], [287 * k, .5, .075], [431 * k, .34, .06], [702 * k, .16, .04], [1130 * k, .07, .025]]); let l = 0; const b = Math.floor((.085 + r() * .05) * SR); for (let i = 0; i < n; i++) { l += (noise() - l) * .16; a[i] += l * 1.5 * Math.exp(-i / SR / .022); } for (let i = n - 1; i >= b; i--) a[i] += a[i - b] * .3; }),
-  // литой диск: звонкий удар алюминия о железо
-  rim: r => make(.5, (a, n) => { const k = .93 + r() * .16; modes(a, [[212 * k, .5, .04], [618 * k, .75, .15], [631 * k, .4, .14], [1490 * k, .5, .1], [2630 * k, .26, .06], [4020 * k, .12, .035]]); for (let i = 0; i < 500; i++) a[i] += noise() * .5 * Math.exp(-i / SR / .002); }),
-  // борт дребезжит на замках: несколько частых щелчков, каждый тише
-  gate: r => make(.3, (a, n) => { let t = 0, g = 1; for (let k = 0; k < 7; k++) { const f = 900 + r() * 500, o = Math.floor(t * SR); for (let i = 0; o + i < n; i++) a[o + i] += g * (Math.sin(TAU * f * i / SR) + .6 * Math.sin(TAU * f * 2.31 * i / SR) + .3 * noise()) * Math.exp(-i / SR / .012); t += .024 + r() * .022; g *= .7; } }),
-  // ёлка: шорох хвои
-  pine: r => make(.32, (a, n) => { let g = 0; sweep(a, i => { if (rnd() < .012) g = .4 + rnd(); g *= .9965; return noise() * g * Math.sin(Math.PI * Math.min(1, i / n * 1.02)) ** .7; }, u => 4200 - 1500 * u, .9); }),
-  // стеклянные шары
-  toy: r => make(.3, a => { const f = 2700 + r() * 1700; modes(a, [[f, 1, .06], [f * 1.52, .4, .035], [f * 2.4, .18, .02]]); }) });
-const COUNT = { tyre: 6, rim: 5, gate: 5, pine: 5, toy: 5,  suck: 8, splat: 8, clod: 6, peb: 6, snow: 5, knock: 5, splash: 6 };
+const COUNT = {  suck: 8, splat: 8, clod: 6, peb: 6, snow: 5, knock: 5, splash: 6 };
 // жижа под буксующим колесом: плотный поток мелких шлепков
 const slush = () => { const n = SR * 2, a = new Float32Array(n); for (let k = 0; k < 230; k++) { const t = Math.floor(rnd() * n), L = 500 + rnd() * 1900, f = 260 + rnd() ** 2 * 1700, g = .2 + rnd() ** 2; let l = 0, b = 0; const w = 2 * Math.sin(Math.PI * f / SR); for (let i = 0; i < L; i++) { const u = i / L, h = noise() * Math.sin(Math.PI * Math.min(1, u * 3)) * Math.exp(-u * 4) - l - b / 1.6; b += w * h; l += w * b; a[(t + i) % n] += b * g; } } let m = 0; for (const v of a) m = Math.max(m, Math.abs(v)); return a.map(v => v / m); };
 const TERRA = { mud: 'mud', river: 'water', forest: 'soil', dirt: 'soil', moor: 'soil', sav: 'dry', gravel: 'gravel', scree: 'gravel', ice: 'rock', rock: 'rock', asphalt: 'rock', wood: 'wood', snow: 'snow' };
@@ -64,7 +51,7 @@ export function createAudio({ get, map }) {
   const wet = !map.kili; let V = null, loops = {}, cur = null, G = null, SL = null;
   const A = { c: null, on: false, spool: 0, bt: 0, pthr: 0, n: 0, lastGear: 1, hist: {},
     // считается заранее, до первого нажатия, чтобы «Поехали» не подвисало
-    prep(k) { const E = ENGINES[k] || ENGINES.suv; loops[k] ??= E.at.map(r => [engineLoop(E, r, 0), engineLoop(E, r, 1)]); if (!G) { G = {}; for (const t in COUNT) G[t] = Array.from({ length: COUNT[t] }, () => GRAINS[t](rnd)); SL = slush(); } import('./voices.js?v=83').then(m => { V = m.VOICES; if (this.c) this.decode(); }).catch(() => {}); },
+    prep(k) { const E = ENGINES[k] || ENGINES.suv; loops[k] ??= E.at.map(r => [engineLoop(E, r, 0), engineLoop(E, r, 1)]); if (!G) { G = {}; for (const t in COUNT) G[t] = Array.from({ length: COUNT[t] }, () => GRAINS[t](rnd)); SL = slush(); } import('./voices.js?v=84').then(m => { V = m.VOICES; if (this.c) this.decode(); }).catch(() => {}); },
     buf(a) { const b = this.c.createBuffer(1, a.length, SR); b.copyToChannel(a, 0); return b; },
     decode() { if (this.vo || !V) return; this.vo = {}; for (const k in V) { const s = atob(V[k]), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); const p = this.c.decodeAudioData(u.buffer, b => { this.vo[k] = b; }, () => {}); p?.catch?.(() => {}); } },
     init(c) { this.c = c; const g = this.g = c.createGain(), cp = c.createDynamicsCompressor(); cp.threshold.value = -14; cp.knee.value = 10; cp.ratio.value = 5; cp.attack.value = .004; cp.release.value = .18; g.connect(cp).connect(c.destination); g.gain.value = 0;
@@ -129,10 +116,6 @@ export function createAudio({ get, map }) {
     swish(spray) { if (!this.c || !this.on) return; this.hiss2(spray ? 5200 : 1500, spray ? .09 : .045, spray ? .45 : .4, .9); },
     glass(v = 1) { if (!this.c || !this.on) return; this.hiss2(5200, .5 * v, .16, .8); this.hiss2(7600, .35 * v, .4, .7); for (let i = 0; i < 22; i++) this.grain('peb', .55 * v * rnd(), 2.1 + rnd() * 2.2, noise() * .6, rnd() ** 2 * .9); },
     // груз гремит в железном кузове
-    // груз ГАЗели: k что ударилось, out вылетело за борт
-    bang(v, k = 'tyre', out = false) { if (!this.c || !this.on) return; const p = (rnd() - .5) * .5; if (out) { this.grain('gate', .55, .9, p); if (k === 'tree') { for (let i = 0; i < 4; i++) this.grain('pine', .4, .9, p, i * .1); } else this.grain(k, .8, .95, p, .02); return; }
-      if (k === 'tree') { this.grain('pine', .16 + .35 * v, 1, p); if (v > .35) for (let i = 0; i < 2; i++) this.grain('toy', .09 + .08 * v, 1, p + noise() * .2, .02 + rnd() * .12); return; }
-      this.grain(k, k === 'rim' ? .15 + .32 * v : .3 + .6 * v, 1, p); if (v > .12 && rnd() < .55) this.grain('gate', .12 + .28 * v, 1, -p, .015 + rnd() * .03); },
     wrench() { if (!this.c || !this.on) return; for (let b = 0; b < 4; b++) { for (let i = 0; i < 9; i++) this.grain('knock', .3, 2.3 + b * .08, b % 2 ? .4 : -.4, b * .27 + i * .022); } this.hiss2(3200, .16, .9, .6); },
     ding() { if (!this.c) return; const c = this.c; [523, 784].forEach((f, i) => { const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + i * .13; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.14, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + .6); o.connect(g).connect(this.g); o.start(t); o.stop(t + .7); }); } };
   return A; }

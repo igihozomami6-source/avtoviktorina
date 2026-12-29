@@ -1,28 +1,32 @@
 // Поломки: вмятины на кузове, оторванное колесо, которое катится само, и точки ремонта сбоку от дороги.
-import { mast } from './fences.js?v=83';
-import { boardTex } from './ads.js?v=83';
-import { ADV } from './adv.js?v=83';
+import { mast } from './fences.js?v=84';
+import { boardTex } from './ads.js?v=84';
+import { ADV } from './adv.js?v=84';
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { shove, wheelExt } from './bump.js?v=83';
-import { groundH, surfaceAt } from './terrain.js?v=83';
+import { shove, wheelExt } from './bump.js?v=84';
+import { groundH, surfaceAt } from './terrain.js?v=84';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), rnd = Math.random;
 
 // ---------- вмятины: сдвигаем вершины кузова у места удара, исходные держим для ремонта
 const bodies = m => m.userParts ??= (() => { const L = [], skip = new Set([...m.wheels, ...(m.springs || []), ...m.axles].filter(Boolean)); const walk = o => { if (skip.has(o) || o.userData.nodent || o.userData.drv === o) return; if (o.isMesh && o.geometry.attributes.position && !o.isInstancedMesh) L.push(o); o.children.forEach(walk); }; for (const c of m.group.children) if (c.isMesh) walk(c); return L; })();
+// у ГАЗели в кузове груз вплотную к бортам: борт мнётся неглубоко, иначе колёса торчат сквозь него
+// обшивка салона лежит в 3 см под железом: её вдавливаем глубже кузова, иначе серая изнанка вылезает наружу
+const lining = m => m.group.userData.lin?.G.children.filter(o => o.userData.sal) || [];
 const n1 = (x, y, z) => { const s = Math.sin(x * 12.9 + y * 78.2 + z * 37.7) * 43758.5; return s - Math.floor(s); };
 const sn = (x, y, z) => { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), f = x - i, g = y - j, h = z - k, L = (a, b, t) => a + (b - a) * t * t * (3 - 2 * t); return L(L(L(n1(i, j, k), n1(i + 1, j, k), f), L(n1(i, j + 1, k), n1(i + 1, j + 1, k), f), g), L(L(n1(i, j, k + 1), n1(i + 1, j, k + 1), f), L(n1(i, j + 1, k + 1), n1(i + 1, j + 1, k + 1), f), g), h); };
 export function dent(m, h, C) {
-  const sc = Math.sqrt(C.mass / 1850), R = clamp(.45 + h.sev * 1.1, .4, 1.05) * Math.min(1.35, sc), D = clamp(.08 + h.sev * .62, .06, .42) * Math.min(1.3, sc), [ax, ay, az] = h.at, [dx, dy, dz] = h.dir;
-  for (const o of bodies(m)) { const g = o.geometry, P = g.attributes.position, N = g.attributes.normal, p = P.array, n = N?.array; g.boundingBox || g.computeBoundingBox(); const b = g.boundingBox; if (ax + R < b.min.x || ax - R > b.max.x || az + R < b.min.z || az - R > b.max.z) continue;
+  const sc = Math.sqrt(C.mass / 1850), R0 = clamp(.45 + h.sev * 1.1, .4, 1.05) * Math.min(1.35, sc), D = clamp(.08 + h.sev * .62, .06, .42) * Math.min(1.3, sc), [ax, ay, az] = h.at, [dx, dy, dz] = h.dir;
+  const wl = m.group.userData.lin?.w; for (const o of [...bodies(m), ...lining(m)]) { const inn = !!o.userData.sal, R = R0 * (inn ? 1.12 : 1), lim = (inn ? .56 : .44) * sc, g = o.geometry, P = g.attributes.position, N = g.attributes.normal, p = P.array, n = N?.array; g.boundingBox || g.computeBoundingBox(); const b = g.boundingBox; if (ax + R < b.min.x || ax - R > b.max.x || az + R < b.min.z || az - R > b.max.z) continue;
     let ch = false; g.userData.p0 ??= p.slice(); if (n) g.userData.n0 ??= n.slice(); const p0 = g.userData.p0;
-    for (let i = 0; i < p.length; i += 3) { const x = p0[i] - ax, y = (p0[i + 1] - ay) * .62, z = p0[i + 2] - az, q = (x * x + y * y + z * z) / (R * R); if (q >= 1) continue; const f = (1 - q) * (1 - q), w = sn(p0[i] * 7, p0[i + 1] * 7, p0[i + 2] * 7), d = D * f * (.45 + 1.1 * w); const mx = p[i] - p0[i] + dx * d, my = p[i + 1] - p0[i + 1] + dy * d - D * f * .16 * w, mz = p[i + 2] - p0[i + 2] + dz * d, l = Math.hypot(mx, my, mz), k = l > .44 * sc ? .44 * sc / l : 1; p[i] = p0[i] + mx * k; p[i + 1] = p0[i + 1] + my * k; p[i + 2] = p0[i + 2] + mz * k; ch = true;
-      if (n) { const e = f * 1.5 * Math.min(1, D * 6), u = n[i] + (sn(p0[i + 1] * 9, p0[i + 2] * 9, 3) - .5) * e, v = n[i + 1] + (sn(p0[i] * 9, p0[i + 2] * 9, 7) - .5) * e, c = n[i + 2] + (sn(p0[i] * 9, p0[i + 1] * 9, 5) - .5) * e, t = 1 / (Math.hypot(u, v, c) || 1); n[i] = u * t; n[i + 1] = v * t; n[i + 2] = c * t; } }
-    if (ch) { P.needsUpdate = true; if (n) N.needsUpdate = true; } }
+    for (let i = 0; i < p.length; i += 3) { const x = p0[i] - ax, y = (p0[i + 1] - ay) * .62, z = p0[i + 2] - az, q = (x * x + y * y + z * z) / (R * R); if (q >= 1) continue; const f = (1 - q) * (1 - q) * (inn ? clamp((Math.hypot(p0[i] - wl[0], p0[i + 1] - wl[1], p0[i + 2] - wl[2]) - .22) * 5, 0, 1) : 1), w = inn ? 1.12 : sn(p0[i] * 7, p0[i + 1] * 7, p0[i + 2] * 7), d = D * f * (.45 + 1.1 * w); const mx = p[i] - p0[i] + dx * d, my = p[i + 1] - p0[i + 1] + dy * d - D * f * .16 * w, mz = p[i + 2] - p0[i + 2] + dz * d, l = Math.hypot(mx, my, mz), L = m.cargo && !inn && p0[i + 2] < -.05 && p0[i + 1] > .1 ? .045 : lim, k = l > L ? L / l : 1; p[i] = p0[i] + mx * k; p[i + 1] = p0[i + 1] + my * k; p[i + 2] = p0[i + 2] + mz * k; ch = true;
+      if (n && !inn) { const e = f * .8 * Math.min(1, D * 6), u = n[i] + (sn(p0[i + 1] * 9, p0[i + 2] * 9, 3) - .5) * e, v = n[i + 1] + (sn(p0[i] * 9, p0[i + 2] * 9, 7) - .5) * e, c = n[i + 2] + (sn(p0[i] * 9, p0[i + 1] * 9, 5) - .5) * e, n0 = g.userData.n0, t0 = 1 / (Math.hypot(u, v, c) || 1), z0 = Math.max(0, .85 - (u * n0[i] + v * n0[i + 1] + c * n0[i + 2]) * t0) * 2.5, a = u * t0 + n0[i] * z0, b = v * t0 + n0[i + 1] * z0, e2 = c * t0 + n0[i + 2] * z0, t = 1 / (Math.hypot(a, b, e2) || 1); n[i] = a * t; n[i + 1] = b * t; n[i + 2] = e2 * t; // нормаль не уводим далеко, иначе краска отражает землю и буреет
+      } }
+    if (ch) { P.needsUpdate = true; if (n && !inn) N.needsUpdate = true; } }
   // лебёдка держится за бампер: уходит вместе с ним
-  const wn = m.wnc; if (wn?.g && wn.at) { const q = ((wn.at[0] - ax) ** 2 + ((wn.at[1] - ay) * .62) ** 2 + (wn.at[2] - az) ** 2) / (R * R); if (q < 1) { const d = D * (1 - q) ** 2; wn.g.position.x = clamp(wn.g.position.x + dx * d, -.3, .3); wn.g.position.z = clamp(wn.g.position.z + dz * d, -.42 * sc, .1); } }
+  const wn = m.wnc; if (wn?.g && wn.at) { const q = ((wn.at[0] - ax) ** 2 + ((wn.at[1] - ay) * .62) ** 2 + (wn.at[2] - az) ** 2) / (R0 * R0); if (q < 1) { const d = D * (1 - q) ** 2; wn.g.position.x = clamp(wn.g.position.x + dx * d, -.3, .3); wn.g.position.z = clamp(wn.g.position.z + dz * d, -.42 * sc, .1); } }
 }
-export function undent(m) { m.wnc?.g?.position.set(0, 0, 0); for (const o of bodies(m)) { const g = o.geometry; if (!g.userData.p0) continue; g.attributes.position.array.set(g.userData.p0); g.attributes.position.needsUpdate = true; if (g.userData.n0) { g.attributes.normal.array.set(g.userData.n0); g.attributes.normal.needsUpdate = true; } } }
+export function undent(m) { m.wnc?.g?.position.set(0, 0, 0); for (const o of [...bodies(m), ...lining(m)]) { const g = o.geometry; if (!g.userData.p0) continue; g.attributes.position.array.set(g.userData.p0); g.attributes.position.needsUpdate = true; if (g.userData.n0) { g.attributes.normal.array.set(g.userData.n0); g.attributes.normal.needsUpdate = true; } } }
 
 // ---------- оторванное колесо: ступица остаётся, колесо катится под уклон и падает
 const hubM = new THREE.MeshStandardMaterial({ color: '#6d6964', roughness: .5, metalness: .75 }), rustM = new THREE.MeshStandardMaterial({ color: '#4a2c1c', roughness: .9, metalness: .3 });
@@ -42,7 +46,7 @@ export function createWheels(T, scene) {
     clear() { for (const o of L) scene.remove(o.g); L.length = 0; },
     tick(d, car) { let hit = 0; for (const o of L) { o.t += d; if (car && (o.t > .12 || !o.own)) { AX.set(Math.cos(o.yaw) * Math.cos(o.lean), Math.sin(o.lean * o.ls), -Math.sin(o.yaw) * Math.cos(o.lean)); vv.x = o.v[0]; vv.y = o.v[1]; vv.z = o.v[2]; const h = shove(car, o.p, vv, wheelExt(AX, o.R, o.W)); if (h) { o.v[0] = vv.x; o.v[1] = vv.y; o.v[2] = vv.z; o.still = false; if (h > 1.5) hit = Math.max(hit, h); if (h > 4 && o.lean > .5) { o.lean = .5; o.ls0 = -1; } } } if (o.t > 90 || (o.lean > 1.5 && o.t > 4 && o.still)) continue; const { p, v } = o, h = groundH(T, p.x, p.z), y = h + o.R * Math.cos(o.lean) + o.W * Math.sin(o.lean), gx = (groundH(T, p.x + .4, p.z) - groundH(T, p.x - .4, p.z)) / .8, gz = (groundH(T, p.x, p.z + .4) - groundH(T, p.x, p.z - .4)) / .8;
         v[1] -= 9.81 * d; p.x += v[0] * d; p.y += v[1] * d; p.z += v[2] * d; const sp = Math.hypot(v[0], v[2]);
-        if (p.y < y) { p.y = y; const vn = v[1] - (v[0] * gx + v[2] * gz); if (vn < 0) { if (vn < -1.5) hit = Math.max(hit, -vn); v[1] = v[0] * gx + v[2] * gz + (vn < -1.2 ? -vn * .45 : 0); } const up = 1 - Math.min(1, o.lean); v[0] -= gx * 6 * d * up; v[2] -= gz * 6 * d * up; const f = Math.max(0, 1 - (o.lean > .8 ? 5 : .28) * d); v[0] *= f; v[2] *= f; if (sp > 24) { v[0] *= 24 / sp; v[2] *= 24 / sp; } }
+        if (p.y < y) { p.y = y; const vn = v[1] - (v[0] * gx + v[2] * gz); if (vn < 0) { if (vn < -1.5 && !o.own) hit = Math.max(hit, -vn); v[1] = v[0] * gx + v[2] * gz + (vn < -1.2 ? -vn * .45 : 0); } const up = 1 - Math.min(1, o.lean); v[0] -= gx * 6 * d * up; v[2] -= gz * 6 * d * up; const f = Math.max(0, 1 - (o.lean > .8 ? 5 : .28) * d); v[0] *= f; v[2] *= f; if (sp > 24) { v[0] *= 24 / sp; v[2] *= 24 / sp; } }
         if (sp > .5 && o.lean < 1) o.yaw = Math.atan2(v[0], v[2]); o.spin += sp / o.R * d * (o.lean > 1 ? .2 : 1); if (sp < 1.6 || o.lean > .05 || o.t > 24) { o.ls0 = (o.ls0 || .2) + d * 4.5 * Math.sin(o.lean + .12); o.lean = Math.min(1.571, o.lean + o.ls0 * d); if (o.lean >= 1.57 && sp < .1) o.still = true; }
         o.g.position.copy(p); o.g.rotation.set(o.spin, o.yaw, o.lean * o.ls); } return hit; }
   };

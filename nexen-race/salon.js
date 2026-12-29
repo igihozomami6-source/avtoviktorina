@@ -3,10 +3,10 @@
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from './lib/addons/geometries/RoundedBoxGeometry.js';
-import { Shell, rp, strip } from './shell.js?v=83';
-import { LOW } from './carmodel.js?v=83';
-import { ADV } from './adv.js?v=83';
-import { pult, wheel, cloth, puff } from './pult.js?v=83';
+import { Shell, rp, strip } from './shell.js?v=84';
+import { LOW } from './carmodel.js?v=84';
+import { ADV } from './adv.js?v=84';
+import { pult, wheel, cloth, puff } from './pult.js?v=84';
 const PI = Math.PI, H = PI / 2, D2 = PI / 180, V = THREE.Vector3, M4 = THREE.Matrix4, cl = (x, a, b) => Math.min(b, Math.max(a, x)), SANS = 'Arial,"Helvetica Neue",sans-serif', OSW = 'Oswald,"Arial Narrow",Arial,sans-serif';
 const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; };
 const tx = (c, srgb = true) => { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; return t; };
@@ -73,7 +73,7 @@ export const DIM = {
 };
 // S0: целая оболочка кузова до вырезов; wins: стёкла [ось, многоугольник, условие]; back: глухая задняя стенка есть у грузовых
 export function salon(kind, g, S0, wins, seats) {
-  const D = DIM[kind], { grain, weave } = base(), Q = LOW.v ? .5 : 1, G = new THREE.Group(), B = new Map(), WB = new Map(); G.userData.nodent = true; g.add(G);
+  const D = DIM[kind], { grain, weave } = base(), Q = LOW.v ? .5 : 1, G = new THREE.Group(), B = new Map(), WB = new Map(); G.userData.nodent = true; g.userData.lin = { G, x0: D.dash.W - .17, zf: D.dash.zf, w: D.wheel }; g.add(G);
   const std = (c, r, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, side: THREE.DoubleSide, ...o }), lit = (c, r, o, k = kind === 'gazel' || kind === 'sobol' ? .5 : .42) => std(c, r, { emissive: c, emissiveIntensity: k, ...o });
   const m = { soft: lit(D.soft, .86, { bumpMap: grain, bumpScale: 1.1 }), hard: lit(D.hard, .62, { bumpMap: grain, bumpScale: .5 }), card: lit(D.card, .74, { bumpMap: grain, bumpScale: .8 }), roof: lit(D.roof, .97, { bumpMap: weave, bumpScale: .35 }, .3), post: lit(D.post, .72, { bumpMap: grain, bumpScale: .3 }, .26), cloth: lit(D.cloth, .95, { map: weave, bumpMap: weave, bumpScale: .5 }, .16), hide: lit('#1f2225', .55, { bumpMap: grain, bumpScale: .9 }), gloss: std('#08090a', .16), blk: std('#0b0c0d', .6), rub: lit('#131415', .92, {}), met: std('#aeb4b8', .32, { metalness: .85 }), chr: std('#dfe3e6', .12, { metalness: 1 }), acc: lit(D.acc || '#8b9196', .5, {}), red: std('#c4201a', .4), glas: new THREE.MeshStandardMaterial({ color: '#8fa3ad', roughness: .04, metalness: 1 }), rug: lit('#17181a', 1, { bumpMap: weave, bumpScale: .8 }) };
   { const k = cloth[kind] || cloth.gaz, sz = { niva: .36, vesta: .17 }[kind] || .165, t = tx(canvas(512, 512, k)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / sz, 1 / sz); m.seat = std('#ffffff', .95, { map: t, bumpMap: t, bumpScale: 1.2, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: .16 }); m.bol = lit(kind === 'vesta' ? '#1d1f21' : '#2f3337', .93, { bumpMap: weave, bumpScale: .5 }, .25); m.white = lit('#c9cdd0', .6, { bumpMap: grain, bumpScale: .4 }, .2); m.silv = std('#a7adb1', .55, { metalness: .25 }); m.wheel = lit(kind === 'niva' ? '#34383b' : '#25282b', .6, { bumpMap: grain, bumpScale: .6 }); m.knob = std('#1a1c1e', .22); }
@@ -143,7 +143,7 @@ export function salon(kind, g, S0, wins, seats) {
     R(m.chr, new THREE.TorusGeometry(.02, .0022, 10, 44).scale(1.35, .82, 1), 0, ey, ew);
     dec(R, .034, .009, (q, a, b) => { q.fillStyle = '#9aa1a6'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.font = `600 ${b * .8}px ${SANS}`; q.fillText('AIRBAG', a / 2, b * .55, a); }, 0, -.045, ew - .002); }
   // ---------- сборка
-  const at = tx(cvs); decM.map = at; decM.emissiveMap = at; at.needsUpdate = true; const make = (map, to) => { for (const [mt, l] of map) { const me = new THREE.Mesh(mergeGeometries(l), mt); me.receiveShadow = true; me.castShadow = false; if (mt === decM) me.renderOrder = 1; to.add(me); } }; make(B, G); make(WB, sw); g.add(sw);
+  const at = tx(cvs); decM.map = at; decM.emissiveMap = at; at.needsUpdate = true; const make = (map, to) => { for (const [mt, l] of map) { const me = new THREE.Mesh(mergeGeometries(l), mt); me.receiveShadow = true; me.castShadow = false; if (mt === decM) me.renderOrder = 1; if (to === G) me.userData.sal = SKIN.get(mt) || 'in'; to.add(me); } }, SKIN = new Map([[m.card, 'skin'], [m.cloth, 'skin'], [m.post, 'skin'], [m.roof, 'skin'], [m.rug, 'rug']]); make(B, G); make(WB, sw); g.add(sw);
   let k = 0, last = ''; const cur = { rpm: 800, kmh: 0, gear: 1, dir: 1, low: false, lock: false, fuel: .72, temp: .5, oil: .55, volt: .72 }, RZ = new M4();
   const tick = (c, d = .016) => { cur.kmh = Math.abs(c.speed) * 3.6; cur.rpm = c.rpm; cur.gear = c.gear; cur.dir = c.dir; cur.low = c.lowRange; cur.lock = c.lock; cur.oil = cl(.25 + c.rpm / 9000, 0, 1); for (const n of needles) { const a = n[1](cur); n[2] = n[2] === null ? a : n[2] + (a - n[2]) * Math.min(1, d * 14); n[0].matrix.multiplyMatrices(n[0].userData.b, RZ.makeRotationZ(n[2])); n[0].matrixWorldNeedsUpdate = true; } if ((k -= d) > 0) return; k = .12; const s = [cur.kmh | 0, cur.gear, cur.dir, cur.low, cur.lock].join(); if (s !== last) { last = s; live(cur); } };
   tick({ speed: 0, rpm: 850, gear: 1, dir: 1, lowRange: false, lock: false });

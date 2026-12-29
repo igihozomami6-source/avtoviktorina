@@ -1,18 +1,18 @@
 // Картинка мира: земля с настоящей колеёй, лес, папоротник, река, мост, дождь.
-import { buildTrees } from './trees.js?v=83';
+import { buildTrees } from './trees.js?v=84';
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { createWater } from './water.js?v=83';
-import { N, CELL, HALF, SIZE, DN, DC, DW, DMAX, DZERO, BRIDGE, FORD, WATER, groundH, riverX, riverW, noise, fbm, hash, smooth, MAP, camp, openAt } from './terrain.js?v=83';
-import { layout, buildVillage } from './village.js?v=83';
-import { cityLayout, buildCity } from './city.js?v=83';
-import { buildLife, loadHerds } from './life.js?v=83';
-import { zoneAt, ZH } from './kili_land.js?v=83';
-import { Q as QL, SOFT, chunks as liteChunks, bake } from './lite.js?v=83';
-import { stoneGeo, stoneMat, LODS, rockPool } from './stone.js?v=83';
-import { ringUnder } from './ring.js?v=83';
-import { arhUnder, FIELD_GLSL, WATER_GLSL } from './arh.js?v=83';
-import { buildKiliWorld, kiliKinds, kiliTrees } from './kili.js?v=83';
+import { createWater } from './water.js?v=84';
+import { N, CELL, HALF, SIZE, DN, DC, DW, DMAX, DZERO, BRIDGE, FORD, WATER, groundH, riverX, riverW, noise, fbm, hash, smooth, MAP, camp, openAt } from './terrain.js?v=84';
+import { layout, buildVillage } from './village.js?v=84';
+import { cityLayout, buildCity } from './city.js?v=84';
+import { buildLife, loadHerds } from './life.js?v=84';
+import { zoneAt, ZH } from './kili_land.js?v=84';
+import { Q as QL, SOFT, chunks as liteChunks, bake } from './lite.js?v=84';
+import { stoneGeo, stoneMat, LODS, rockPool } from './stone.js?v=84';
+import { ringUnder } from './ring.js?v=84';
+import { arhUnder, FIELD_GLSL, WATER_GLSL } from './arh.js?v=84';
+import { buildKiliWorld, kiliKinds, kiliTrees } from './kili.js?v=84';
 export { camp };
 export const U = { uT: { value: 0 }, uCar: { value: new THREE.Vector3() }, uRain: { value: 1 }, uFogTop: { value: new THREE.Color() }, uFogK: { value: .05 } };
 // --- туман: гуще в низинах
@@ -26,11 +26,11 @@ float od=fogDensity*d*(.45+1.1*a*t);od*=smoothstep(0.,28.,d);float f=1.-exp(-od)
 liteChunks();
 const flat = QL.lite ? (() => { const t = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t; })() : null;
 const L = new THREE.TextureLoader();
-export const load = (u, srgb) => flat && /_n\.jpg$/.test(u) ? Promise.resolve(flat.clone()) : L.loadAsync(new URL('tex/' + u + '?v=83', document.baseURI).href).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = QL.lite ? 1 : 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; });
+export const load = (u, srgb) => flat && /_n\.jpg$/.test(u) ? Promise.resolve(flat.clone()) : L.loadAsync(new URL('tex/' + u + '?v=84', document.baseURI).href).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = QL.lite ? 1 : 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; });
 async function texArray(names) {
   if (flat && names[0].endsWith('_n.jpg')) { const t = new THREE.DataArrayTexture(new Uint8Array(names.length * 4).fill(128), 1, 1, names.length); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t; }
   const S = QL.lite ? 512 : 1024, data = new Uint8Array(S * S * 4 * names.length), c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d', { willReadFrequently: true });
-  const im = await Promise.all(names.map(n => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.crossOrigin = 'anonymous'; i.src = 'tex/' + n + '?v=83'; })));
+  const im = await Promise.all(names.map(n => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.crossOrigin = 'anonymous'; i.src = 'tex/' + n + '?v=84'; })));
   im.forEach((i, k) => { g.drawImage(i, 0, 0, S, S); data.set(g.getImageData(0, 0, S, S).data, k * S * S * 4); });
   const t = new THREE.DataArrayTexture(data, S, S, names.length); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = QL.lite ? 1 : 8; t.needsUpdate = true; return t;
 }
@@ -257,7 +257,7 @@ export async function buildWorld(T, scene, renderer, Q) {
   for (let i = 0, n = 0; i < 900 && n < 150; i++) { const x = (rnd() - .5) * SIZE * .879, z = (rnd() - .5) * SIZE * .879, a = rnd() * 6.28, l = 3 + rnd() * 6; if (KILI && Math.abs(Zat(x, z) - (RING ? 2 : 1)) > .4) continue; if (RDat(x, z) < 8 || (lay && openAt(x, z, 30) > 0) || Math.abs(x - riverX(z)) - riverW(z) < 6 || RDat(x + Math.sin(a) * l / 2, z + Math.cos(a) * l / 2) < 4 || RDat(x - Math.sin(a) * l / 2, z - Math.cos(a) * l / 2) < 4) continue; n++; const r = .14 + rnd() * .16, y1 = groundH(T, x + Math.sin(a) * l / 2, z + Math.cos(a) * l / 2), y2 = groundH(T, x - Math.sin(a) * l / 2, z - Math.cos(a) * l / 2); const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(Math.sin(a) * l, y1 - y2, Math.cos(a) * l).normalize())); log(r, l, x, (y1 + y2) / 2 + r * .6, z, e.x, e.y, e.z, .8); for (let k = -l / 2; k <= l / 2; k += .5) { const X = x + Math.sin(a) * k, Z = z + Math.cos(a) * k; out.colliders.push({ x: X, z: Z, r: r + .18, y: groundH(T, X, Z), h: r * 1.6, rock: true }); } }
   for (const [l, mat] of [[W, wood], [EN.map(g => g.toNonIndexed()), ends]]) { const by = new Map(); for (const g of l) { const k = cellKey(g.attributes.position.getX(0), g.attributes.position.getZ(0)); if (!by.has(k)) by.set(k, []); by.get(k).push(g); } for (const c of by.values()) { const g = mergeGeometries(c), m = new THREE.Mesh(g, mat); g.computeBoundingSphere(); m.castShadow = mat === wood; m.receiveShadow = true; stat.push(m); scene.add(m); } }
   // вешки вдоль дороги
-  if (!CITY) { const g = mergeGeometries([new THREE.CylinderGeometry(.045, .05, 1.25, 10).translate(0, .5, 0).toNonIndexed(), new THREE.CylinderGeometry(.054, .054, .16, 10).translate(0, .92, 0).toNonIndexed()]), c = new Float32Array(g.attributes.position.count * 3), p = g.attributes.position; const n1 = new THREE.CylinderGeometry(.045, .05, 1.25, 10).toNonIndexed().attributes.position.count; for (let i = 0; i < p.count; i++) c.set(i < n1 ? [.6, .24, .015] : [.7, .66, .58], i * 3); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); const l = []; T.roads.forEach((R, r) => { for (let i = 20; i < R.p.length - 8; i += RING ? 1e9 : ELB ? 74 : KILI ? 60 : 44) { if (KILI && !ELB && groundH(T, ...R.p[i]) < 185) continue; if (T.logs && T.logs.some(q => Math.abs(q.i - i) < 26)) continue; if (lay && openAt(...R.p[i]) > .3) continue; const a = R.p[i], b = R.p[i + 2], an = Math.hypot(b[0] - a[0], b[1] - a[1]); if (Math.abs(a[0] - riverX(a[1])) < 21) continue; for (const s of [1, -1]) { const x = a[0] - (b[1] - a[1]) / an * s * 3.3, z = a[1] + (b[0] - a[0]) / an * s * 3.3; if (RDat(x, z) < 2.7) continue; O.position.set(x, groundH(T, x, z), z); O.rotation.set((rnd() - .5) * .25, 0, (rnd() - .5) * .25); O.scale.setScalar(1); O.updateMatrix(); l.push(O.matrix.clone()); } } });
+  if (!CITY && !MAP.dvina) { const g = mergeGeometries([new THREE.CylinderGeometry(.045, .05, 1.25, 10).translate(0, .5, 0).toNonIndexed(), new THREE.CylinderGeometry(.054, .054, .16, 10).translate(0, .92, 0).toNonIndexed()]), c = new Float32Array(g.attributes.position.count * 3), p = g.attributes.position; const n1 = new THREE.CylinderGeometry(.045, .05, 1.25, 10).toNonIndexed().attributes.position.count; for (let i = 0; i < p.count; i++) c.set(i < n1 ? [.6, .24, .015] : [.7, .66, .58], i * 3); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); const l = []; T.roads.forEach((R, r) => { for (let i = 20; i < R.p.length - 8; i += RING ? 1e9 : ELB ? 74 : KILI ? 60 : 44) { if (KILI && !ELB && groundH(T, ...R.p[i]) < 185) continue; if (T.logs && T.logs.some(q => Math.abs(q.i - i) < 26)) continue; if (lay && openAt(...R.p[i]) > .3) continue; const a = R.p[i], b = R.p[i + 2], an = Math.hypot(b[0] - a[0], b[1] - a[1]); if (Math.abs(a[0] - riverX(a[1])) < 21) continue; for (const s of [1, -1]) { const x = a[0] - (b[1] - a[1]) / an * s * 3.3, z = a[1] + (b[0] - a[0]) / an * s * 3.3; if (RDat(x, z) < 2.7) continue; O.position.set(x, groundH(T, x, z), z); O.rotation.set((rnd() - .5) * .25, 0, (rnd() - .5) * .25); O.scale.setScalar(1); O.updateMatrix(); l.push(O.matrix.clone()); } } });
     const m = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .4, emissive: '#3a1a04', emissiveIntensity: .25 }), l.length); l.forEach((q, i) => m.setMatrixAt(i, q)); m.castShadow = true; m.frustumCulled = false; scene.add(m); out.posts = { im: m, l }; }
   // ================= вода
   const wet = createWater({ T, hT, U, low: Q.low, HALF, CELL, N, MAP, glsl: MAP.dvina ? WATER_GLSL : '' }); let wetGo = true;

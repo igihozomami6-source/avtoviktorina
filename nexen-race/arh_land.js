@@ -1,6 +1,6 @@
 // «Архангельск»: рельеф городского круга. Соломбала, мост через Кузнечиху, набережная, пляж, железнодорожный мост, поля левого берега и обратно через ремонт дороги, Мхи и карьер.
 // План взят со спутникового снимка: очертания берегов и порядок мест настоящие, расстояния сжаты примерно вшестеро.
-import { N, CELL, HALF, SIZE, DN, DC, DMAX, DZERO, FORD, BRIDGE, MAP, noise, fbm, smooth, stamp, spline } from './terrain.js?v=83';
+import { N, CELL, HALF, SIZE, DN, DC, DMAX, DZERO, FORD, BRIDGE, MAP, noise, fbm, smooth, stamp, spline } from './terrain.js?v=84';
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t;
 // точка: x, z, высота, покрытие до следующей точки, пояс (0 песок, 1 луг, 2 лес)
 // покрытие: 0 грунт, 1 грязь, 3 камни, 7 разбитый асфальт на ремонте, 9 асфальт, 10 песок
@@ -48,7 +48,7 @@ const beachK = (x, z) => smooth(-520, -556, x) * smooth(-275, -195, z) * smooth(
 export const arhTown = (x, z) => leftBank(z) ? 0 : z < -560 + (x + 350) * -.17 ? smooth(420, 360, x) : smooth(600, 540, x - z * .1) * smooth(6, 14, shore(x, z)) * (1 - smooth(300, 390, x) * smooth(-290, -340, z)) * (1 - beachK(x, z));
 // улицы между домами: сетка под углом к северу; у знаменитых зданий прерывается
 export const GA = .16, GR = [128, 108, 2, 60], gridAB = (x, z) => [x * Math.cos(GA) - z * Math.sin(GA), x * Math.sin(GA) + z * Math.cos(GA)], gridXZ = (a, b) => [a * Math.cos(GA) + b * Math.sin(GA), -a * Math.sin(GA) + b * Math.cos(GA)];
-const KO = [[-270, 136, 34], [-528, -260, 23], [-502, -341, 38], [-345, -95, 40], [400, 18, 18], [260, -330, 18], [-350, -745, 46], [73, -232, 170], [330, -232, 45], [-218, -286, 36]];
+const KO = [[-270, 136, 34], [-458, 40, 42], [-528, -260, 23], [-502, -341, 38], [-345, -95, 40], [400, 18, 18], [260, -330, 18], [-350, -745, 46], [73, -232, 170], [330, -232, 45], [-218, -286, 36]];
 export function arhStreet(x, z) { if (leftBank(z) || shore(x, z) < 24 || Math.abs(x - 73) < 17 && z > RAILN - 35) return 99; for (const k of KO) if (Math.hypot(x - k[0], z - k[1]) < k[2]) return 99; const [a, b] = gridAB(x, z), m = (v, p, o) => { const e = ((v - o) % p + p) % p; return Math.min(e, p - e); }; return arhTown(x, z) < .5 ? 99 : Math.min(a < 330 ? m(a, GR[0], GR[2]) : 99, m(b, GR[1], GR[3])); }
 // вторая дорога от развилки: просёлок к переезду, закрыт барьером
 const BRN = [[16, 531], [30, 580], [24, 640], [2, 700], [-26, 757]];
@@ -115,7 +115,7 @@ export function buildArhLand() {
     const e = HALF - Math.max(Math.abs(x), Math.abs(z)) + (fbm(x * .021 + 3, z * .021 + 9, 3) - .5) * 26; if (e < 60) h += smooth(8, 20, u) * smooth(12, 24, dF) * (.75 * smooth(50, 41, e) + .25 * smooth(41, 18, e)) * (13 + 6 * noise(x * .013 + 5, z * .013 + 2)); return h; };
   const YA = [...y, ...yB];
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const c = j * N + i, x = i * CELL - HALF, z = j * CELL - HALF, rd = RD[c], dF = rd < 13 ? rd : farAt(x, z), zn = arhZone(x, z), tw = arhTown(x, z), u = shore(x, z); let h = base(x, z, dF);
-    let dirt = 0, mud = 0, grav = 0, rock = 0, deck = 0, hd = 0; const n1 = fbm(x * .11 + 9, z * .11, 2), n2 = noise(x * .6, z * .6); const lb = leftBank(z);
+    let dirt = 0, mud = 0, grav = 0, rock = 0, deck = 0, hd = 0, isle = 0; const n1 = fbm(x * .11 + 9, z * .11, 2), n2 = noise(x * .6, z * .6); const lb = leftBank(z);
     if (zn > .6) { dirt = tw * smooth(.52, .72, n1) * .5 + (1 - tw) * smooth(.68, .84, n1) * .45; if (!lb && x > 540) mud = smooth(560, 700, x + (n1 - .5) * 90) * smooth(.5, .62, fbm(x * .03 + 40, z * .03 + 7, 2)) * .8; if (arhWheat(x, z) && rd > 9.4) dirt = .8; } if (Math.abs(x - RAILX) < 3.6 && (z > RAILN && z < 203 || z > 450)) { rock = .75; dirt = .25; mud = grav = 0; }
     if (rd < 14.4) { const ix = G(RI[c]), kd = KA[ix], as = kd === 9, s = SA[ix], sh = shelf[ix], sd = sh === 2 && (x - AP[ix][0]) * TX[ix][1] - (z - AP[ix][1]) * TX[ix][0] < 0, hw = sh ? 9.7 : as ? 4.9 : kd === 7 ? 5 : 4.1, t = sd ? 1 : smooth(sh ? 13 : 12.5, hw, rd); let ry = YA[ix];
       if (kd === 3) ry += (noise(x * .75, z * .75) - .4) * .3 * smooth(5, 1.5, rd) + (noise(x * .33 + 7, z * .33) - .5) * .3; else if (kd === 1) ry += (noise(x * .28, z * .28) - .6) * .3; else if (kd === 10) ry += (noise(x * .13, z * .1) - .5) * .3 + (noise(x * .5, z * .5) - .5) * .1; else if (kd === 0) ry += (noise(x * .5, z * .5) - .5) * .11 + (noise(x * .16, z * .16) - .5) * .16;
@@ -125,12 +125,12 @@ export function buildArhLand() {
       const mm = s >= 0 && !sh ? 0 : as && sh ? smooth(5.9, 5.3, rd) : as || kd === 7 ? smooth(5.35, 4.75, rd) : smooth(4.5 + n1 * 1.4, 2.8 + n1 * .6, rd), o = 1 - mm; dirt *= o; mud *= o; rock *= o;
       if (as) { grav = mm; dirt = Math.max(dirt, smooth(6.6, 5.4, rd) * (1 - tw) * o * .8); } else if (kd === 7) { grav = mm * (1 - brk); dirt = Math.max(dirt, mm * brk * .62); rock = mm * brk * .38; } else if (kd === 0) dirt = Math.max(dirt, mm); else if (kd === 1) { mud = Math.max(mud, mm * .85); dirt = Math.max(dirt, smooth(6, 3, rd) * .6 * o + mm * .15); } else if (kd === 3) { rock = Math.max(rock, mm * (.4 + .4 * n2)); dirt = Math.max(dirt, mm * .5); } }
     for (const b of bases) { if (Math.abs(x - b.x) > 70 || Math.abs(z - b.z) > 70) continue; const [bu, bv] = baseUV(b, x, z), o = Math.max(bu - b.w / 2 - 2, -bu - b.w / 2 - 2 - b.l, -bv - b.d - 2, bv - b.D); if (o > 9) continue; const near = smooth(b.l ? 5.2 : 8.2, b.l ? 8 : 12.6, rd); h = lerp(h, b.y, smooth(9, 0, o) * near); const way = bv > b.yard - 2 && b.way.some(w => Math.abs(bu - w[0]) < w[1]), lot = bv < b.yard + .2; if (o < .4 && (way ? rd > 4.6 : lot && rd > 5.4)) { const f = way ? 1 : smooth(.4, 0, o) * smooth(.2, -.2, bv - b.yard); grav = Math.max(grav, f); dirt *= 1 - f; mud *= 1 - f; rock *= 1 - f; } }
-    for (const [cx, cz, r] of RINGS) { const e = Math.abs(Math.hypot(x - cx, z - cz) - r); if (e < 5.4 && rd > 4.6) { const f = smooth(5.4, 4.8, e); grav = Math.max(grav, f); dirt *= 1 - f; mud *= 1 - f; rock *= 1 - f; h = lerp(h, 5.2, f); } }
+    for (const [cx, cz, r] of RINGS) { const e = Math.abs(Math.hypot(x - cx, z - cz) - r); if (e < 5.4 && rd > 4.6) { const f = smooth(5.4, 4.8, e); grav = Math.max(grav, f); dirt *= 1 - f; mud *= 1 - f; rock *= 1 - f; h = lerp(h, 5.2, f); } { const q = Math.hypot(x - cx, z - cz) / (r - 5.3); if (q < 1) { h = 5.2 + .13 + .75 * (1 - q * q); isle = 1; } } }
     if (x > 313 && x < 345 && z > -486 && z < -458 && rd > 4.6) { grav = 1; dirt = mud = rock = 0; h = 5.2; } // асфальт внутри разворота у автосалона
     if (tw > .5 && rd > 5.2 && !bases.some(b => Math.hypot(x - b.x, z - b.z) < 32)) { const st = smooth(3.7, 3.2, arhStreet(x, z) + (n1 - .5) * .3) * smooth(9, 13, u + (n1 - .5) * 4) * (rd < 14.4 && SA[G(RI[c])] >= 0 ? 0 : 1); if (st > 0) { grav = Math.max(grav, st); dirt *= 1 - st; } }
     if (lb && rd > 4.6 && x > -40 && x < 50) { const st = smooth(3.4, 2.2, arhBranch(x, z) + (n1 - .5) * 1.6); dirt = Math.max(dirt, st * .95 * (1 - grav)); }
     if (zn < .5 && rd > 5) { dirt = mud = 0; rock *= .2; }
-    HV[c] = h; H[c] = deck ? hd : h; const s = Math.max(1, dirt + mud + grav + rock); W[c * 4] = dirt / s * 255; W[c * 4 + 1] = mud / s * 255; W[c * 4 + 2] = grav / s * 255; W[c * 4 + 3] = rock / s * 255; }
+    HV[c] = isle ? h - .3 : h; H[c] = deck ? hd : h; const s = Math.max(1, dirt + mud + grav + rock); W[c * 4] = dirt / s * 255; W[c * 4 + 1] = mud / s * 255; W[c * 4 + 2] = grav / s * 255; W[c * 4 + 3] = rock / s * 255; }
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const c = j * N + i, a = HV[j * N + Math.min(N - 1, i + 1)] - HV[j * N + Math.max(0, i - 1)], b = HV[Math.min(N - 1, j + 1) * N + i] - HV[Math.max(0, j - 1) * N + i], l = 1 / Math.hypot(a, b, 2 * CELL); M[c * 4] = -a * l * 127 + 128; M[c * 4 + 1] = -b * l * 127 + 128; M[c * 4 + 3] = clamp(RD[c] / 13, 0, 1) * 255; }
   const z0 = Math.round(DZERO / DMAX * 255), D = new Uint8Array(DN * DN * 2); for (let i = 0; i < DN * DN; i++) D[i * 2] = z0;
   const zt = new Uint8Array(1024 * 1024); for (let j = 0; j < 1024; j++) for (let i = 0; i < 1024; i++) zt[j * 1024 + i] = arhZone((i + .5) / 1024 * SIZE - HALF, (j + .5) / 1024 * SIZE - HALF) / 4 * 255;
