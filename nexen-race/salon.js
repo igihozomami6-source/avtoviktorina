@@ -3,10 +3,10 @@
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from './lib/addons/geometries/RoundedBoxGeometry.js';
-import { Shell, rp, strip } from './shell.js?v=80';
-import { LOW } from './carmodel.js?v=80';
-import { ADV } from './adv.js?v=80';
-import { pult, wheel, cloth, puff } from './pult.js?v=80';
+import { Shell, rp, strip } from './shell.js?v=81';
+import { LOW } from './carmodel.js?v=81';
+import { ADV } from './adv.js?v=81';
+import { pult, wheel, cloth, puff } from './pult.js?v=81';
 const PI = Math.PI, H = PI / 2, D2 = PI / 180, V = THREE.Vector3, M4 = THREE.Matrix4, cl = (x, a, b) => Math.min(b, Math.max(a, x)), SANS = 'Arial,"Helvetica Neue",sans-serif', OSW = 'Oswald,"Arial Narrow",Arial,sans-serif';
 const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; };
 const tx = (c, srgb = true) => { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; return t; };

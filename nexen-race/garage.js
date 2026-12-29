@@ -2,11 +2,11 @@
 // Монеты, покупки и что стоит на машине хранит сервер (turnir.shop). Цены проверяет он же по файлу ceny.json:
 // меняете цену здесь, поменяйте и там (node tools не нужен, ключи «машина:часть:id», цвета «paint:id»).
 import * as THREE from './lib/three.module.js';
-import { kit, makeWheel } from './carmodel.js?v=80';
-import { VEH } from './vehicles.js?v=80';
-import * as base from './stock.js?v=80';
-import { topOf } from './physics.js?v=80';
-import { turnir } from './turnir/turnir.js?v=80';
+import { kit, makeWheel } from './carmodel.js?v=81';
+import { VEH } from './vehicles.js?v=81';
+import * as base from './stock.js?v=81';
+import { topOf } from './physics.js?v=81';
+import { turnir } from './turnir/turnir.js?v=81';
 
 const PAINT = [
   { id: 'stock', n: 'Заводской', p: 0 },
@@ -112,13 +112,13 @@ export function createGarage({ ctx, heightAt, pick, changed, cfgs, broken, fix, 
   // пока ждём сервер, кнопки выключены: оплату он не повторяет
   const ask = async f => { if (busy) return; busy = true; msg = ''; draw(); let r; try { r = await f(); } catch (e) { console.error(e); } busy = false; if (!r?.ok) msg = r?.text || 'Нет связи с сервером, попробуйте ещё раз'; if (open) draw(); return r; };
   $('gb').onclick = () => { const { veh } = ctx(), t = tab, x = item(t, sel ?? cur(veh, t)); return ask(async () => { if (!has(veh, t, x)) { const r = await turnir.buy(key(veh, t, x.id)); if (!r.ok) return r; } const r = await turnir.fit(veh, { [t]: x.id }); if (r.ok) sel = null; return r; }); };
-  $('gf').onclick = () => ask(async () => { const r = await turnir.pay(FIX); if (r.ok) { fix(); toast('Машина как новая', 4); } return r; });
+  $('gf').onclick = () => ask(async () => { const r = await turnir.pay(FIX); if (r.ok) { fix(); toast('Машина как новая'); } return r; });
   // сервер прислал другой набор: вид сразу, характер машины только если он правда сменился
   let sig = ''; const sign = () => { const { veh } = ctx(); return ['tyre', 'eng', 'susp'].map(t => cur(veh, t)).join(); }, sync = () => { sig = sign(); show(); if (open) draw(); };
   turnir.onShop(() => { chip(); const { veh, car } = ctx(); if (!car) return; if (!turnir.shop && open) toggle(false); show(open && sel ? { [tab]: sel } : {}); if (sign() !== sig) { sig = sign(); changed?.car?.(car, veh); } if (open && !busy) draw(); });
   const go = d => { const l = Object.keys(VEH); pick(l[(l.indexOf(ctx().veh) + d + l.length) % l.length]); sel = null; msg = ''; draw(true); }; $('gp').onclick = () => go(-1); $('gq').onclick = () => go(1);
   const toggle = v => { if (v && !ctx().car) return; open = v; sel = null; msg = ''; show(); if (v) draw(true); gar.classList.toggle('on', v); document.body.classList.toggle('gar', v); (v ? $('gx') : bg).focus({ preventScroll: true }); };
-  bg.onclick = async () => { if (!turnir.user) await turnir.enter(); if (!turnir.user) return; if (turnir.shop) toggle(true); else toast('Магазин сейчас недоступен, попробуйте позже', 5); }; $('gx').onclick = () => toggle(false);
+  bg.onclick = async () => { if (!turnir.user) await turnir.enter(); if (!turnir.user) return; if (turnir.shop) toggle(true); else toast('Магазин пока недоступен'); }; $('gx').onclick = () => toggle(false);
   addEventListener('keydown', e => { if (e.code === 'Escape' && open) { toggle(false); e.stopImmediatePropagation(); } });
   chip(); const tgt = new THREE.Vector3();
   return { word, cfg, grip, show, sync, get open() { return open; },
