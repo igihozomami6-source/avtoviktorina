@@ -1,7 +1,7 @@
 // Рельеф, дороги, реки и поверхности. Чистый JS без графики: им пользуются и физика, и рендер.
-import { buildKili, zoneAt, elbRiver } from './kili_land.js?v=69';
-import { ringLoop, coast } from './ring_land.js?v=69';
-import { arhLoop, arhWet } from './arh_land.js?v=69';
+import { buildKili, zoneAt, elbRiver } from './kili_land.js?v=70';
+import { ringLoop, coast } from './ring_land.js?v=70';
+import { arhLoop, arhWet } from './arh_land.js?v=70';
 export let N = 1025, CELL = 0.6, SIZE = (N - 1) * CELL, HALF = SIZE / 2;
 export const DN = 4096, DW = 614.4, DC = DW / DN;            // карта колеи: 15 см на ячейку
 export const DMAX = 0.62, DZERO = 0.12;            // глубина = v/255*DMAX - DZERO
@@ -9,9 +9,16 @@ export const WATER = 0;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t;
 export const smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 export function hash(x, y) { let h = (x * 374761393 + y * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+// то же, что четыре вызова hash по углам клетки, без лишних умножений: числа совпадают до бита
+const P = Math.imul;
 export function noise(x, y) {
   const xi = Math.floor(x), yi = Math.floor(y); let u = x - xi, v = y - yi; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
-  return lerp(lerp(hash(xi, yi), hash(xi + 1, yi), u), lerp(hash(xi, yi + 1), hash(xi + 1, yi + 1), u), v);
+  const a = P(xi, 374761393), b = P(yi, 668265263), a1 = (a + 374761393) | 0, b1 = (b + 668265263) | 0;
+  let h = (a + b) | 0; h = P(h ^ (h >>> 13), 1274126177); const h00 = ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  h = (a1 + b) | 0; h = P(h ^ (h >>> 13), 1274126177); const h10 = ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  h = (a + b1) | 0; h = P(h ^ (h >>> 13), 1274126177); const h01 = ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  h = (a1 + b1) | 0; h = P(h ^ (h >>> 13), 1274126177); const h11 = ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  const p = h00 + (h10 - h00) * u; return p + (h01 + (h11 - h01) * u - p) * v;
 }
 export function fbm(x, y, o = 4) { let a = .5, s = 0, t = 0; for (let i = 0; i < o; i++) { s += a * noise(x, y); t += a; a *= .5; x = x * 2.03 + 17.1; y = y * 2.03 + 9.7; } return s / t; }
 // Трассы. Первая - лесное кольцо, вторая проходит через деревню

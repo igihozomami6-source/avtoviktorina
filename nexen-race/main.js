@@ -1,25 +1,25 @@
 import * as THREE from './lib/three.module.js';
-import { ADV } from './adv.js?v=69';
-import { buildTerrain, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=69';
-import { ZH } from './kili_land.js?v=69';
-import { Car, CFGS } from './physics.js?v=69';
-import { buildTrail } from './logs.js?v=69';
-import { buildWinter } from './winter.js?v=69';
-import { buildRepair, createWheels, dent, undent } from './damage.js?v=69';
-import { makeFire } from './fire.js?v=69';
-import { makeWinch } from './winch.js?v=69';
-import { makeWipers } from './wipers.js?v=69';
-import { createBreaks } from './breakoff.js?v=69';
-import { carU, LOW, setWinter } from './carmodel.js?v=69';
-import { VEH } from './vehicles.js?v=69';
-import { buildWorld, U, camp } from './world.js?v=69';
-import { Post } from './post.js?v=69';
-import { createAudio } from './sound.js?v=69';
-import { createGarage } from './garage.js?v=69';
-import { turnir } from './turnir/turnir.js?v=69';
-import { createCargo } from './cargo.js?v=69';
-import { createDrift } from './drift.js?v=69';
-import { createGhost } from './ghost.js?v=69';
+import { ADV } from './adv.js?v=70';
+import { buildTerrain, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=70';
+import { ZH } from './kili_land.js?v=70';
+import { Car, CFGS } from './physics.js?v=70';
+import { buildTrail } from './logs.js?v=70';
+import { buildWinter } from './winter.js?v=70';
+import { buildRepair, createWheels, dent, undent } from './damage.js?v=70';
+import { makeFire } from './fire.js?v=70';
+import { makeWinch } from './winch.js?v=70';
+import { makeWipers } from './wipers.js?v=70';
+import { createBreaks } from './breakoff.js?v=70';
+import { carU, LOW, setWinter } from './carmodel.js?v=70';
+import { VEH } from './vehicles.js?v=70';
+import { buildWorld, early, U, camp } from './world.js?v=70';
+import { Post } from './post.js?v=70';
+import { createAudio } from './sound.js?v=70';
+import { createGarage } from './garage.js?v=70';
+import { turnir } from './turnir/turnir.js?v=70';
+import { createCargo } from './cargo.js?v=70';
+import { createDrift } from './drift.js?v=70';
+import { createGhost } from './ghost.js?v=70';
 const $ = i => document.getElementById(i), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('nexen.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('nexen.' + k, JSON.stringify(v)); } catch { } } };
 const touch = matchMedia('(pointer:coarse)').matches && !matchMedia('(pointer:fine)').matches;
@@ -51,7 +51,10 @@ function setTime(k) { const p = preset = TIMES[k]; store.set('time', k); if (!en
   scene.environment = envs[k]; scene.environmentIntensity = p.env / Math.max(.05, { day: 1, dusk: .55, night: .16 }[k]) * 1; scene.fog.color.set(p.fog); scene.fog.density = p.den * (MAP.city ? .6 : 1); scene.background = new THREE.Color(p.fog); sky.material.uniforms.a.value.set(p.sky[0]); sky.material.uniforms.b.value.set(p.sky[1]); sky.material.uniforms.c.value.set(p.fog);
   sun.color.set(p.sun); sun.intensity = p.si; hemi.color.set(p.hs); hemi.groundColor.set(p.hg); hemi.intensity = p.hi; coneK = { day: .05, dusk: .1, night: .13 }[k]; post.fin.uniforms.uE.value = p.exp; post.fin.uniforms.uSat.value = p.sat; world.lit.v = p.lit; world.rain.material.uniforms.uC.value.set(p.sun).multiplyScalar(p.lit * .8 + .1); if (MAP.kili) { if (!MAP.ring) { U.uRain.value = 0; carU.uWet.value = 0; } coneK *= k === 'night' ? .7 : k === 'dusk' ? .3 : 0; } for (const s of [spot, spot2]) { s.shadow.intensity = k === 'day' ? 0 : 1; s.shadow.autoUpdate = false; s.shadow.needsUpdate = true; } night = k !== 'day'; lampLight(); $('btime').textContent = p.n; }
 let sky;
+// видеокарта собирает все шейдеры разом и в стороне, первый кадр их уже не ждёт
+async function warm() { try { const old = renderer.getRenderTarget(); renderer.setRenderTarget(post.main); const p = renderer.getContext().getExtension('KHR_parallel_shader_compile') ? renderer.compileAsync(scene, cam) : renderer.compile(scene, cam); renderer.setRenderTarget(old); await Promise.race([p, new Promise(r => setTimeout(r, 6000))]); } catch { /* соберутся в первом кадре */ } }
 async function init() {
+  early();
   await Promise.race([Promise.all(['ОГАЗ', 'nexen29'].map(x => document.fonts.load('700 100px Oswald', x))), new Promise(r => setTimeout(r, 4000))]).catch(() => 0); // шрифт нужен для надписей на крышах
   const cv = $('c'); renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance', stencil: false }); renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.info.autoReset = false;
   scene = new THREE.Scene(); scene.fog = new THREE.FogExp2('#889', .012); cam = new THREE.PerspectiveCamera(52, 1, MAP.kili ? .16 : .12, MAP.kili ? 7000 : 420);
@@ -68,7 +71,7 @@ async function init() {
   winchLine = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, 1, 6), new THREE.MeshStandardMaterial({ color: '#cfd2d4', metalness: .6, roughness: .4 })); winchLine.visible = false; winchLine.frustumCulled = false; scene.add(winchLine);
   beam = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, 26, 20, 1, true).translate(0, 13, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uT: U.uT }, vertexShader: 'varying float t;varying vec3 n,v;void main(){t=uv.y;vec4 m=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-m.xyz;gl_Position=projectionMatrix*m;}', fragmentShader: 'varying float t;varying vec3 n,v;uniform float uT;void main(){float f=pow(abs(dot(normalize(n),normalize(v))),2.);gl_FragColor=vec4(vec3(1.,.55,.12)*.4*f*(1.-t)*(.85+.15*sin(uT*3.)),1.);}' })); beam.renderOrder = 4; scene.add(beam);
   await say('Прогреваю двигатель', 88); audio.prep(veh);
-  ghost = createGhost({ store, scene, T, mission, ctx: () => ({ car, veh }), changed: () => ghostNote() }); ghostBtn(); syncCar(1); frame(1 / 60, true); await say('Готово', 100); $('load').classList.add('off'); $('menu').classList.add('on'); document.body.classList.add('ready'); window.__ready = true;
+  ghost = createGhost({ store, scene, T, mission, ctx: () => ({ car, veh }), changed: () => ghostNote() }); ghostBtn(); syncCar(1); await warm(); frame(1 / 60, true); await say('Готово', 100); $('load').classList.add('off'); $('menu').classList.add('on'); document.body.classList.add('ready'); window.__ready = true;
   const h = window.claude?.hot; h?.snapshot?.(() => ({ p: car.p, yaw: yawOf(), i: mission.i, t: mission.t, on: mission.on, play: playing, mud: carU.uMud.value })); const st = d => { if (d?.play) { car.reset(d.p[0], d.p[2], d.yaw); mission.i = d.i; mission.t = d.t; mission.on = d.on; carU.uMud.value = d.mud; start(); } }; h?.ready ? h.ready(st) : st(h?.data);
   if (!window.__test) requestAnimationFrame(loop);
 }
