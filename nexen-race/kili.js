@@ -1,18 +1,18 @@
 // «Килиманджаро»: деревья поясов, ворота парка, хижины, указатели, ледники, море облаков, знак на вершине и погода по высоте.
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { N, CELL, HALF, SIZE, FORD, MAP, groundH, noise, fbm, smooth, rimAt } from './terrain.js?v=87';
-import { CLOUD, ZH } from './kili_land.js?v=87';
-import { kosPlan, buildKos, kosTrees, gumKinds, KOS_KEY } from './kosciuszko.js?v=87';
-import { vinPlan, buildVin, VIN_KEY } from './vinson.js?v=87';
-import { evePlan, buildEve, eveTrees, EVE_KEY } from './everest.js?v=87';
-import { denPlan, buildDen, denTrees, DEN_KEY } from './denali.js?v=87';
-import { ringPlan, buildRing, ringTrees } from './ring.js?v=87';
-import { arhPlan, buildArh, arhTrees } from './arh.js?v=87';
-import { createFences } from './fences.js?v=87';
-import { summitFlags } from './flags.js?v=87';
-import { elbPlan, buildElb } from './elbrus.js?v=87';
-import { acoPlan, buildAco, ACO_KEY } from './aconcagua.js?v=87';
+import { N, CELL, HALF, SIZE, FORD, MAP, groundH, noise, fbm, smooth, rimAt } from './terrain.js?v=88';
+import { CLOUD, ZH } from './kili_land.js?v=88';
+import { kosPlan, buildKos, kosTrees, gumKinds, KOS_KEY } from './kosciuszko.js?v=88';
+import { vinPlan, buildVin, VIN_KEY } from './vinson.js?v=88';
+import { evePlan, buildEve, eveTrees, EVE_KEY } from './everest.js?v=88';
+import { denPlan, buildDen, denTrees, DEN_KEY } from './denali.js?v=88';
+import { ringPlan, buildRing, ringTrees } from './ring.js?v=88';
+import { arhPlan, buildArh, arhTrees } from './arh.js?v=88';
+import { createFences } from './fences.js?v=88';
+import { summitFlags } from './flags.js?v=88';
+import { elbPlan, buildElb } from './elbrus.js?v=88';
+import { acoPlan, buildAco, ACO_KEY } from './aconcagua.js?v=88';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
 let plan;
 // место у дороги: доля пути, отступ вбок (плюс - слева), разворот лицом к дороге

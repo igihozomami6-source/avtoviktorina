@@ -1,18 +1,18 @@
 // Картинка мира: земля с настоящей колеёй, лес, папоротник, река, мост, дождь.
-import { buildTrees } from './trees.js?v=87';
+import { buildTrees } from './trees.js?v=88';
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { createWater } from './water.js?v=87';
-import { N, CELL, HALF, SIZE, DN, DC, DW, DMAX, DZERO, BRIDGE, FORD, WATER, groundH, riverX, riverW, noise, fbm, hash, smooth, MAP, camp, openAt } from './terrain.js?v=87';
-import { layout, buildVillage } from './village.js?v=87';
-import { cityLayout, buildCity } from './city.js?v=87';
-import { buildLife, loadHerds } from './life.js?v=87';
-import { zoneAt, ZH } from './kili_land.js?v=87';
-import { Q as QL, SOFT, chunks as liteChunks, bake } from './lite.js?v=87';
-import { stoneGeo, stoneMat, LODS, rockPool } from './stone.js?v=87';
-import { ringUnder } from './ring.js?v=87';
-import { arhUnder, FIELD_GLSL, WATER_GLSL } from './arh.js?v=87';
-import { buildKiliWorld, kiliKinds, kiliTrees } from './kili.js?v=87';
+import { createWater } from './water.js?v=88';
+import { N, CELL, HALF, SIZE, DN, DC, DW, DMAX, DZERO, BRIDGE, FORD, WATER, groundH, riverX, riverW, noise, fbm, hash, smooth, MAP, camp, openAt } from './terrain.js?v=88';
+import { layout, buildVillage } from './village.js?v=88';
+import { cityLayout, buildCity } from './city.js?v=88';
+import { buildLife, loadHerds } from './life.js?v=88';
+import { zoneAt, ZH } from './kili_land.js?v=88';
+import { Q as QL, SOFT, chunks as liteChunks, bake } from './lite.js?v=88';
+import { stoneGeo, stoneMat, LODS, rockPool } from './stone.js?v=88';
+import { ringUnder } from './ring.js?v=88';
+import { arhUnder, FIELD_GLSL, WATER_GLSL } from './arh.js?v=88';
+import { buildKiliWorld, kiliKinds, kiliTrees } from './kili.js?v=88';
 export { camp };
 export const U = { uT: { value: 0 }, uCar: { value: new THREE.Vector3() }, uRain: { value: 1 }, uFogTop: { value: new THREE.Color() }, uFogK: { value: .05 } };
 // --- туман: гуще в низинах
@@ -26,11 +26,11 @@ float od=fogDensity*d*(.45+1.1*a*t);od*=smoothstep(0.,28.,d);float f=1.-exp(-od)
 liteChunks();
 const flat = QL.lite ? (() => { const t = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t; })() : null;
 const L = new THREE.TextureLoader();
-export const load = (u, srgb) => flat && /_n\.jpg$/.test(u) ? Promise.resolve(flat.clone()) : L.loadAsync(new URL('tex/' + u + '?v=87', document.baseURI).href).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = QL.lite ? 1 : 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; });
+export const load = (u, srgb) => flat && /_n\.jpg$/.test(u) ? Promise.resolve(flat.clone()) : L.loadAsync(new URL('tex/' + u + '?v=88', document.baseURI).href).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = QL.lite ? 1 : 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; });
 async function texArray(names) {
   if (flat && names[0].endsWith('_n.jpg')) { const t = new THREE.DataArrayTexture(new Uint8Array(names.length * 4).fill(128), 1, 1, names.length); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t; }
   const S = QL.lite ? 512 : 1024, data = new Uint8Array(S * S * 4 * names.length), c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d', { willReadFrequently: true });
-  const im = await Promise.all(names.map(n => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.crossOrigin = 'anonymous'; i.src = 'tex/' + n + '?v=87'; })));
+  const im = await Promise.all(names.map(n => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.crossOrigin = 'anonymous'; i.src = 'tex/' + n + '?v=88'; })));
   im.forEach((i, k) => { g.drawImage(i, 0, 0, S, S); data.set(g.getImageData(0, 0, S, S).data, k * S * S * 4); });
   const t = new THREE.DataArrayTexture(data, S, S, names.length); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = QL.lite ? 1 : 8; t.needsUpdate = true; return t;
 }
@@ -213,7 +213,7 @@ export async function buildWorld(T, scene, renderer, Q) {
   addUnder(cards(4, 1.25, 1.35, .3), foliage(shrub, { low: 1, far: 62, r: .5 }), { bush: 1.35, ...place(3, 5, 62, (x, z, r) => { const rd = RDat(x, z); return !CITY && rd > 3.6 && !(lay && openAt(x, z) > .3 && (r > .1 || rd < 7 || inYard(x, z, 0))) && r < (rd < 9 ? .55 : .26) && Math.abs(x - riverX(z)) - riverW(z) > 2 ? .7 + r * 1.5 : 0; }), cap: 1300, shadow: 160, tint: ['#e6e6cc', '#c9a25e'] });
   }
   const CS = 8, mt = new THREE.Matrix4(), c1 = new THREE.Color(), c2 = new THREE.Color();
-  const cellOf = (u, i, j) => { const k = i * 10000 + j; let c = u.cache.get(k); if (c) return c; const M = [], C = []; c1.set(u.tint[0]); c2.set(u.tint[1]); for (let q = 0; q < u.per; q++) { const h1 = hash(i * 131 + q * 7 + u.sd, j * 17 + q), h2 = hash(i + q * 31, j * 71 + u.sd * 5 + q * 3), h3 = hash(i * 3 + q * 13, j * 7 + u.sd * 11), x = (i + h1) * CS, z = (j + h2) * CS; if (Math.max(Math.abs(x), Math.abs(z)) > HALF - 4) continue; const s = u.f(x, z, h3); if (!s) continue; const y = groundH(T, x, z); O.position.set(x, y, z); const e = .5; O.rotation.set((groundH(T, x, z + e) - y) * -.9, h1 * 50, (groundH(T, x + e, z) - y) * .9); O.scale.setScalar(s); O.updateMatrix(); M.push(...O.matrix.elements); const oc = T.M[(Math.round((z + HALF) / CELL) * N + Math.round((x + HALF) / CELL)) * 4 + 2] / 255, b = (.7 + .45 * hash(q + i, j * 5)) * (1 - .42 * oc), kk = hash(i * 7 + q, j + 3) ** 2; C.push((c1.r + (c2.r - c1.r) * kk) * b, (c1.g + (c2.g - c1.g) * kk) * b, (c1.b + (c2.b - c1.b) * kk) * b); } c = { M: new Float32Array(M), C: new Float32Array(C), n: C.length / 3 }; if (u.gone?.has(k)) for (const q of u.gone.get(k)) c.M.fill(0, q * 16, q * 16 + 16); u.cache.set(k, c); return c; };
+  const cellOf = (u, i, j) => { const k = i * 10000 + j; let c = u.cache.get(k); if (c) return c; const M = u.sm ??= new Float32Array(u.per * 16), C = u.sc ??= new Float32Array(u.per * 3); let nq = 0; c1.set(u.tint[0]); c2.set(u.tint[1]); for (let q = 0; q < u.per; q++) { const h1 = hash(i * 131 + q * 7 + u.sd, j * 17 + q), h2 = hash(i + q * 31, j * 71 + u.sd * 5 + q * 3), h3 = hash(i * 3 + q * 13, j * 7 + u.sd * 11), x = (i + h1) * CS, z = (j + h2) * CS; if (Math.max(Math.abs(x), Math.abs(z)) > HALF - 4) continue; const s = u.f(x, z, h3); if (!s) continue; const y = groundH(T, x, z); O.position.set(x, y, z); const e = .5; O.rotation.set((groundH(T, x, z + e) - y) * -.9, h1 * 50, (groundH(T, x + e, z) - y) * .9); O.scale.setScalar(s); O.updateMatrix(); M.set(O.matrix.elements, nq * 16); const oc = T.M[(Math.round((z + HALF) / CELL) * N + Math.round((x + HALF) / CELL)) * 4 + 2] / 255, b = (.7 + .45 * hash(q + i, j * 5)) * (1 - .42 * oc), kk = hash(i * 7 + q, j + 3) ** 2; C[nq * 3] = (c1.r + (c2.r - c1.r) * kk) * b; C[nq * 3 + 1] = (c1.g + (c2.g - c1.g) * kk) * b; C[nq * 3 + 2] = (c1.b + (c2.b - c1.b) * kk) * b; nq++; } c = { M: M.slice(0, nq * 16), C: C.slice(0, nq * 3), n: nq }; if (u.gone?.has(k)) for (const q of u.gone.get(k)) c.M.fill(0, q * 16, q * 16 + 16); u.cache.set(k, c); return c; };
   // трава сажается заранее и понемногу: пояс вокруг видимого круга готовится до того, как машина туда приедет
   const ringOf = u => { if (u.ring) return u.ring; const r = Math.ceil(u.far / CS), q = []; for (let a = -r - 2; a <= r + 2; a++) for (let b = -r - 2; b <= r + 2; b++) { const d = Math.hypot(a, b); if (d <= r + 1.95) q.push([d, a, b]); } q.sort((a, b) => a[0] - b[0]); u.near = q.filter(c => c[0] <= r + .5); u.r = r; return u.ring = q; };
   const aim = (u, i, j) => { u.ti = i; u.tj = j; u.at = 0; if (u.cache.size > u.ring.length * 1.7) for (const k of u.cache.keys()) { const a = Math.round(k / 10000), b = k - a * 10000; if (Math.hypot(a - i, b - j) > u.r + 4) u.cache.delete(k); } };

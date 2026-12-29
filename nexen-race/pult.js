@@ -1,7 +1,7 @@
 // Панели и рули четырёх машин по фотографиям настоящих салонов. K: инструменты из salon.js.
 // Координаты лицевой стороны: u вправо, v вверх, w к водителю; поперёк машины u = -x.
 import * as THREE from './lib/three.module.js';
-import { rp } from './shell.js?v=87';
+import { rp } from './shell.js?v=88';
 const PI = Math.PI, H = PI / 2, sm = t => t * t * (3 - 2 * t), SANS = 'Arial,"Helvetica Neue",sans-serif', OSW = 'Oswald,"Arial Narrow",Arial,sans-serif';
 const ang = (r, a) => [Math.cos(a) * r, Math.sin(a) * r];
 // выпуклая накладка по контуру: край опущен, середина приподнята на h

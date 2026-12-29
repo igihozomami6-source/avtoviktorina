@@ -1,6 +1,6 @@
 // «Архангельск»: рельеф городского круга. Соломбала, мост через Кузнечиху, набережная, пляж, железнодорожный мост, поля левого берега и обратно через ремонт дороги, Мхи и карьер.
 // План взят со спутникового снимка: очертания берегов и порядок мест настоящие, расстояния сжаты примерно вшестеро.
-import { N, CELL, HALF, SIZE, DN, DC, DMAX, DZERO, FORD, BRIDGE, MAP, noise, fbm, smooth, stamp, spline } from './terrain.js?v=87';
+import { N, CELL, HALF, SIZE, DN, DC, DMAX, DZERO, FORD, BRIDGE, MAP, noise, fbm, smooth, stamp, spline } from './terrain.js?v=88';
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t;
 // точка: x, z, высота, покрытие до следующей точки, пояс (0 песок, 1 луг, 2 лес)
 // покрытие: 0 грунт, 1 грязь, 3 камни, 7 разбитый асфальт на ремонте, 9 асфальт, 10 песок
@@ -66,7 +66,7 @@ const WX = [ // номер точки, дымка, цвет дымки, верх
 export const BASES = [{ id: 'gaz', x: 374, z: -440, yaw: -Math.PI / 2, w: 46, d: 20, l: 15, yard: 27, D: 40, way: [[-31, 7], [19, 6]], line: 88.66, start: [-31, -7], cars: ['sobol', 'gazel'], name: 'Дилерский центр ГАЗ' }, { id: 'nex', b: 1, q: 1.55, s: 1, w: 27, d: 12, l: 4, yard: 22, way: [[0, 8.5]], line: 2.35, start: [6, 11.5], cars: ['niva', 'vesta'], name: 'Шинный центр' }];
 // на площадке: u вдоль фасада, v от фасада к дороге
 export const baseUV = (b, x, z) => { const c = Math.cos(b.yaw), s = Math.sin(b.yaw), dx = x - b.x, dz = z - b.z; return [dx * c - dz * s, dx * s + dz * c]; }, baseXZ = (b, u, v) => { const c = Math.cos(b.yaw), s = Math.sin(b.yaw); return [b.x + u * c + v * s, b.z - u * s + v * c]; };
-export const onBase = (T, x, z, m = 0) => T.bases.some(b => { const [u, v] = baseUV(b, x, z); return u < b.w / 2 + 3 + m && u > -b.w / 2 - 3 - b.l - m && v > -b.d - 2 - m && v < b.yard + 10; });
+export const onBase = (T, x, z, m = 0) => { for (const b of T.bases) { const c = Math.cos(b.yaw), s = Math.sin(b.yaw), dx = x - b.x, dz = z - b.z, u = dx * c - dz * s, v = dx * s + dz * c; if (u < b.w / 2 + 3 + m && u > -b.w / 2 - 3 - b.l - m && v > -b.d - 2 - m && v < b.yard + 10) return true; } return false; };
 // отметки: номер точки, имя, для кого (нет: для всех, иначе база), 1: на второй ветке
 const MARKS = [[6.4, 'Соломбальский мост'], [11.5, 'Набережная'], [15.4, 'Городской пляж'], [20.4, 'Речной вокзал'], [27.2, 'Железнодорожный мост'], [32.5, 'Развилка'], [39, 'Заливные луга'], [46.8, 'Железнодорожный переезд'], [54, 'Обратно через Двину'], [115.6, 'Соломбала'], [60, 'Улица Урицкого'], [69.2, 'Эстакада, ремонт', 'gaz'], [79.6, 'Кольцо Холмогоры', 'gaz'], [103.4, 'Проезд Сибиряковцев', 'gaz'], [4.3, 'Улица Тимме', 'nex', 1], [10, 'Улица Гагарина', 'nex', 1]];
 export const DROP = 43.75; // уступ в полях левого берега
