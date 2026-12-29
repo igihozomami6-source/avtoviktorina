@@ -356,7 +356,7 @@ function handle(string $a, array $in, string $ip): array {
             return ['user' => $u ? user_out($u) : null, 'shop' => $u ? shop((int)$u['id']) : null];
 
         case 'register':
-            limit('reg', $ip, 60, 3600); // за одним адресом мобильного оператора сидит много людей
+            limit('reg', $ip, 300, 3600); // за одним адресом мобильного оператора сидит много людей
             $phone = phone_norm(str($in, 'phone'));
             $pass = pass_ok(str($in, 'pass'));
             if (($in['consent'] ?? false) !== true) throw new Fail('Без согласия на обработку данных зарегистрировать нельзя', 'consent');
