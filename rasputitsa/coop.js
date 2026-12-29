@@ -1,12 +1,12 @@
 // Игра вдвоём по ссылке: машина друга на той же трассе, столкновения машин, общие колеи и поваленные деревья.
 // Каждый считает свою машину сам, машина друга досчитывается вперёд на время задержки, удар делится между обеими по массам.
 import * as THREE from './lib/three.module.js';
-import { connect } from './net.js?v=63';
-import { MAPS, MAP, heightAt, deformAt, surfaceAt, stamp } from './terrain.js?v=63';
-import { CFGS } from './physics.js?v=63';
-import { VEH } from './vehicles.js?v=63';
-import { carU } from './carmodel.js?v=63';
-import { dent, undent, createWheels } from './damage.js?v=63';
+import { connect } from './net.js?v=64';
+import { MAPS, MAP, heightAt, deformAt, surfaceAt, stamp } from './terrain.js?v=64';
+import { CFGS } from './physics.js?v=64';
+import { VEH } from './vehicles.js?v=64';
+import { carU } from './carmodel.js?v=64';
+import { dent, undent, createWheels } from './damage.js?v=64';
 const HOME = 'https://igihozomami6-source.github.io/avtoviktorina/rasputitsa/', DT = 1 / 240, $ = i => document.getElementById(i);
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mad = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const num = (x, m = 1e4) => Number.isFinite(x) ? clamp(x, -m, m) : 0, vec = (a, n, m) => Array.from({ length: n }, (_, i) => num(a?.[i], m)), rd = (x, k = 1000) => Math.round(x * k) / k;
@@ -35,7 +35,7 @@ export function touch(A, B) {
 export function createCoop(X) {
   const { store, scene, T, ctx, garage, toast, audio, mission, world, spawn, begin } = X, me = ses.get('id') || (() => { const v = Math.random().toString(36).slice(2, 12); ses.set('id', v); return v; })();
   let room = parse(), net = null, F = null, joined = false, seen = false, busy = false; const LOG = [];
-  const chose = () => ses.get('mapAt.' + room.code) || 0, idx = MAPS.indexOf(MAP), link = () => `${/github\.io$|^localhost$|^127\./.test(location.hostname) ? location.origin + location.pathname : HOME}#igra=${room.code}.${idx}`;
+  const chose = () => ses.get('mapAt.' + room.code) || 0, idx = MAPS.indexOf(MAP), link = () => `${/github\.io$|(^|\.)igraii\.ru$|^localhost$|^127\./.test(location.hostname) ? location.origin + location.pathname : HOME}#igra=${room.code}.${idx}`;
   const info = () => { const { veh, car, winter } = ctx(), f = garage.state.fit[veh] || {}; return { map: idx, at: moving ? oldAt : chose(), veh, fit: { paint: f.paint, tyre: f.tyre, rim: f.rim }, L: rd(car?.C.L ?? 0), win: !!winter, name: garage.state.name || '', on: joined && X.started(), bits: lost() }; };
   // отлетевшие детали: список приходит от друга, новые отрываются на глазах, после ремонта всё возвращается
   const lost = () => { const { model } = ctx(); return model && X.bits ? X.bits.ids(model) : []; }, okIds = a => Array.isArray(a) ? a.filter(x => typeof x === 'string' && /^[cdeglmstw]-?\d{0,2}$/.test(x)).slice(0, 60) : [];
@@ -147,7 +147,7 @@ export function createCoop(X) {
     start() { if (joined || !room) { joined = !!room; return; } joined = true; net?.hi(); if (F?.live && F.on) return this.hop(); if (F && me > net.peer && far() < 12) { const L = T.roads[0].p; let k = MAP.start; while (L[k + 1] && Math.hypot(L[k][0] - L[MAP.start][0], L[k][1] - L[MAP.start][1]) < 13) k++; spawn(k); } },
     hop() { if (ask) { agree(); return; } if (!F?.live || !F.on) { toast(room ? 'Друг ещё не выехал' : 'Сначала позовите друга: меню, «Позвать друга»'); return; } const L = T.roads[0].p; let b = 0, d = 1e9; L.forEach((p, i) => { const e = (p[0] - F.p[0]) ** 2 + (p[1] - F.p[2]) ** 2; if (e < d) { d = e; b = i; } }); X.hopped({ i: clamp(F.mi, 0, mission.pts.length - 1), t: F.mt, win: F.win }); spawn(this.free(b)); toast('Вы рядом с другом'); },
     pick(m) { if (!room) return false; const at = Math.max(Date.now(), chose() + 1); net?.send({ t: 'map', map: m, at }); go(m, at, 'Меняю трассу для обоих'); return true; },
-    async invite() { if (!/github\.io$|^localhost$|^127\./.test(location.hostname)) { window.open(HOME, '_blank'); return; } if (!room) { const A = 'abcdefghijkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(12)); room = { code: [...r].map(x => A[x % 32]).join(''), map: idx }; ses.set('mapAt.' + room.code, Date.now()); put(room.code, idx); joined = X.started(); open(); }
+    async invite() { if (!/github\.io$|(^|\.)igraii\.ru$|^localhost$|^127\./.test(location.hostname)) { window.open(HOME, '_blank'); return; } if (!room) { const A = 'abcdefghijkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(12)); room = { code: [...r].map(x => A[x % 32]).join(''), map: idx }; ses.set('mapAt.' + room.code, Date.now()); put(room.code, idx); joined = X.started(); open(); }
       draw(); const u = link(); if (X.touch && navigator.share) { try { await navigator.share({ title: 'До вершины 4×4', text: `Поехали вместе: ${MAP.n}`, url: u }); return; } catch (e) { if (e.name === 'AbortError') return; } } let ok = false; try { await navigator.clipboard.writeText(u); ok = true; } catch { const l = $('colink'); l.focus(); l.select(); try { ok = document.execCommand('copy'); } catch { } } O.copied = ok ? performance.now() : 0; draw(); },
     quit() { net?.close(); net = null; gone(); room = null; joined = seen = busy = false; put(''); draw(); }
   };
