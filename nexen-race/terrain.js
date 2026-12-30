@@ -1,7 +1,7 @@
 // Рельеф, дороги, реки и поверхности. Чистый JS без графики: им пользуются и физика, и рендер.
-import { buildKili, zoneAt, elbRiver } from './kili_land.js?v=91';
-import { ringLoop, coast } from './ring_land.js?v=91';
-import { arhLoop, arhWet } from './arh_land.js?v=91';
+import { buildKili, zoneAt, elbRiver } from './kili_land.js?v=92';
+import { ringLoop, coast } from './ring_land.js?v=92';
+import { arhLoop, arhWet } from './arh_land.js?v=92';
 export let N = 1025, CELL = 0.6, SIZE = (N - 1) * CELL, HALF = SIZE / 2;
 export const DN = 4096, DW = 614.4, DC = DW / DN;            // карта колеи: 15 см на ячейку
 export const DMAX = 0.62, DZERO = 0.12;            // глубина = v/255*DMAX - DZERO
@@ -108,7 +108,7 @@ export const FORD = { x: 0, z: 0 };
 // Рельеф режем на полосы: их считают помощники в отдельных потоках (land_work.js) и главный поток, когда свободен. Итог до бита как у buildTerrain
 // Игра на сайте открыта в изолированном окне, поэтому помощник запускается через blob. aside: что собрать в главном потоке, пока помощники считают
 let crew = null; export function hire(few) { if (crew || !MAP.kili) return crew; const nw = Math.min(few ? 2 : 3, (navigator.hardwareConcurrency || 2) - 1); crew = { w: [], up: 0 };
-  try { const u = URL.createObjectURL(new Blob([`import ${JSON.stringify(new URL('./land_work.js?v=91', import.meta.url).href)};`], { type: 'text/javascript' })); for (let i = 0; i < nw; i++) { const w = new Worker(u, { type: 'module' }); w.onmessage = () => { crew.up++; crew.wake?.(); }; w.onerror = () => { w.bad = 1; crew.wake?.(); }; crew.w.push(w); w.postMessage(MAPS.indexOf(MAP)); } } catch { /* посчитает главный поток */ } return crew; }
+  try { const u = URL.createObjectURL(new Blob([`import ${JSON.stringify(new URL('./land_work.js?v=92', import.meta.url).href)};`], { type: 'text/javascript' })); for (let i = 0; i < nw; i++) { const w = new Worker(u, { type: 'module' }); w.onmessage = () => { crew.up++; crew.wake?.(); }; w.onerror = () => { w.bad = 1; crew.wake?.(); }; crew.w.push(w); w.postMessage(MAPS.indexOf(MAP)); } } catch { /* посчитает главный поток */ } return crew; }
 export async function buildTerrainFast(few, aside = []) {
   if (!MAP.kili) return buildTerrain(); const K = hire(few), q = [], NQ = 48, left = new Map(); for (let i = 0; i < NQ; i++) q.push([Math.round(i * N / NQ), Math.round((i + 1) * N / NQ)]);
   let B = null, wake = null, ahead = 2; const back = [], nap = ms => new Promise(r => { wake = r; setTimeout(r, ms); }), rest = () => new Promise(r => setTimeout(r));

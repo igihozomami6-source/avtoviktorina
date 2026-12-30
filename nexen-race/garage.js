@@ -2,11 +2,11 @@
 // Монеты, покупки и что стоит на машине хранит сервер (turnir.shop). Цены проверяет он же по файлу ceny.json:
 // меняете цену здесь, поменяйте и там (node tools не нужен, ключи «машина:часть:id», цвета «paint:id»).
 import * as THREE from './lib/three.module.js';
-import { kit, makeWheel } from './carmodel.js?v=91';
-import { VEH } from './vehicles.js?v=91';
-import * as base from './stock.js?v=91';
-import { topOf } from './physics.js?v=91';
-import { turnir } from './turnir/turnir.js?v=91';
+import { kit, makeWheel } from './carmodel.js?v=92';
+import { VEH } from './vehicles.js?v=92';
+import * as base from './stock.js?v=92';
+import { topOf } from './physics.js?v=92';
+import { turnir } from './turnir/turnir.js?v=92';
 
 const PAINT = [
   { id: 'stock', n: 'Заводской', p: 0 },
@@ -136,7 +136,7 @@ export function createGarage({ ctx, heightAt, pick, changed, cfgs, broken, fix, 
   bg.onclick = async () => { if (!turnir.user) await turnir.enter(); if (!turnir.user) return; if (turnir.shop) toggle(true); else toast('Магазин пока недоступен'); }; $('gx').onclick = () => toggle(false);
   addEventListener('keydown', e => { if (e.code === 'Escape' && open) { toggle(false); e.stopImmediatePropagation(); } });
   chip(); const tgt = new THREE.Vector3();
-  return { word, cfg, grip, show, sync, get open() { return open; },
+  return { word, cfg, grip, show, sync, drop() { sets.clear(); K0 = null; }, get open() { return open; },
     // камера гаража: для цвета вся машина, для шин и дисков переднее колесо
     cam(cam, T, view, yaw, ox, oy, zoom) { if (!open) return false; const { model } = ctx(), wide = innerWidth > innerHeight, near = tab === 'tyre' || tab === 'rim' || tab === 'susp', w = model.wheels[0], big = view.menu / 5.6;
       if (near) w.getWorldPosition(tgt); else tgt.copy(model.group.position); const a = yaw + (near ? 1.2 : .72) + ox, d = zoom * (near ? 2.5 * Math.max(1, w.position.x > .95 ? 1.45 : 1) : view.menu * (wide ? 1.02 : 1.5)), o = wide ? d * (innerHeight <= 500 ? .46 : .3) : 0;

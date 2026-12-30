@@ -1,14 +1,14 @@
 // «ГАЗель NN» бортовая, задний привод: база 3145, кузов 3,1 × 2,07 м, сзади двускатные колёса. По фото заказчика (голубая машина).
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { salon } from './salon.js?v=91';
-import { makeDriver } from './driver.js?v=91';
-import { kit, makeWheel } from './carmodel.js?v=91';
-import { tools } from './vehicles.js?v=91';
-import { detail } from './detail.js?v=91';
-import { Shell, rp, circ, ring, strip } from './shell.js?v=91';
-import { roofAd } from './ads.js?v=91';
-import { ADV } from './adv.js?v=91';
+import { salon } from './salon.js?v=92';
+import { makeDriver } from './driver.js?v=92';
+import { kit, makeWheel } from './carmodel.js?v=92';
+import { tools } from './vehicles.js?v=92';
+import { detail } from './detail.js?v=92';
+import { Shell, rp, circ, ring, strip } from './shell.js?v=92';
+import { roofAd } from './ads.js?v=92';
+import { ADV } from './adv.js?v=92';
 const PI = Math.PI, H = PI / 2, ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, cl = (x, a, b) => Math.min(b, Math.max(a, x)), P = (s, x, y, z) => [s * x, y, z];
 export const text = (K, txt, w, h, col, font, k = .5) => { const cv = document.createElement('canvas'); cv.width = 1024; cv.height = Math.round(1024 * h / w); const q = cv.getContext('2d'); q.font = font; q.textAlign = 'center'; q.textBaseline = 'middle'; const m = q.measureText(txt).width; q.translate(512, 0); q.scale(980 / m, 1); q.fillStyle = col; q.fillText(txt, 0, cv.height * .54); const x = new THREE.CanvasTexture(cv); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; return K.dirty(new THREE.MeshStandardMaterial({ map: x, transparent: true, roughness: .4, metalness: .2, polygonOffset: true, polygonOffsetFactor: -2 }), k); };
 

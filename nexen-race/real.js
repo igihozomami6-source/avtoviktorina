@@ -1,14 +1,14 @@
 // Машины по фотографиям настоящих: «Соболь» 4×4, Porsche 911 Dakar, «Урал NEXT».
-import { sheetAd } from './ads.js?v=91';
-import { detail } from './detail.js?v=91';
+import { sheetAd } from './ads.js?v=92';
+import { detail } from './detail.js?v=92';
 import * as THREE from './lib/three.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { salon } from './salon.js?v=91';
-import { makeDriver } from './driver.js?v=91';
-import { kit, makeWheel } from './carmodel.js?v=91';
-import { tools } from './vehicles.js?v=91';
-import { sheet, screen } from './parts.js?v=91';
-import { Shell, rp, circ, ring, strip } from './shell.js?v=91';
+import { salon } from './salon.js?v=92';
+import { makeDriver } from './driver.js?v=92';
+import { kit, makeWheel } from './carmodel.js?v=92';
+import { tools } from './vehicles.js?v=92';
+import { sheet, screen } from './parts.js?v=92';
+import { Shell, rp, circ, ring, strip } from './shell.js?v=92';
 const PI = Math.PI, H = PI / 2, ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, ga = (x, c, w) => Math.exp(-(((x - c) / w) ** 2)), cl = (x, a, b) => Math.min(b, Math.max(a, x));
 const P = (s, x, y, z) => [s * x, y, z];
 // общая ходовая: ось трубой, рессоры или рычаги, амортизаторы, карданы
