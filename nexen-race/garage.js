@@ -2,11 +2,11 @@
 // Монеты, покупки и что стоит на машине хранит сервер (turnir.shop). Цены проверяет он же по файлу ceny.json:
 // меняете цену здесь, поменяйте и там (node tools не нужен, ключи «машина:часть:id», цвета «paint:id»).
 import * as THREE from './lib/three.module.js';
-import { kit, makeWheel } from './carmodel.js?v=90';
-import { VEH } from './vehicles.js?v=90';
-import * as base from './stock.js?v=90';
-import { topOf } from './physics.js?v=90';
-import { turnir } from './turnir/turnir.js?v=90';
+import { kit, makeWheel } from './carmodel.js?v=91';
+import { VEH } from './vehicles.js?v=91';
+import * as base from './stock.js?v=91';
+import { topOf } from './physics.js?v=91';
+import { turnir } from './turnir/turnir.js?v=91';
 
 const PAINT = [
   { id: 'stock', n: 'Заводской', p: 0 },
@@ -56,13 +56,21 @@ const CSS = `
 #gl{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(2,1fr);gap:8px;align-content:start;min-height:60px;touch-action:pan-y;overscroll-behavior:contain}
 #gl button{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;text-align:left;min-height:58px;padding:8px 12px;border:2px solid transparent}#gl button[aria-pressed=true]{border-color:#fff}
 #gl i{grid-row:1/3;width:30px;height:30px;border-radius:50%;box-shadow:inset 0 0 0 2px #ffffff40}#gl span{font-size:18px;line-height:1.1}#gl small{font-weight:400;font-size:15px;opacity:.85}#gl .no small{color:var(--a);opacity:1}#gl span,#gl small{grid-column:2}#gl .t span,#gl .t small{grid-column:1/3}
+#gpick{display:none;align-items:center;gap:8px}#gpick button{width:44px;padding:0;font-size:20px;flex:none}#gsw{width:30px;height:30px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 2px #ffffff40}#gsw[hidden]{display:none}#gsel{flex:1;min-width:0;font:700 17px "PT Sans Narrow",sans-serif;color:#14180f;background:var(--ink);border:0;border-radius:6px;min-height:42px;padding:0 30px 0 11px;text-overflow:ellipsis;-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,#0000 50%,#14180f 50%),linear-gradient(-45deg,#0000 50%,#14180f 50%);background-size:7px 7px;background-position:right 17px center,right 10px center;background-repeat:no-repeat}#gsel:focus-visible{outline:3px solid #fff;outline-offset:2px}#gsel option{background:#232a20;color:var(--ink)}
 #gr{flex:none;min-height:44px;padding:6px 12px;font-size:16px;line-height:1.15;text-align:left;background:none;border:2px solid var(--a);color:var(--a)}#gr:hover{background:#ffb02e22}#gr[hidden]{display:none}
 #gd{flex:none;min-height:48px;font-size:17px}#gd b{display:block}#gb{background:var(--a);color:#1a1204;min-height:52px;font-size:21px}#gb:hover{background:#ffc357}#gb:disabled{background:#2c3328;color:#c9cdbf;cursor:default}
 
 #gf{min-height:46px}#gf:disabled{opacity:.55;cursor:default}#gmsg{color:var(--a)}
 @media(max-aspect-ratio:1/1){#gar{top:auto;width:auto;right:max(10px,env(safe-area-inset-right));left:max(10px,env(safe-area-inset-left));height:70%;gap:8px;padding:12px}#gl{min-height:60px}#gb{flex:none}#gar.whole #gf{display:none}#gar h2{font-size:25px}#gd{min-height:0;font-size:16px}#gl button{min-height:52px}#gs{grid-template-columns:repeat(3,1fr);gap:4px 10px;font-size:14px}#gs div{grid-template-columns:1fr;gap:3px}}
-@media(max-aspect-ratio:1/1) and (max-height:720px){#gs{display:none!important}}
-@media(max-height:500px){#gar.whole #gf{display:none}#gb,#gf{min-height:38px!important}#gar{gap:7px 10px;padding:10px;top:8px;bottom:8px;width:min(430px,52vw)}#gar.on{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto auto 1fr auto auto auto auto}#gl{grid-row:4}#gr{min-height:38px!important;font-size:14px!important;padding:3px 10px!important}#gar>*{grid-column:1/3}#gar h2{display:none}#gcar{grid-area:1/1!important;gap:2px}#gcar b{font-size:16px;line-height:1.05}#gar .gt{grid-area:1/2!important}.coin{font-size:17px}#gcar button,.gtabs button,#gx{min-height:38px}#gcar button{width:36px}#gl button{min-height:46px;padding:4px 10px}#gs{grid-template-columns:repeat(3,1fr);gap:3px 10px;font-size:14px}#gs div{grid-template-columns:56px 1fr;gap:5px}#gd{min-height:0;font-size:14px;line-height:1.2}#gd b{display:inline}#gb{min-height:42px;font-size:18px}}`;
+@media(max-height:500px){#gar.whole #gf{display:none}#gb,#gf{min-height:38px!important}#gar{gap:7px 10px;padding:10px;top:8px;bottom:8px;width:min(430px,52vw)}#gar.on{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto auto 1fr auto auto auto auto}#gl{grid-row:4}#gr{min-height:38px!important;font-size:14px!important;padding:3px 10px!important}#gar>*{grid-column:1/3}#gar h2{display:none}#gcar{grid-area:1/1!important;gap:2px}#gcar b{font-size:16px;line-height:1.05}#gar .gt{grid-area:1/2!important}.coin{font-size:17px}#gcar button,.gtabs button,#gx{min-height:38px}#gcar button{width:36px}#gl button{min-height:46px;padding:4px 10px}#gs{grid-template-columns:repeat(3,1fr);gap:3px 10px;font-size:14px}#gs div{grid-template-columns:56px 1fr;gap:5px}#gd{min-height:0;font-size:14px;line-height:1.2}#gd b{display:inline}#gb{min-height:42px;font-size:18px}}
+/* телефон: список со стрелками вместо плиток, панель по содержимому, машину видно */
+#gbtn{display:contents}
+@media(max-width:560px),(max-height:500px),(pointer:coarse) and (hover:none){#gl{display:none}#gpick{display:flex}#gar{height:auto}#gar.on{display:grid;grid-template-columns:1fr auto;grid-template-rows:none;align-content:start;gap:8px 10px;overflow:auto}#gar>*{grid-column:1/3}#gar h2{display:none}#gcar{grid-area:1/1!important;gap:2px;min-width:0}#gcar b{min-width:0;font-size:16px;line-height:1.05}#gcar button{width:34px}#gar .gt{grid-area:1/2!important;gap:8px}#gar .coin{font-size:16px}#gar .gtabs button,#gx,#gcar button{min-height:38px;font-size:16px}#gd{min-height:0;font-size:15px;line-height:1.25}#gd b{display:inline}#gd b::after{content:"."}#gar[data-tab=paint] #gs,#gar[data-tab=rim] #gs{display:none}#gbtn{display:flex;gap:8px}#gbtn button{flex:1 1 0;min-width:0;min-height:44px!important;font-size:17px;line-height:1.1;padding:4px 8px}#gar #gr{min-height:36px;font-size:15px;padding:5px 10px}}
+@media(max-aspect-ratio:1/1) and (max-width:560px){#gar{top:auto;max-height:70%;bottom:max(10px,env(safe-area-inset-bottom))}#gpick{gap:6px}#gpick button{width:38px}#gsel{font-size:16px}}
+@media(max-width:350px){#gar .gtabs button{font-size:15px}#gar .coin,#gcar b{font-size:14px}#gcar button{width:28px}#gx{padding:0 9px}}
+@media(max-height:500px){#gar{bottom:auto;max-height:calc(100% - 16px);width:min(460px,56vw)}#gcar b,#gar .coin{font-size:15px}#gar .gt{gap:6px}#gx{padding:0 10px}#gar.on{gap:5px 8px}#gar #gr{min-height:32px!important;padding:2px 10px!important;font-size:13px!important}#gsel{min-height:38px}#gpick button{min-height:38px}#gd{font-size:13px;line-height:1.2}#gbtn button{min-height:40px!important}}
+@media(max-height:340px){#gar #gs{display:none}}
+@media(max-aspect-ratio:1/1) and (max-height:620px){#gar{max-height:80%}}`;
 
 export function createGarage({ ctx, heightAt, pick, changed, cfgs, broken, fix, racing, toast }) {
   const coins = () => turnir.shop?.coins ?? 0;
@@ -91,7 +99,7 @@ export function createGarage({ ctx, heightAt, pick, changed, cfgs, broken, fix, 
   // ---------- экран
   document.head.append(el('style', { textContent: CSS }));
   const gar = el('section', { id: 'gar' }); gar.setAttribute('aria-label', 'Гараж');
-  gar.innerHTML = '<div class="gt"><h2>Гараж</h2><span class="coin" id="gc"></span><button id="gx">Готово</button></div><div id="gcar"><button id="gp" aria-label="Предыдущая машина">‹</button><b id="gn"></b><button id="gq" aria-label="Следующая машина">›</button></div><div class="gtabs" id="gtabs"></div><button id="gr" hidden></button><div id="gl"></div><div id="gs"></div><div id="gd" role="status"></div><button id="gb"></button><button id="gf"></button>';
+  gar.innerHTML = '<div class="gt"><h2>Гараж</h2><span class="coin" id="gc"></span><button id="gx">Готово</button></div><div id="gcar"><button id="gp" aria-label="Предыдущая машина">‹</button><b id="gn"></b><button id="gq" aria-label="Следующая машина">›</button></div><div class="gtabs" id="gtabs"></div><button id="gr" hidden></button><div id="gl"></div><div id="gpick"><button id="gsp" aria-label="Предыдущий вариант">‹</button><i id="gsw"></i><select id="gsel" autocomplete="off"></select><button id="gsn" aria-label="Следующий вариант">›</button></div><div id="gs"></div><div id="gd" role="status"></div><div id="gbtn"><button id="gb"></button><button id="gf"></button></div>';
   document.body.append(gar); const bg = $('bgar'); let busy = false, msg = '';
   for (const t in TABS) $('gtabs').append(el('button', { textContent: TABS[t][0], onclick: () => { tab = t; sel = null; msg = ''; show(); draw(true); } }));
   const word = n => { const a = n % 100, b = n % 10; return n + ' ' + (a > 10 && a < 15 ? 'монет' : b === 1 ? 'монета' : b > 1 && b < 5 ? 'монеты' : 'монет'); }, pct = x => (x > 1 ? '+' : '−') + Math.round(Math.abs(x - 1) * 100) + '%';
@@ -104,13 +112,20 @@ export function createGarage({ ctx, heightAt, pick, changed, cfgs, broken, fix, 
   $('gr').onclick = async () => { try { await turnir.review(); } catch (e) { console.error(e); } if (open) draw(); };
   function draw(top) { review(); const { veh } = ctx(), c = cur(veh, tab), s = sel ?? c, x = item(tab, s); chip(); $('gc').textContent = word(coins()); $('gn').textContent = VEH[veh].n;
     [...$('gtabs').children].forEach((b, i) => b.setAttribute('aria-pressed', Object.keys(TABS)[i] === tab));
-    const y = $('gl').scrollTop; $('gl').replaceChildren(...TABS[tab][1].filter(q => q.c !== VEH[veh].col || q.id === c).map(q => { const own = has(veh, tab, q), b = el('button', { className: (own ? '' : 'no ') + (tab === 'paint' ? '' : 't'), onclick: () => { sel = q.id; msg = ''; show({ [tab]: q.id }); draw(); } }); b.dataset.id = q.id; if (tab === 'paint') { const i = el('i'); i.style.background = q.m > .4 ? `linear-gradient(135deg,#fff8,${q.c} 45%,#0006),${q.c}` : q.c || VEH[veh].col; b.append(i); } b.append(el('span', { textContent: q.n + (tab === 'eng' ? `, ${power(veh, q.id)} л.с.` : '') }), el('small', { textContent: q.id === c ? 'Стоит' : own ? 'Есть' : word(q.p) })); b.setAttribute('aria-pressed', q.id === s); return b; })); $('gl').scrollTop = top ? 0 : y;
+    const y = $('gl').scrollTop; $('gl').replaceChildren(...listOf(veh, c).map(q => { const own = has(veh, tab, q), b = el('button', { className: (own ? '' : 'no ') + (tab === 'paint' ? '' : 't'), onclick: () => choose(q.id) }); b.dataset.id = q.id; if (tab === 'paint') { const i = el('i'); i.style.background = swatch(q, veh); b.append(i); } b.append(el('span', { textContent: q.n + (tab === 'eng' ? `, ${power(veh, q.id)} л.с.` : '') }), el('small', { textContent: q.id === c ? 'Стоит' : own ? 'Есть' : word(q.p) })); b.setAttribute('aria-pressed', q.id === s); return b; })); $('gl').scrollTop = top ? 0 : y;
+    gar.dataset.tab = tab; pickList(veh, c, s, x);
     const A = stats(veh), B = stats(veh, { [tab]: s }), q = v => Math.min(1, Math.max(.04, v)) * 100; $('gs').replaceChildren(...A.map(([n, a], i) => { const b = B[i][1], bar = el('i'), seg = (l, r, c) => { const e = el('b'); e.style.cssText = `left:${l}%;width:${r - l}%;background:${c}`; bar.append(e); }, lo = Math.min(q(a), q(b)), hi = Math.max(q(a), q(b)); seg(0, lo, '#f1efe8'); if (hi - lo > .4) seg(lo, hi, b > a ? '#8fd18a' : '#ff6a3d'); return el('div', {}, el('span', { textContent: n }), bar); }));
     const own = has(veh, tab, x), e = effect(x); $('gd').replaceChildren(...(msg ? [el('b', { id: 'gmsg', textContent: msg })] : []), el('b', { textContent: x.d || x.n }), ' ' + (e || (tab === 'paint' ? (x.p ? 'Цвет открывается сразу для всех машин' : 'Бесплатно') : tab === 'rim' ? 'Меняет только вид' : '')) + (racing() && ['tyre', 'eng', 'susp'].includes(tab) && s !== c ? '. Заезд начнётся заново' : ''));
     const b = $('gb'), miss = x.p - coins(); b.disabled = busy || s === c || (!own && miss > 0); b.textContent = s === c ? 'Уже стоит' : own ? 'Поставить' : miss > 0 ? 'Не хватает: ' + word(miss) : 'Купить за ' + word(x.p);
     const f = $('gf'), bad = broken(); gar.classList.toggle('whole', !bad); f.disabled = busy || !bad || coins() < FIX; f.textContent = bad ? coins() < FIX ? `Ремонт стоит ${word(FIX)}` : `Полный ремонт за ${word(FIX)}` : 'Машина целая, ремонт не нужен'; }
   // пока ждём сервер, кнопки выключены: оплату он не повторяет
   const ask = async f => { if (busy) return; busy = true; msg = ''; draw(); let r; try { r = await f(); } catch (e) { console.error(e); } busy = false; if (!r?.ok) msg = r?.text || 'Нет связи с сервером, попробуйте ещё раз'; if (open) draw(); return r; };
+  // на телефоне вместо плиток список, как у трассы: всё видно на одном экране
+  const swatch = (q, veh) => q.m > .4 ? `linear-gradient(135deg,#fff8,${q.c} 45%,#0006),${q.c}` : q.c || VEH[veh].col, choose = id => { sel = id; msg = ''; show({ [tab]: id }); draw(); };
+  const listOf = (veh, c) => TABS[tab][1].filter(q => q.c !== VEH[veh].col || q.id === c);
+  function pickList(veh, c, s, x) { const L = $('gsel'); L.setAttribute('aria-label', TABS[tab][0]); L.replaceChildren(...listOf(veh, c).map(q => el('option', { value: q.id, textContent: `${q.n}${tab === 'eng' ? `, ${power(veh, q.id)} л.с.` : ''}: ${q.id === c ? 'стоит' : has(veh, tab, q) ? 'есть' : word(q.p)}` }))); L.value = s; $('gsw').hidden = tab !== 'paint'; if (tab === 'paint') $('gsw').style.background = swatch(x, veh); }
+  const step = d => { const { veh } = ctx(), c = cur(veh, tab), l = listOf(veh, c).map(q => q.id); choose(l[(l.indexOf(sel ?? c) + d + l.length) % l.length]); };
+  $('gsel').onchange = e => choose(e.target.value); $('gsp').onclick = () => step(-1); $('gsn').onclick = () => step(1);
   $('gb').onclick = () => { const { veh } = ctx(), t = tab, x = item(t, sel ?? cur(veh, t)); return ask(async () => { if (!has(veh, t, x)) { const r = await turnir.buy(key(veh, t, x.id)); if (!r.ok) return r; } const r = await turnir.fit(veh, { [t]: x.id }); if (r.ok) sel = null; return r; }); };
   $('gf').onclick = () => ask(async () => { const r = await turnir.pay(FIX); if (r.ok) { fix(); toast('Машина как новая'); } return r; });
   // сервер прислал другой набор: вид сразу, характер машины только если он правда сменился
@@ -124,7 +139,7 @@ export function createGarage({ ctx, heightAt, pick, changed, cfgs, broken, fix, 
   return { word, cfg, grip, show, sync, get open() { return open; },
     // камера гаража: для цвета вся машина, для шин и дисков переднее колесо
     cam(cam, T, view, yaw, ox, oy, zoom) { if (!open) return false; const { model } = ctx(), wide = innerWidth > innerHeight, near = tab === 'tyre' || tab === 'rim' || tab === 'susp', w = model.wheels[0], big = view.menu / 5.6;
-      if (near) w.getWorldPosition(tgt); else tgt.copy(model.group.position); const a = yaw + (near ? 1.2 : .72) + ox, d = zoom * (near ? 2.5 * Math.max(1, w.position.x > .95 ? 1.45 : 1) : view.menu * (wide ? 1.02 : 1.5)), o = wide ? d * .3 : 0;
+      if (near) w.getWorldPosition(tgt); else tgt.copy(model.group.position); const a = yaw + (near ? 1.2 : .72) + ox, d = zoom * (near ? 2.5 * Math.max(1, w.position.x > .95 ? 1.45 : 1) : view.menu * (wide ? 1.02 : 1.5)), o = wide ? d * (innerHeight <= 500 ? .46 : .3) : 0;
       cam.position.set(tgt.x + Math.sin(a) * d, tgt.y + (near ? .35 : 1.1 * big) + oy * d * .6, tgt.z + Math.cos(a) * d); cam.position.y = Math.max(cam.position.y, heightAt(T, cam.position.x, cam.position.z) + .4);
       cam.lookAt(tgt.x - Math.cos(a) * o, tgt.y + (near ? 0 : .3 * big) - (wide ? 0 : d * .24), tgt.z + Math.sin(a) * o); return true; }
   };
