@@ -92,6 +92,7 @@ async function doEnter() {
         reg ? el('label', { htmlFor: 'tn-nick' }, 'Ник для таблицы') : null, reg ? fNick : null,
         reg ? el('p', { className: 'tn-hint', id: 'tn-nick-hint' }, 'Не хотите придумывать, оставьте пустым: игра даст ник сама. Телефон в таблице не виден.') : null,
         reg ? el('div', { className: 'tn-check' }, fOk, el('label', { htmlFor: 'tn-ok' }, 'Даю ', el('a', { href: new URL('soglasie.html', BASE).href, target: '_blank', rel: 'noopener' }, 'согласие на обработку персональных данных'))) : null,
+        reg ? el('p', { className: 'tn-hint' }, 'Укажите настоящий номер: по нему выдадим приз. Он остаётся у NEXEN. ', el('a', { href: new URL('politika.html', BASE).href, target: '_blank', rel: 'noopener' }, 'Политика конфиденциальности')) : null,
         err, go, skip,
         el('p', { className: 'tn-swap' }, reg ? 'Уже есть аккаунт? ' : 'Ещё нет аккаунта? ', el('button', { type: 'button', className: 'tn-text', on: { click: () => show(reg ? 'in' : 'reg') } }, reg ? 'Войти' : 'Зарегистрироваться')),
         reg ? null : el('p', { className: 'tn-hint' }, 'Забыли пароль? Новый выдаст организатор турнира.'));

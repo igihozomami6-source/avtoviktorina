@@ -7,3 +7,4 @@ table{width:100%;max-width:760px;margin-top:16px;border-collapse:collapse;font-v
 th,td{padding:10px 8px;border-top:1px solid #38442f;text-align:center;font-weight:400}thead th{border:0;color:#c3cabb;font-size:18px;vertical-align:bottom}
 th:first-child{text-align:left;padding-left:0}tbody th{font-weight:700}td:last-child{color:var(--a);font-weight:700}
 @media(max-width:560px){th,td{padding:9px 3px}thead th{font-size:16px}tbody th{font-size:18px}}
+main .nomer{font-weight:700;font-size:22px;color:var(--a)}
