@@ -149,12 +149,19 @@ async function table(track = 'elbrus') {
   let car = '', seq = 0;
   const list = el('div', { className: 'tn-list' }), foot = el('div', { className: 'tn-foot' });
   const pick = (name, items, get, set) => { const bs = Object.entries(items).map(([k, t]) => el('button', { type: 'button', 'aria-pressed': String(get() === k), on: { click: () => { set(k); bs.forEach((b, i) => b.setAttribute('aria-pressed', String(Object.keys(items)[i] === k))); load(); } } }, t)); return el('div', { className: 'tn-pick', role: 'group', 'aria-label': name }, ...bs); };
-  const row = r => el('tr', { className: r.me ? 'me' : r.place <= 3 ? 'top' : '' }, el('td', { className: 'p' }, String(r.place)), el('td', { className: 'n' }, el('span', { className: 'nk' }, r.nick), el('span', { className: 'cr' }, CARS[r.car] ?? r.car)), el('td', { className: 't' }, time(r.ms)));
+  // приз подписан, когда он не совпадает с местом: у одного игрока не больше трёх призов, лишние переходят следующим
+  const note = r => r.prize ? r.prize === r.place ? null : `${r.prize}-й приз` : r.pass ? 'уже 3 приза' : null;
+  const row = r => el('tr', { className: (r.me ? 'me ' : '') + (r.prize ? 'top' : '') }, el('td', { className: 'p' }, String(r.place)), el('td', { className: 'n' }, el('span', { className: 'nk' }, r.nick), note(r) && el('span', { className: 'pz' }, note(r))), el('td', { className: 't' }, time(r.ms)));
+  // 36 призовых мест: у каждой машины на каждой трассе свой зачёт и три места
+  const free = (place, prize) => el('tr', { className: 'top' }, el('td', { className: 'p' }, String(place)), el('td', { className: 'n net' }, 'Свободно', place === prize ? null : el('span', { className: 'pz' }, `${prize}-й приз`)), el('td', { className: 't' }));
+  const frees = (s, n) => { const w = s.top.filter(r => r.prize).length; return Array.from({ length: n - w }, (_, i) => free(s.top.length + i + 1, w + i + 1)); };
+  const block = ([k, t], s, n) => el('section', {}, el('h3', {}, t), el('table', { 'aria-label': `${TRACKS[track]}, ${t}` }, el('tbody', {}, ...s.top.map(row), ...frees(s, n))), s.me && !s.top.some(r => r.me) ? el('p', { className: 'tn-ya' }, `Вы на ${s.me.place} месте: ${time(s.me.ms)}`) : null);
   const load = async () => {
     const my = ++seq; list.setAttribute('aria-busy', 'true');
-    const r = await call('table', { track, car }, { tries: 2 }); if (my !== seq || !d.isConnected) return;
+    const r = await call(car ? 'table' : 'prizes', { track, car }, { tries: 2 }); if (my !== seq || !d.isConnected) return;
     list.removeAttribute('aria-busy');
     if (!r.ok) { list.replaceChildren(el('p', { className: 'tn-empty' }, r.text), el('button', { type: 'button', on: { click: load } }, 'Повторить')); return; }
+    if (!car) { list.replaceChildren(el('div', { className: 'tn-prizy' }, el('p', { className: 'tn-sub' }, 'Призовых мест 36: по три у каждой машины на каждой трассе. Одному игроку не больше трёх призов, остальные переходят следующим.'), ...Object.entries(CARS).map(c => block(c, r.prizes[track][c[0]], r.places)))); list.scrollTop = 0; return; }
     const far = r.me && !r.rows.some(x => x.me);
     list.replaceChildren(r.rows.length ? el('table', {}, el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Место'), el('th', { scope: 'col' }, 'Гонщик'), el('th', { scope: 'col', className: 't' }, 'Время'))), el('tbody', {}, ...r.rows.map(row)), far ? el('tfoot', {}, row(r.me)) : '') : el('p', { className: 'tn-empty' }, 'Пока никто не доехал. Первое место свободно.'));
     list.scrollTop = 0;
@@ -169,10 +176,10 @@ async function table(track = 'elbrus') {
     f.select();
   };
   const x = el('button', { type: 'button', className: 'tn-x', on: { click: () => d.close() } }, 'Закрыть');
-  d.append(el('header', {}, el('h2', {}, 'Турнирная таблица'), x), demoNote() ?? '', el('div', { className: 'tn-picks' }, pick('Трасса', TRACKS, () => track, k => track = k), pick('Машина', { '': 'Все машины', ...CARS }, () => car, k => car = k)), list, foot);
+  d.append(el('header', {}, el('h2', {}, 'Турнирная таблица'), x), demoNote() ?? '', el('div', { className: 'tn-picks' }, pick('Трасса', TRACKS, () => track, k => track = k), pick('Машина', { '': 'Призовые места', ...CARS }, () => car, k => car = k)), list, foot);
   x.focus(); drawFoot(); load();
   return new Promise(r => d.addEventListener('close', r));
 }
 
-const kit = { TRACKS, time, call, el, sheet, todo: n => { if (user?.admin) setUser({ ...user, todo: n }); } };
+const kit = { TRACKS, CARS, time, call, el, sheet, todo: n => { if (user?.admin) setUser({ ...user, todo: n }); } };
 export { turnir };

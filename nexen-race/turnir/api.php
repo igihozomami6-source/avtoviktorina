@@ -10,6 +10,8 @@ const SLACK_MS = 2000;      // на столько время игры може�
 const LATE_MS = 5000;       // настолько мог опоздать старт из-за плохой связи
 const CONSENT = '2026-12-29';
 const CARS = ['sobol', 'gazel', 'niva', 'vesta'];
+const PRIZES = 3;           // призовых мест в каждом зачёте; зачёт это трасса и машина, всего 3 × 4 × 3 = 36
+const PRIZES_EACH = 3;      // одному игроку не больше стольких призов, лишние переходят следующим в том же зачёте
 const PARTS = ['paint', 'tyre', 'rim', 'eng', 'susp'];
 const COINS_NEW = 1200;     // новому игроку
 const COINS_MARK = 20;      // за отметку принятого заезда
@@ -238,14 +240,52 @@ function user(bool $must = true): ?array {
 }
 
 // ---------- таблица
-function best(int $uid, string $track): ?int {
-    $m = q("SELECT MIN(ms) FROM runs WHERE user_id=? AND track=? AND status='ok'", [$uid, $track])->fetchColumn();
+function best(int $uid, string $track, string $car): ?int {
+    $m = q("SELECT MIN(ms) FROM runs WHERE user_id=? AND track=? AND car=? AND status='ok'", [$uid, $track, $car])->fetchColumn();
     return $m === null || $m === false ? null : (int)$m;
 }
 function place(string $track, int $ms, ?string $car = null): int {
     $c = $car ? ' AND car=?' : '';
     $a = $car ? [$track, $car, $ms] : [$track, $ms];
     return 1 + (int)q("SELECT COUNT(DISTINCT user_id) FROM runs WHERE track=? AND status='ok'$c AND ms<?", $a)->fetchColumn();
+}
+
+// все зачёты сразу: [трасса][машина] => игроки по порядку мест. При равном времени выше тот, кто показал его раньше, поэтому места не делятся
+function standings(): array {
+    $out = [];
+    foreach (array_keys(config()['tracks']) as $t) $out[$t] = array_fill_keys(CARS, []);
+    foreach (q("SELECT r.track, r.car, u.id, u.nick, MIN(r.ms) ms, r.finished FROM runs r JOIN users u ON u.id=r.user_id WHERE r.status='ok' GROUP BY r.track, r.car, r.user_id ORDER BY ms, r.finished, r.id") as $r)
+        if (isset($out[$r['track']][$r['car']])) $out[$r['track']][$r['car']][] = ['place' => count($out[$r['track']][$r['car']]) + 1, 'id' => (int)$r['id'], 'nick' => $r['nick'], 'ms' => (int)$r['ms'], 'at' => (int)$r['finished'], 'prize' => null];
+    // сначала все первые призы, потом вторые и третьи: у игрока остаются самые высокие. При равных местах остаётся то, что показано раньше
+    $has = [];
+    for ($n = 1; $n <= PRIZES; $n++) {
+        $wait = [];
+        foreach ($out as $t => $cars) foreach ($cars as $c => $l) $wait[] = [$t, $c];
+        while ($wait) {
+            $pick = null;
+            foreach ($wait as $k => [$t, $c]) {
+                $who = null;
+                foreach ($out[$t][$c] as $i => $r) if (!$r['prize'] && ($has[$r['id']] ?? 0) < PRIZES_EACH) { $who = [$r['place'], $r['at'], $k, $i, $r['id']]; break; }
+                if (!$who) unset($wait[$k]);
+                elseif (!$pick || $who < $pick) $pick = $who;
+            }
+            if (!$pick) break;
+            [, , $k, $i, $id] = $pick;
+            [$t, $c] = $wait[$k];
+            $out[$t][$c][$i]['prize'] = $n;
+            $has[$id] = ($has[$id] ?? 0) + 1;
+            unset($wait[$k]);
+        }
+    }
+    // pass: приз ушёл следующему, у игрока уже три
+    foreach ($out as $t => $cars) foreach ($cars as $c => $l) foreach (array_keys(prize_rows($l)) as $i) $out[$t][$c][$i]['pass'] = !$l[$i]['prize'];
+    return $out;
+}
+// строки до последнего призёра; если призёров меньше трёх, то все: остальные места свободны
+function prize_rows(array $l): array {
+    $n = 0;
+    foreach ($l as $i => $r) if ($r['prize'] && ++$n === PRIZES) return array_slice($l, 0, $i + 1);
+    return $l;
 }
 
 // ---------- кошелёк и детали
@@ -520,9 +560,11 @@ function handle(string $a, array $in, string $ip): array {
             }
             $best = [];
             foreach (q("SELECT user_id, track, MIN(ms) ms FROM runs WHERE status='ok' GROUP BY user_id, track") as $r) $best[$r['user_id']][$r['track']] = (int)$r['ms'];
+            $won = [];
+            foreach (standings() as $t => $cars) foreach ($cars as $c => $l) foreach ($l as $r) if ($r['prize']) $won[$r['id']][] = ['track' => $t, 'car' => $c, 'prize' => $r['prize'], 'place' => $r['place']];
             $list = [];
             foreach (q('SELECT id, nick, phone_enc, created, coins FROM users ORDER BY created, id') as $r)
-                $list[] = ['nick' => $r['nick'], 'phone' => phone_open($r['phone_enc']), 'at' => (int)$r['created'], 'coins' => (int)$r['coins'], 'best' => (object)($best[$r['id']] ?? [])];
+                $list[] = ['nick' => $r['nick'], 'phone' => phone_open($r['phone_enc']), 'at' => (int)$r['created'], 'coins' => (int)$r['coins'], 'best' => (object)($best[$r['id']] ?? []), 'prizes' => $won[$r['id']] ?? []];
             @file_put_contents(data_dir() . '/journal.log', date('c') . " список игроков выдан: {$u['nick']}, строк " . count($list) . "\n", FILE_APPEND);
             return ['list' => $list];
 
@@ -557,7 +599,7 @@ function handle(string $a, array $in, string $ip): array {
             $u = user();
             $uid = (int)$u['id'];
             $r = run_of($in, $uid);
-            $was = best($uid, $r['track']);
+            $was = best($uid, $r['track'], $r['car']); // рекорд и место считаются в своём зачёте
             $got = 0;
             if ($r['status'] === 'run') {
                 $game = $in['ms'] ?? null;
@@ -578,9 +620,20 @@ function handle(string $a, array $in, string $ip): array {
                 });
             }
             $ms = (int)$r['ms'];
-            if ($r['status'] !== 'ok') return ['ms' => $ms, 'review' => true, 'best' => $was, 'place' => $was ? place($r['track'], $was) : null, 'record' => false, 'coins' => 0, 'shop' => shop($uid)];
-            $b = best($uid, $r['track']);
-            return ['ms' => $ms, 'review' => false, 'best' => $b, 'place' => place($r['track'], $b), 'record' => $was === null || $ms < $was, 'coins' => $got ?: (int)q('SELECT coins FROM runs WHERE id=?', [$r['id']])->fetchColumn(), 'shop' => shop($uid)];
+            if ($r['status'] !== 'ok') return ['ms' => $ms, 'review' => true, 'best' => $was, 'place' => $was ? place($r['track'], $was, $r['car']) : null, 'record' => false, 'coins' => 0, 'shop' => shop($uid)];
+            $b = best($uid, $r['track'], $r['car']);
+            return ['ms' => $ms, 'review' => false, 'best' => $b, 'place' => place($r['track'], $b, $r['car']), 'record' => $was === null || $ms < $was, 'coins' => $got ?: (int)q('SELECT coins FROM runs WHERE id=?', [$r['id']])->fetchColumn(), 'shop' => shop($uid)];
+
+        case 'prizes': // 36 призовых мест и место самого игрока в каждом зачёте
+            $u = user(false);
+            $out = [];
+            foreach (standings() as $t => $cars)
+                foreach ($cars as $c => $l) {
+                    $me = null;
+                    if ($u) foreach ($l as $r) if ($r['id'] === (int)$u['id']) $me = ['place' => $r['place'], 'ms' => $r['ms'], 'prize' => $r['prize']];
+                    $out[$t][$c] = ['top' => array_map(fn($r) => ['place' => $r['place'], 'nick' => $r['nick'], 'ms' => $r['ms'], 'prize' => $r['prize'], 'pass' => $r['pass'], 'me' => $u && $r['id'] === (int)$u['id']], prize_rows($l)), 'me' => $me, 'total' => count($l)];
+                }
+            return ['prizes' => $out, 'places' => PRIZES, 'each' => PRIZES_EACH];
 
         case 'stats': // вся трасса: у каждого лучшее время на каждой машине
             $t = track_of($in);
@@ -597,9 +650,11 @@ function handle(string $a, array $in, string $ip): array {
             $us = q("SELECT id, nick FROM users u WHERE nick_key LIKE ? ESCAPE '\\' AND EXISTS(SELECT 1 FROM runs r WHERE r.user_id=u.id AND r.status='ok' AND r.track<>'arh1') ORDER BY nick_key<>?, length(nick_key), nick_key LIMIT 20", [$like, $k])->fetchAll();
             $out = [];
             foreach ($us as $u) $out[$u['id']] = ['nick' => $u['nick'], 'tracks' => []];
+            $pl = $pz = [];
+            foreach (standings() as $t => $cars) foreach ($cars as $c => $l) foreach ($l as $r) if (isset($out[$r['id']])) { $pl[$r['id']][$t][$c] = $r['place']; if ($r['prize']) $pz[$r['id']][$t][$c] = $r['prize']; }
             foreach (array_keys(config()['tracks']) as $t)
                 foreach (car_bests($t, array_keys($out)) as $id => $b)
-                    $out[$id]['tracks'][$t] = ['place' => place($t, min($b)), 'best' => $b, 'runs' => (int)q("SELECT COUNT(*) FROM runs WHERE user_id=? AND track=? AND status='ok'", [$id, $t])->fetchColumn()];
+                    $out[$id]['tracks'][$t] = ['place' => place($t, min($b)), 'best' => $b, 'places' => $pl[$id][$t], 'prizes' => (object)($pz[$id][$t] ?? []), 'runs' => (int)q("SELECT COUNT(*) FROM runs WHERE user_id=? AND track=? AND status='ok'", [$id, $t])->fetchColumn()];
             return ['rows' => array_values(array_map(fn($p) => ['tracks' => (object)$p['tracks']] + $p, $out))];
 
         case 'table':
@@ -609,17 +664,18 @@ function handle(string $a, array $in, string $ip): array {
             $a = $c ? [$t, $c] : [$t];
             // в SQLite при MIN() остальные столбцы берутся из той же строки, что и минимум
             $rows = q("SELECT u.id, u.nick, r.car, MIN(r.ms) ms, r.finished FROM runs r JOIN users u ON u.id=r.user_id
-                       WHERE r.track=? AND r.status='ok'$w GROUP BY r.user_id ORDER BY ms, r.finished LIMIT 100", $a)->fetchAll();
+                       WHERE r.track=? AND r.status='ok'$w GROUP BY r.user_id ORDER BY ms, r.finished, r.id LIMIT 100", $a)->fetchAll();
             $more = [];
             if (!$c) foreach (q("SELECT user_id, car, MIN(ms) ms FROM runs WHERE track=? AND status='ok' GROUP BY user_id, car ORDER BY ms", [$t]) as $m) $more[$m['user_id']][] = $m;
             $u = user(false);
+            $won = $c ? array_column(standings()[$t][$c], null, 'id') : [];
             $out = [];
             $me = null;
             $pl = 0;
             foreach ($rows as $i => $r) {
-                if ($i === 0 || $r['ms'] !== $rows[$i - 1]['ms']) $pl = $i + 1;
+                if ($c || $i === 0 || $r['ms'] !== $rows[$i - 1]['ms']) $pl = $i + 1; // в зачёте места не делятся
                 $mine = $u && $r['id'] === $u['id'];
-                $row = ['place' => $pl, 'nick' => $r['nick'], 'car' => $r['car'], 'ms' => (int)$r['ms'], 'me' => $mine];
+                $row = ['place' => $pl, 'nick' => $r['nick'], 'car' => $r['car'], 'ms' => (int)$r['ms'], 'me' => $mine] + ($c ? ['prize' => $won[$r['id']]['prize'] ?? null, 'pass' => $won[$r['id']]['pass'] ?? false] : []);
                 if ($mine) $me = $row;
                 $out[] = $row;
                 // без выбора машины под лучшим временем идут лучшие на остальных машинах, место и ник пишем один раз

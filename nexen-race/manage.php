@@ -36,7 +36,7 @@ try {
             $r = q("SELECT * FROM runs WHERE id=? AND status<>'run'", [$a])->fetch();
             if (!$r) throw new Fail('Такого заезда нет');
             atomic(db(), function () use ($cmd, $r) {
-                $was = best((int)$r['user_id'], $r['track']);
+                $was = best((int)$r['user_id'], $r['track'], $r['car']);
                 q('UPDATE runs SET status=? WHERE id=?', [$cmd === 'ok' ? 'ok' : 'hidden', $r['id']]);
                 if ($cmd === 'ok') award($r['id'], $was === null || $r['ms'] < $was);
             });

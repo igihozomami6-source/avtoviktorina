@@ -67,12 +67,13 @@ export async function check({ call, el, sheet, todo }) {
 
 // список игроков с телефонами: только организатору и только после пароля
 const phone = p => `+7 ${p.slice(1, 4)} ${p.slice(4, 7)}-${p.slice(7, 9)}-${p.slice(9)}`;
-export async function players({ call, el, sheet, TRACKS, time }) {
+export async function players({ call, el, sheet, TRACKS, CARS, time }) {
   const d = await sheet('tn-otz tn-otz-adm', 'Игроки и телефоны'), body = el('div', { className: 'tn-otz-list' }), keys = Object.keys(TRACKS), day = r => new Date(r.at * 1000).toLocaleDateString('ru-RU');
   const show = list => {
     // точка с запятой и метка в начале нужны, чтобы Excel сразу открыл таблицу по-русски
     const cell = v => '"' + String(v).replace(/^[-=+@](?!7 )/, "'$&").replaceAll('"', '""') + '"';
-    const rows = [['Ник', 'Телефон', 'Регистрация', ...keys.map(k => TRACKS[k]), 'Монеты'], ...list.map(r => [r.nick, phone(r.phone), day(r), ...keys.map(k => r.best[k] ? time(r.best[k]) : ''), r.coins])];
+    const won = r => (r.prizes ?? []).map(p => `${TRACKS[p.track]}, ${CARS[p.car]}: приз ${p.prize}`).join('; ');
+    const rows = [['Ник', 'Телефон', 'Призы', 'Регистрация', ...keys.map(k => TRACKS[k]), 'Монеты'], ...list.map(r => [r.nick, phone(r.phone), won(r), day(r), ...keys.map(k => r.best[k] ? time(r.best[k]) : ''), r.coins])];
     const save = () => { const u = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(cell).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' })); el('a', { href: u, download: 'igroki-nexen29.csv' }).click(); setTimeout(() => URL.revokeObjectURL(u), 10000); };
     body.replaceChildren(el('button', { type: 'button', className: 'tn-main', on: { click: save } }, 'Скачать таблицу'), el('p', { className: 'tn-hint' }, 'Откроется в Excel. В файле личные номера, не пересылайте его посторонним.'),
       el('div', { className: 'tn-people' }, el('table', {}, el('thead', {}, el('tr', {}, ...rows[0].map(t => el('th', { scope: 'col' }, t)))), el('tbody', {}, ...rows.slice(1).map(r => el('tr', {}, ...r.map(t => el('td', {}, String(t)))))))));
