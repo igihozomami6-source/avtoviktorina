@@ -37,8 +37,9 @@ try {
             if (!$r) throw new Fail('Такого заезда нет');
             atomic(db(), function () use ($cmd, $r) {
                 $was = best((int)$r['user_id'], $r['track'], $r['car']);
-                q('UPDATE runs SET status=? WHERE id=?', [$cmd === 'ok' ? 'ok' : 'hidden', $r['id']]);
-                if ($cmd === 'ok') award($r['id'], $was === null || $r['ms'] < $was);
+                $ok = late((int)$r['finished']) ? 'late' : 'ok'; // финиш после срока в таблицу не попадает
+                q('UPDATE runs SET status=? WHERE id=?', [$cmd === 'ok' ? $ok : 'hidden', $r['id']]);
+                if ($cmd === 'ok') award($r['id'], $ok === 'ok' && ($was === null || $r['ms'] < $was));
             });
             done("$cmd $a");
             break;

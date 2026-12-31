@@ -131,7 +131,7 @@ const turnir = {
     return later(async () => {
       if (!my.id) return { ok: false, kind: my.err?.kind ?? 'net', text: my.err && my.err.kind !== 'net' ? my.err.text : 'Время не записано: на старте не было связи' };
       const r = await call('finish', { run: my.id, ms }, long(my));
-      return r.ok && r.review ? { ...r, text: 'Время записано, его проверит организатор' } : r;
+      return r.ok && r.review ? { ...r, text: r.late ? 'Гонка закончилась 14 февраля, это время в таблицу не входит' : 'Время записано, его проверит организатор' } : r;
     });
   },
   // отзывы за монеты: окно игрока и окно организатора, код грузится только когда нужен
@@ -161,7 +161,7 @@ async function table(track = 'elbrus') {
     const r = await call(car ? 'table' : 'prizes', { track, car }, { tries: 2 }); if (my !== seq || !d.isConnected) return;
     list.removeAttribute('aria-busy');
     if (!r.ok) { list.replaceChildren(el('p', { className: 'tn-empty' }, r.text), el('button', { type: 'button', on: { click: load } }, 'Повторить')); return; }
-    if (!car) { list.replaceChildren(el('div', { className: 'tn-prizy' }, el('p', { className: 'tn-sub' }, 'Призовых мест 36: по три у каждой машины на каждой трассе. Одному игроку не больше трёх призов, остальные переходят следующим. ', el('a', { href: 'https://nexen29.ru/igra/pravila/', target: '_blank', rel: 'noopener' }, 'Правила и призы')), ...Object.entries(CARS).map(c => block(c, r.prizes[track][c[0]], r.places)))); list.scrollTop = 0; return; }
+    if (!car) { list.replaceChildren(el('div', { className: 'tn-prizy' }, el('p', { className: 'tn-sub' }, 'Гонка до 14 февраля включительно, итоги 15 февраля. Призовых мест 36: по три у каждой машины на каждой трассе. Одному игроку не больше трёх призов, остальные переходят следующим. ', el('a', { href: 'https://nexen29.ru/igra/pravila/', target: '_blank', rel: 'noopener' }, 'Правила и призы')), ...Object.entries(CARS).map(c => block(c, r.prizes[track][c[0]], r.places)))); list.scrollTop = 0; return; }
     const far = r.me && !r.rows.some(x => x.me);
     list.replaceChildren(r.rows.length ? el('table', {}, el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Место'), el('th', { scope: 'col' }, 'Гонщик'), el('th', { scope: 'col', className: 't' }, 'Время'))), el('tbody', {}, ...r.rows.map(row)), far ? el('tfoot', {}, row(r.me)) : '') : el('p', { className: 'tn-empty' }, 'Пока никто не доехал. Первое место свободно.'));
     list.scrollTop = 0;

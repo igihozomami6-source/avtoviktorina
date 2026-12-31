@@ -12,6 +12,7 @@ const CONSENT = '2026-12-29';
 const CARS = ['sobol', 'gazel', 'niva', 'vesta'];
 const PRIZES = 3;           // призовых мест в каждом зачёте; зачёт это трасса и машина, всего 3 × 4 × 3 = 36
 const PRIZES_EACH = 3;      // одному игроку не больше стольких призов, лишние переходят следующим в том же зачёте
+const END_MS = 1802638800000; // гонка до 14.02.2027 включительно по Москве: финиш позже в таблицу не идёт. Перенести без правки кода: 'end_ms' в config.php
 const PARTS = ['paint', 'tyre', 'rim', 'eng', 'susp'];
 const COINS_NEW = 1200;     // новому игроку
 const COINS_MARK = 20;      // за отметку принятого заезда
@@ -348,9 +349,12 @@ function user_out(array $u): array {
     return ['nick' => $u['nick']] + ($u['admin'] ? ['admin' => true, 'todo' => (int)q("SELECT COUNT(*) FROM reviews WHERE status='wait'")->fetchColumn()] : []);
 }
 
+// финиш после срока: время сохраняем, монеты даём, места и призы он не меняет
+function late(int $at): bool { return $at >= (config()['end_ms'] ?? END_MS); }
+
 // награда выдаётся один раз: и сразу на финише, и когда заезд принял организатор
 function award(string $run, bool $record): int {
-    $r = q("SELECT * FROM runs WHERE id=? AND status='ok' AND coins IS NULL", [$run])->fetch();
+    $r = q("SELECT * FROM runs WHERE id=? AND status IN ('ok','late') AND coins IS NULL", [$run])->fetch();
     if (!$r) return 0;
     $n = COINS_MARK * min(count(json_decode($r['marks'], true)), limits($r)['marks']) + (COINS_END[$r['track']] ?? COINS_LAP) + ($record ? COINS_RECORD : 0);
     if (!q('UPDATE runs SET coins=? WHERE id=? AND coins IS NULL', [$n, $run])->rowCount()) return 0;
@@ -611,16 +615,16 @@ function handle(string $a, array $in, string $ip): array {
                 $why = [];
                 if (count(json_decode($r['marks'], true)) < $cfg['marks']) $why[] = 'не все отметки';
                 if ($ms < $cfg['min_ms'] || $el < $cfg['min_ms'] - LATE_MS) $why[] = 'слишком быстро';
-                $r['status'] = $why ? 'review' : 'ok';
+                $r['status'] = $why ? 'review' : (late($at) ? 'late' : 'ok');
                 $r['ms'] = $ms;
                 $got = atomic(db(), function () use ($at, $game, $el, $ms, $r, $why, $was) {
                     $n = q("UPDATE runs SET finished=?, game_ms=?, server_ms=?, ms=?, status=?, why=? WHERE id=? AND status='run'",
                         [$at, $game, $el, $ms, $r['status'], implode(', ', $why) ?: null, $r['id']])->rowCount();
-                    return $n ? award($r['id'], $was === null || $ms < $was) : 0;
+                    return $n ? award($r['id'], $r['status'] === 'ok' && ($was === null || $ms < $was)) : 0;
                 });
             }
             $ms = (int)$r['ms'];
-            if ($r['status'] !== 'ok') return ['ms' => $ms, 'review' => true, 'best' => $was, 'place' => $was ? place($r['track'], $was, $r['car']) : null, 'record' => false, 'coins' => 0, 'shop' => shop($uid)];
+            if ($r['status'] !== 'ok') return ['ms' => $ms, 'review' => true, 'best' => $was, 'place' => $was ? place($r['track'], $was, $r['car']) : null, 'record' => false, 'late' => $r['status'] === 'late', 'coins' => $got, 'shop' => shop($uid)];
             $b = best($uid, $r['track'], $r['car']);
             return ['ms' => $ms, 'review' => false, 'best' => $b, 'place' => place($r['track'], $b, $r['car']), 'record' => $was === null || $ms < $was, 'coins' => $got ?: (int)q('SELECT coins FROM runs WHERE id=?', [$r['id']])->fetchColumn(), 'shop' => shop($uid)];
 
