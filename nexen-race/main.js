@@ -1,26 +1,26 @@
 import * as THREE from './lib/three.module.js';
-import { ADV } from './adv.js?v=94';
-import { buildTerrainFast, hire, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=94';
-import { ZH } from './kili_land.js?v=94';
-import { Car, CFGS } from './physics.js?v=94';
-import { buildTrail } from './logs.js?v=94';
-import { buildWinter } from './winter.js?v=94';
-import { buildRepair, createWheels, dent, undent, dentLater, mash, settle, keepShape } from './damage.js?v=94';
-import { makeFire } from './fire.js?v=94';
-import { makeWinch } from './winch.js?v=94';
-import { makeWipers } from './wipers.js?v=94';
-import { createBreaks } from './breakoff.js?v=94';
-import { carU, LOW, setWinter } from './carmodel.js?v=94';
-import { VEH } from './vehicles.js?v=94';
-import { carGeo, CAR_KINDS } from './arh_cars.js?v=94';
-import { buildWorld, early, U, camp } from './world.js?v=94';
-import { Post } from './post.js?v=94';
-import { createAudio } from './sound.js?v=94';
-import { createGarage } from './garage.js?v=94';
-import { turnir } from './turnir/turnir.js?v=94';
-import { createCargo } from './cargo.js?v=94';
-import { createDrift } from './drift.js?v=94';
-import { Q, NAMES, PIX, SOFT, HQ, strip, blob, cast, shine } from './lite.js?v=94';
+import { ADV } from './adv.js?v=95';
+import { buildTerrainFast, hire, HALF, N, CELL, SURF, WATER, riverX, heightAt, BRIDGE, FORD, noise, MAPS, MAP, setMap } from './terrain.js?v=95';
+import { ZH } from './kili_land.js?v=95';
+import { Car, CFGS } from './physics.js?v=95';
+import { buildTrail } from './logs.js?v=95';
+import { buildWinter } from './winter.js?v=95';
+import { buildRepair, createWheels, dent, undent, dentLater, mash, settle, keepShape } from './damage.js?v=95';
+import { makeFire } from './fire.js?v=95';
+import { makeWinch } from './winch.js?v=95';
+import { makeWipers } from './wipers.js?v=95';
+import { createBreaks } from './breakoff.js?v=95';
+import { carU, LOW, setWinter } from './carmodel.js?v=95';
+import { VEH } from './vehicles.js?v=95';
+import { carGeo, CAR_KINDS } from './arh_cars.js?v=95';
+import { buildWorld, early, U, camp } from './world.js?v=95';
+import { Post } from './post.js?v=95';
+import { createAudio } from './sound.js?v=95';
+import { createGarage } from './garage.js?v=95';
+import { turnir } from './turnir/turnir.js?v=95';
+import { createCargo } from './cargo.js?v=95';
+import { createDrift } from './drift.js?v=95';
+import { Q, NAMES, PIX, SOFT, HQ, strip, blob, cast, shine } from './lite.js?v=95';
 const $ = i => document.getElementById(i), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('nexen.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('nexen.' + k, JSON.stringify(v)); } catch { } } };
 const touch = matchMedia('(pointer:coarse)').matches && !matchMedia('(pointer:fine)').matches;
@@ -120,8 +120,10 @@ function saveHarm() { if (blaze?.st === 2) return; const o = store.get(harmKey()
 function loadHarm() { settle(); const b = store.get(harmKey(), {})[veh]; bits.sync(model, veh, b?.x || []); if (b) { car.dmg = b.d; car.wh.forEach((w, i) => { w.hp = b.w[i] ?? 1; w.off = b.w[i] === 0; }); if (b.d > .1 && !model.dented) { model.dented = true; dent(model, { sev: b.d * .7, at: [car.C.half[0] * .7, .05, car.C.half[2] + car.C.cz], dir: [0, 0, -1] }, car.C); } } else if (model.dented) { model.dented = false; undent(model); } loose.sync(model, car); lampLight(); if (!Q.lite) keepShape(model); bits.ready(model, veh); }
 function fixCar() { settle(); car.repair(); bits.sync(model, veh); undent(model); model.dented = false; loose.sync(model, car); wip?.clean(); washLamps(); saveHarm(); told = null; }
 function noFire() { if (!blaze?.st && !carU.uChar.value) return; const b = blaze.st === 2; blaze.stop(); carU.uChar.value = 0; tail.color.set('#ff2a14'); tail.distance = 8; tail.position.set(...view.tail); if (model.group.userData.drv) model.group.traverse(o => { if (o.userData.gone) { o.visible = true; o.userData.gone = false; } }); if (b) fixCar(); }
-// после взрыва: новая машина у дороги, цена ремонта и минута ко времени
-function rebuilt() { mission.fine(); noFire(); rescue(); audio.wrench(); toast('Машина восстановлена, +1 минута'); }
+// ремонт на трассе: поломка до 10% бесплатно, до 50% десять секунд, от 50% двадцать; считаем по тем же процентам, что видит игрок
+const harmPc = () => Math.round(car.dmg * 100), fixCost = p => p < 10 ? 0 : p < 50 ? 10 : 20;
+// после взрыва: новая машина у дороги
+function rebuilt() { const f = mission.fine(20); noFire(); rescue(); audio.wrench(); toast('Машина восстановлена' + (f ? ', +20 секунд' : '')); }
 function inferno(d) {
   if (!playing || !blaze.st) return; // в турнире машины не горят
   const e = blaze.tick(d, car, model); carU.uChar.value = blaze.char; car.stalled = .4; car.winch = null; tail.color.set('#ff8a2a'); tail.distance = 26; tail.position.set(0, 1.6, 0); tail.intensity = blaze.st === 1 ? 14 * Math.min(1, blaze.t) * (.75 + .25 * Math.random()) : 900 * Math.exp(-blaze.t * 7) + 16 * (.7 + .3 * Math.random());
@@ -140,8 +142,8 @@ function harm(d) {
   if (car.dmg > .45 && rn() < (car.dmg - .3) * 60 * d * .5) { const rear = veh === 'sedan' || veh === 'buggy', dk = car.dmg > .75 ? .05 : .4; v1.set((rn() - .5) * .5, .35, car.C.half[2] * (rear ? -.85 : .75)).applyQuaternion(model.group.quaternion).add(model.group.position); E(v1.x, v1.y, v1.z, car.v[0] * .55, .7 + rn() * .5, car.v[2] * .55, .14, dk, dk, dk * 1.05, .1 + car.dmg * .14, 1.7, -.5, .9); }
   if (repair) { const q = repair.tick(U.uT.value, d, car, loose); if (playing && q && !broken() && carU.uLamp.value > .15) { washLamps(); wip?.clean(); repair.cool = 10; audio.swish(true); toast('Фары и стекло чистые'); }
     if (playing && broken()) {
-      if (q) { mission.fine(); fixCar(); repair.cool = 10; audio.wrench(); sparks([0, .2, 0], 60, 6); toast('Машина как новая, +1 минута'); }
-      else { const nx = repair.next(mission.at ?? 0); if (nx && nx.m > 5 && nx.m < 70 && told !== nx.q && (car.dmg > .12 || car.lost())) { told = nx.q; toast(`${nx.q.s > 0 ? 'Справа' : 'Слева'} ремонт, +1 минута`); } } } }
+      if (q) { const p = harmPc(), s = fixCost(p), f = mission.fine(s); fixCar(); repair.cool = 10; audio.wrench(); sparks([0, .2, 0], 60, 6); toast(!s ? 'Ремонт за наш счёт' : f ? `Ремонт ${p}%, +${s} секунд` : 'Машина как новая'); }
+      else { const nx = repair.next(mission.at ?? 0); if (nx && nx.m > 5 && nx.m < 70 && told !== nx.q && (car.dmg > .12 || car.lost())) { told = nx.q; const s = fixCost(harmPc()); toast(`${nx.q.s > 0 ? 'Справа' : 'Слева'} ремонт${s ? `, +${s} секунд` : ' за наш счёт'}`); } } } }
   if (wip) { const e = wip.tick(d, carU.uSnow.value > .25 || car.water > .1); if (e && playing) { audio.swish(e === 'spray'); if (e === 'spray') for (let i = 0; i < 26; i++) { const s = i % 2 ? 1 : -1, w = wip.U.uWp.value; v1.set(s * w.z * .5, w.x, view.cab[2] + .1).applyQuaternion(model.group.quaternion).add(model.group.position); E(v1.x, v1.y, v1.z, car.v[0] + (rn() - .5) * .8, 1.6 + rn() * 1.4, car.v[2] + (rn() - .5) * .8, .012, .7, .75, .8, .5, .35, 9.8, .05); } } }
 }
 function wheelIcons() { const w = $('wh'); w.replaceChildren(...car.wh.map((_, i) => Object.assign(document.createElement('i'), { id: 'w' + i }))); w.classList.toggle('six', car.wh.length > 4); }
@@ -163,7 +165,7 @@ const TOP = { kili: 'Вы на крыше Африки, 5895 м!', elb: 'Вы н
 const now = () => window.__test ? U.uT.value * 1000 : performance.now(); // боты живут в своём времени
 const mission = { i: 0, t: 0, on: false, pts: [], t0: 0, pen: 0,
   // часы идут по настоящему времени, на паузе тоже; pen: штраф за ремонт, секунды
-  go(back = 0) { this.t0 = now() - back * 1000; this.pen = 0; this.t = back; turnir.start({ track: TRACK, car: veh }); }, clock() { return (now() - this.t0) / 1000 + this.pen; }, fine() { if (this.on && (!MAP.lap || this.run)) { this.pen += 60; this.t = this.clock(); } },
+  go(back = 0) { this.t0 = now() - back * 1000; this.pen = 0; this.t = back; turnir.start({ track: TRACK, car: veh }); }, clock() { return (now() - this.t0) / 1000 + this.pen; }, fine(s) { if (!s || !this.on || MAP.lap && !this.run) return false; this.pen += s; this.t = this.clock(); return true; },
   async send(t) { const k = ++this.sent; drift.flush(); const r = await turnir.finish(Math.round(t * 1000)); if (!r || k !== this.sent) return; if (r.ok && r.review) toast(r.text || 'Заезд проверит организатор'); else if (r.ok) toast(`${r.coins ? '+' + garage.word(r.coins) + '. ' : ''}${r.record ? r.place === 1 ? 'Рекорд трассы! ' : 'Ваше лучшее время. ' : ''}${r.ms > t * 1000 + 3000 ? `Записано ${lapF(r.ms / 1000)}. ` : ''}${r.place ? `Место: ${r.place}` : 'Время в таблице'}`); else if (r.text) toast(r.text); }, sent: 0,
   init() { if (MAP.lap) return this.lapInit(); const n = RP().length, P = (name, i) => { i = Math.round(i) % n; const [x, z] = RP()[i]; return { name, x, z, i }; }; this.pts = MAP.pts.map(([a, t, b]) => b !== undefined && !MAP.open ? { name: a, x: t, z: b } : P(a, t === 'bridge' ? T.bridgeIdx : t === 'ford' ? T.fordIdx : t ? n * t : 2)); },
   best() { return bestKey(MAP, veh); },
