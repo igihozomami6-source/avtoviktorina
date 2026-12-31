@@ -1,0 +1,9 @@
+.shapka{max-width:1180px;margin:auto;padding:34px max(20px,5vw) 0}.shapka h1{font-size:clamp(36px,6vw,68px)}.shapka p{margin:12px 0 0;max-width:56ch}
+.shapka .kuda{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;margin-top:18px}
+.igrat{display:inline-grid;place-items:center;min-height:54px;padding:0 40px;border-radius:6px;background:var(--a);color:#1a1204;font-weight:700;font-size:24px;text-decoration:none}.igrat:hover{background:#ffc357;color:#1a1204}
+main{gap:40px}main>*{min-width:0}h2{font-size:clamp(28px,3.4vw,38px)}
+ol,ul{max-width:62ch;margin:12px 0 0;padding-left:26px}li{margin-top:8px}li::marker{color:var(--a);font-weight:700}
+table{width:100%;max-width:760px;margin-top:16px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:10px 8px;border-top:1px solid #38442f;text-align:center;font-weight:400}thead th{border:0;color:#c3cabb;font-size:18px;vertical-align:bottom}
+th:first-child{text-align:left;padding-left:0}tbody th{font-weight:700}td:last-child{color:var(--a);font-weight:700}
+@media(max-width:560px){th,td{padding:9px 3px}thead th{font-size:16px}tbody th{font-size:18px}}
